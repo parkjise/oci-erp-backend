@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : MyVoucherSummaryMapper.xml (fcm-service)
+  설명        : 홈 나의 전표현황 — 전표+전자결재 상태별 건수 (당월 1일 ~ 오늘)
+  변경이력    :
+  - 2026.03.19 : 나의 전표현황 위젯용 집계 쿼리 반영
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.main.mapper.MyVoucherSummaryMapper">
+
+	<resultMap id="MyVoucherStatRowMap" type="com.ocic.onerp.main.dto.MyVoucherStatRow">
+		<result property="code" column="CODE"/>
+		<result property="name" column="NAME"/>
+		<result property="cnt" column="CNT"/>
+	</resultMap>
+
+	<select id="selectMyVoucherSummary"
+			parameterType="com.ocic.onerp.main.dto.MyVoucherSummaryParam"
+			resultMap="MyVoucherStatRowMap">
+		/* com.ocic.onerp.main.mapper.MyVoucherSummaryMapper.selectMyVoucherSummary */
+		WITH MAPPED AS (
+			SELECT
+				CASE
+					WHEN GW.STATUS_CODE IN ('0','1','4','8','9') THEN 'D'
+					WHEN GW.STATUS_CODE IN ('2','5','6','7') THEN 'P'
+					WHEN GW.STATUS_CODE IN ('3') THEN 'C'
+					ELSE ''
+				END AS EDIM_STATUS
+			FROM ACACKSLPH A
+			INNER JOIN ONERP_APP_DOCUMENT GW
+				ON A.DOC_ID = GW.DOC_ID
+			WHERE 1 = 1
+				AND A.BLT_OFFICE_ID = #{officeId}
+				AND A.BLT_DATE_ACK_SLP BETWEEN TO_CHAR(SYSDATE, 'YYYYMM') || '01' AND TO_CHAR(SYSDATE, 'YYYYMMDD')
+			<choose>
+				<when test="allUsers">
+				AND 1 = 1
+				</when>
+				<otherwise>
+				AND A.USER_ID = #{userId}
+				</otherwise>
+			</choose>
+		),
+		CNT_BY_STATUS AS (
+			SELECT EDIM_STATUS, COUNT(*) AS CNT
+			FROM MAPPED
+			WHERE EDIM_STATUS IN ('D','P','C')
+			GROUP BY EDIM_STATUS
+		)
+		SELECT Q.CODE, Q.NAME, Q.CNT
+		FROM (
+			SELECT 'T' AS CODE, '전체' AS NAME, NVL(SUM(CNT), 0) AS CNT
+			FROM CNT_BY_STATUS
+			UNION ALL
+			SELECT X.CODE, X.NAME, NVL(C.CNT, 0) AS CNT
+			FROM (
+				SELECT 'D' AS CODE, '기안중' AS NAME FROM DUAL
+				UNION ALL SELECT 'P' AS CODE, '결재대기' AS NAME FROM DUAL
+				UNION ALL SELECT 'C' AS CODE, '완료' AS NAME FROM DUAL
+			) X
+			LEFT OUTER JOIN CNT_BY_STATUS C ON X.CODE = C.EDIM_STATUS
+		) Q
+		ORDER BY Q.CODE
+	</select>
+
+</mapper>

@@ -1,0 +1,1042 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : SlipRegistMapper.xml (fcm-service)
+  설명        : ACACKSLPH, ACACKSLPD 테이블 CRUD 및 페이징을 위한 MyBatis 매퍼 XML 파일
+  변경이력    :
+  - 2025.11.24 : LeeSangChan (최초 작성)
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.fcm.gl.slip.mapper.SlipRegistMapper">
+
+	<!-- 전표 등록 목록 검색 -->
+	<select id="selectSlipRegistList" resultType="com.ocic.onerp.fcm.gl.slip.dto.response.SlipRegistListResponse" parameterType="com.ocic.onerp.fcm.gl.slip.dto.request.SlipRegistSrchRequest">
+    	/* com.ocic.onerp.fcm.gl.slip.mapper.SlipRegistMapper.selectSlipRegistList : 전표 등록 목록 검색 */
+		SELECT A.EXPTN_TGT
+				,A.BLT_DATE_ACK_SLP||'-'||TRIM(TO_CHAR(A.SER_ACK_SLP)) AS GL_NUMBER
+				,A.DESCRIPTION
+				,F_GET_CMETC_NAME(A.BLT_OFFICE_ID, 'SLIPID', A.SLIP_TYPE) AS SLIP_TYPE_NAME
+				,F_GET_CMETC_NAME(A.BLT_OFFICE_ID, 'SLPORG', A.SLIP_EXPTN_SRC) AS SLIP_EXPTN_SRC_NAME
+				,A.SUM_TOT_AMT
+				,A.CR_DB_CNT
+				,A.MAKE_DEPT
+				,F_GET_DEPT_NAME(A.BLT_OFFICE_ID, A.MAKE_DEPT) AS MAKE_DEPT_NAME
+				,A.CUR_UNIT
+				,A.EXCHG_RATE_TYPE
+				,A.EXCHG_RATE
+				,A.SLP_HEADER_ID
+				,A.SLIP_TYPE
+				,A.SLIP_EXPTN_SRC
+				,LPAD(#{asGCurr, jdbcType=VARCHAR},3,' ')				AS G_CURR
+				,#{asGCurrDeci, jdbcType=VARCHAR}						AS G_CURR_DECI
+				,LPAD(#{asGCurrFormat, jdbcType=VARCHAR},10,' ')		AS G_CURR_FORMAT
+				,C.CUSTNAME
+				,A.SOURCE_TABLE
+				,A.KEY_FIELD_NAMES AS SOURCE_KEY_NAME
+				,F_GET_GL_SOURCE_KEY(A.SLP_HEADER_ID, 0) AS SOURCE_KEY
+				,D.SOURCE_ID				AS D_SOURCE_ID
+				,F_GET_CMETC_NAME(A.BLT_OFFICE_ID, 'DVS', A.DVS) AS DVS_NAME
+				,A.BLT_DEPT_ACK_SLP
+				,A.BLT_DATE_ACK_SLP
+				,A.SER_ACK_SLP
+				,F_GET_USER_NAME(A.BLT_OFFICE_ID, A.CREATED_BY) AS CREATED_BY_NAME
+				,A.CREATION_DATE
+				,F_GET_USER_NAME(A.BLT_OFFICE_ID, A.LAST_UPDATED_BY) AS LAST_UPDATED_BY_NAME
+				,A.LAST_UPDATE_DATE
+				,A.TERMINAL_ID
+				,A.PROGRAM_ID
+				,F_GET_USER_NAME(A.BLT_OFFICE_ID, A.ACK_PER) AS ACK_PER_NAME
+				,A.ACK_DATE
+				,A.EAT_KEY
+				,A.DOC_ID
+				,GW.STATUS_CODE AS EDIM_STATUS
+				,G.NAME1 AS EDIM_STATUS_NAME
+				,A.APP_SEQ
+				,A.ATTRIBUTE8
+				,A.ATTRIBUTE10
+				,A.REFERENCE1
+				,A.REFERENCE2
+		FROM    ACACKSLPH  A
+        LEFT JOIN ONERP_APP_DOCUMENT GW
+            ON A.DOC_ID = GW.DOC_ID
+        LEFT JOIN ONERP_CODES G
+            ON      G.OFFICE_ID = #{asRpsnOffice}
+            AND     G.MODULE = 'EA'
+            AND     G.TYPE = 'EDI008'
+            AND     G.CODE = GW.STATUS_CODE
+        LEFT JOIN ACACKSLPD D
+            ON A.SLP_HEADER_ID = D.SLP_HEADER_ID
+        LEFT JOIN CD_CUSTOMER C
+            ON D.BLT_OFFICE_ID = C.OFFICE_ID
+            AND D.ACC_MGMT_NBR3 = C.CUSTNO
+      WHERE 1=1 AND A.BLT_OFFICE_ID =	#{asRpsnOffice}
+		AND		NVL(D.SEQ_ACK_SLP, 1) =		F_GET_GL_SLIP_MIN_LINE_SEQ(A.SLP_HEADER_ID)
+		<if test='dvs != null and dvs !="" and dvs != "%"'>
+		AND     (#{dvs} = '%' OR NVL(A.DVS,' ')	LIKE #{dvs})
+		</if>
+		AND		A.BLT_DATE_ACK_SLP BETWEEN	#{dateFr} AND #{dateTr}
+
+		<if test="slipType != null and slipType != ''">
+		AND		(#{slipType} = '%' OR A.SLIP_TYPE LIKE #{slipType})
+		</if>
+		<if test="slipExptnSrc != null and slipExptnSrc != ''">
+		AND		(#{slipExptnSrc} = '%' OR A.SLIP_EXPTN_SRC LIKE #{slipExptnSrc})
+		</if>
+		<if test="description != null and description != ''">
+		AND		(#{description} = '%' OR NVL(A.DESCRIPTION, '%') LIKE '%'||#{description}||'%')
+		</if>
+		<if test="currency != null and currency != ''">
+		AND		(#{currency} = '%' OR NVL(A.CUR_UNIT,  #{currency}) LIKE #{currency})
+		</if>
+		<if test="makeDept != null and makeDept != ''">
+		AND		(#{makeDept} = '%' OR NVL(F_GET_INTNL_DEPT_CODE(#{asRpsnOffice},A.MAKE_DEPT, 'AC'), ' ') LIKE F_GET_INTNL_DEPT_CODE(#{asRpsnOffice}, #{makeDept}, 'AC')||'%')
+		</if>
+		<if test="makeUser != null and makeUser != ''">
+		AND		(#{makeUser} = '%' OR A.USER_ID LIKE #{makeUser})
+		</if>
+		<if test='posted != null and posted !="" and posted != "%"'>
+		AND		(#{posted} = '%' OR A.EXPTN_TGT LIKE #{posted})
+		</if>
+		ORDER BY A.BLT_DATE_ACK_SLP, A.SER_ACK_SLP
+	</select>
+
+	<!-- 전표 일련번호 조회 -->
+	<select id="selectSlipSerialNumber" resultType="com.ocic.onerp.fcm.gl.slip.dto.response.SlipRegistHderResponse" parameterType="com.ocic.onerp.fcm.gl.slip.dto.request.SlipRegistSrchRequest">
+    	/* com.ocic.onerp.fcm.gl.slip.mapper.SlipRegistMapper.selectSlipSerialNumber : 전표 일련번호 조회 */
+    	SELECT	f_get_gl_slip_next_ser(#{asBltDate}) AS SER_ACK_SLP FROM		DUAL
+	</select>
+
+	<!-- 전표 헤더 ID 생성 -->
+	<select id="createSlipHderId" resultType="com.ocic.onerp.fcm.gl.slip.dto.response.SlipRegistHderResponse" parameterType="com.ocic.onerp.fcm.gl.slip.dto.request.SlipRegistSrchRequest">
+    	/* com.ocic.onerp.fcm.gl.slip.mapper.SlipRegistMapper.createSlipHderId : 전표 헤더 ID 생성 */
+		SELECT  ACACKSLPH_S.NEXTVAL AS SLP_HEADER_ID FROM		DUAL
+	</select>
+
+	<!-- 전표 헤더 ID 조회 -->
+	<select id="selectSlipHderId" resultType="com.ocic.onerp.fcm.gl.slip.dto.response.SlipRegistHderResponse" parameterType="com.ocic.onerp.fcm.gl.slip.dto.request.SlipRegistSrchRequest">
+    	/* com.ocic.onerp.fcm.gl.slip.mapper.SlipRegistMapper.selectSlipHderId : 전표 헤더 ID 조회 */
+		SELECT ACK_SEQ, SLP_HEADER_ID, ORG_ID, DVS, EXPTN_TGT, SLIP_TYPE
+		FROM ACACKSLPH
+		WHERE BLT_OFFICE_ID = #{asRpsnOffice}
+		AND BLT_DEPT_ACK_SLP = #{asBltDept}
+		AND BLT_DATE_ACK_SLP = #{asBltDate}
+		AND SER_ACK_SLP = #{asBltSer}
+	</select>
+
+	<!-- 전표 헤더 목록 조회 -->
+	<select id="selectSlipHderList" resultType="com.ocic.onerp.fcm.gl.slip.dto.response.SlipRegistHderResponse" parameterType="com.ocic.onerp.fcm.gl.slip.dto.request.SlipRegistSrchRequest">
+    	/* com.ocic.onerp.fcm.gl.slip.mapper.SlipRegistMapper.selectSlipHderList : 전표 헤더 목록 조회 */
+		SELECT	 SH.BLT_OFFICE_ID
+				,SH.BLT_DEPT_ACK_SLP
+				,SH.BLT_DATE_ACK_SLP
+				,SH.SER_ACK_SLP
+				,SH.MAKE_DEPT
+				,SH.SLIP_TYPE
+				,S1.CDE_NME				AS SLIP_NAME
+				,SH.SUM_TOT_AMT
+				,SH.FIRST_INPUT
+				,SH.CR_DB_CNT
+				,SH.UDATE_FRQ
+				,SH.ACK_PER
+				,SH.ACK_DATE
+				,NVL(SH.EXPTN_TGT, 'N')		AS EXPTN_TGT
+				,SH.SLIP_EXPTN_SRC
+				,S2.CDE_NME				AS SLIP_EXPTN_NAME
+				,SH.MK_OFFICE_ID
+				,SH.MK_DEPT_ACT_CERTF
+				,SH.MK_DATE_ACT_CERTF
+				,SH.SER_ACT_CERTF
+				,SH.ORG_ID
+				,SH.USER_ID
+				,SH.WRK_DATE
+				,DEPT.DEPT_NME
+				,DEPT.DEPT_ABBRV
+				,SH.ACK_SEQ
+				,SH.SLP_HEADER_ID
+				,KEY_FIELD_NAMES
+				,KEY_DATA_TYPE
+				,KEY_VALUE
+				,SH.CUR_UNIT
+				,SH.EXCHG_RATE_TYPE
+				,SH.EXCHG_RATE
+				,SH.BANK_CODE
+				,SH.BANK_ACCOUNT
+				,SH.REFERENCE3
+				,SH.REFERENCE4
+				,SH.REFERENCE5
+				,SH.REFERENCE2
+				,F_GET_CUST_NAME (SH.BLT_OFFICE_ID ,SH.REFERENCE2 )				AS	CUST_NAME
+				,F_GET_BANK_NAME (SH.BLT_OFFICE_ID ,SH.BANK_CODE )				AS	BANK_NAME
+				,SH.REFERENCE1
+				,NVL(SH.CASH_FLOW_CODE,'')														AS CASH_FLOW_CODE
+				,NVL(SH.DVS,'')																		AS DVS
+				,SH.DESCRIPTION
+				,SH.REFERENCE10
+				,SH.SOURCE_TABLE
+				,F_GET_USER_NAME(SH.BLT_OFFICE_ID, SH.USER_ID)						AS MAKER_NAME
+				,F_GET_EMP_DEPT_NAME(SH.BLT_OFFICE_ID,  SH.USER_ID) 			AS MAKER_DEPT_NAME
+				,F_GET_CMETC_NAME(SH.BLT_OFFICE_ID, 'SRCTBL', SH.SOURCE_TABLE)	AS SRC_TBL_NME
+				,F_GET_GL_SOURCE_KEY(SH.SLP_HEADER_ID, 0)									AS SOURCE_KEY
+				,F_GET_ACMTHTAG_CLOSE_YN(SH.BLT_OFFICE_ID ,SUBSTR(SH.BLT_DATE_ACK_SLP, 1, 6) )				AS MAGAM_TAG
+				,F_GET_ACMTHTAG_SUB_CLOSE_YN(SH.BLT_OFFICE_ID , SUBSTR(SH.BLT_DATE_ACK_SLP, 1, 6) ,'GL' )	AS MAGAM_GL_TAG
+				,SH.CREATED_BY
+				,TO_CHAR(SH.CREATION_DATE,'YYYY-MM-DD HH24:MI:SS') AS CREATION_DATE
+				,SH.LAST_UPDATED_BY
+				,TO_CHAR(SH.LAST_UPDATE_DATE,'YYYY-MM-DD HH24:MI:SS') AS LAST_UPDATE_DATE
+				,SH.PROGRAM_ID
+				,SH.TERMINAL_ID
+				,SH.DOC_ID
+				,GW.STATUS_CODE		AS EDIM_STATUS
+				,G.NAME1          AS EDIM_STATUS_NAME
+				,SH.APP_SEQ
+				,DECODE(NVL(SH.SER_ACK_SLP,0), 0, '', SH.BLT_DEPT_ACK_SLP||'-'||SH.BLT_DATE_ACK_SLP||'-'||TO_CHAR(SH.SER_ACK_SLP))  AS GL_SLIP_NO
+				,NVL(DEPT.PARENT_ORG, DEPT.ORG_ID)   AS P_ORG
+				,SH.ATTRIBUTE10
+				,NVL(SH.ATTRIBUTE8, 'N')		AS ATTRIBUTE8
+				,S3.SEGMENT6
+				,SH.EAT_KEY
+		FROM		ACACKSLPH		SH
+		LEFT JOIN CMDEPTCD DEPT ON SH.BLT_OFFICE_ID =	DEPT.OFFICE_ID AND SH.MAKE_DEPT =	DEPT.DEPT_CDE
+		LEFT JOIN	( SELECT * FROM CMETC WHERE OFFICE_ID = #{asRpsnOffice} AND NVL(ETC_CDE_TYPE, ' ') = 'SLIPID' ) S1 ON SH.SLIP_TYPE =	S1.DTL_ETC_TYPE
+		LEFT JOIN	( SELECT * FROM CMETC WHERE OFFICE_ID = #{asRpsnOffice} AND NVL(ETC_CDE_TYPE, ' ') = 'SLPORG' ) S2 ON SH.SLIP_EXPTN_SRC =	S2.DTL_ETC_TYPE
+		LEFT JOIN ONERP_APP_DOCUMENT GW ON SH.DOC_ID =	GW.DOC_ID
+        LEFT JOIN   ONERP_CODES G
+            ON      G.OFFICE_ID = #{asRpsnOffice}
+            AND     G.MODULE = 'EA'
+            AND     G.TYPE = 'EDI008'
+            AND     G.CODE = GW.STATUS_CODE
+		LEFT JOIN	( SELECT * FROM ONERP_CODES  WHERE OFFICE_ID = #{asRpsnOffice} AND NVL(TYPE, ' ') = 'SLPORG' AND CODE != '##') S3 ON SH.SLIP_EXPTN_SRC =	S3.CODE
+		LEFT JOIN	( SELECT * FROM CGW_APPROVAL WHERE NVL(ATTRIBUTE3,' ') = F_GET_CMETC_NAME(#{asRpsnOffice}, 'BASICD', 'GL_INV_GW_FORM')) AP ON SH.APP_SEQ =	AP.APP_SEQ WHERE SH.SLP_HEADER_ID =	#{slpHeaderId}
+	</select>
+
+	<!-- 전표 상세 목록 조회 -->
+	<select id="selectSlipDetailList" resultType="com.ocic.onerp.fcm.gl.slip.dto.response.SlipRegistDetailResponse" parameterType="com.ocic.onerp.fcm.gl.slip.dto.request.SlipRegistSrchRequest">
+    	/* com.ocic.onerp.fcm.gl.slip.mapper.SlipRegistMapper.selectSlipDetailList : 전표 상세 목록 조회 */
+		SELECT	 SD.BLT_OFFICE_ID
+				,SD.BLT_DEPT_ACK_SLP
+				,SD.BLT_DATE_ACK_SLP
+				,SD.SER_ACK_SLP
+				,SD.SEQ_ACK_SLP
+				,SD.DR_CR_TYPE
+				,SD.MAKE_DEPT
+				,SD.SLIP_TYPE
+				,SD.ACC_CODE
+				,SD.BDGT_CODE
+				,SD.OCCUR_AMT
+				,SD.REM
+				,SD.DVS
+				,SD.PSSN_DEPT
+				,CD.DEPT_NME						AS  DEPT_NAME
+				,SD.EXPTN_TGT
+				,SD.SLIP_EXPTN_SRC
+				,SD.ACC_MGMT_NBR1_TYPE
+				,SD.ACC_MGMT_NBR1
+				,SD.ACC_MGMT_NBR2_TYPE
+				,SD.ACC_MGMT_NBR2
+				,SD.ACC_MGMT_NBR3_TYPE
+				,SD.ACC_MGMT_NBR3
+				,SD.FUND_ICM_EXPN_CDE
+				,SD.OCCUR_DATE
+				,SD.MATUR_DATE
+				,SD.UNIT
+				,SD.EXCHG_RATE
+				,SD.ACC_REL_AMT
+				,SD.TAX_TYPE
+				,SD.VAT_WTH_TAX_TYPE
+				,SD.ENT_EXPN_YN
+				,SD.CST_INCLS_YN
+				,SD.COST_CODE
+				,SD.FIN_GDS_GRP_CODE
+				,(SELECT MAX(NAME1)  FROM CMCODE C  WHERE  C.GROUP_ITEM      = 'ITMGRP2'   AND  C.CODE_ITEM      =  SD.FIN_GDS_GRP_CODE)	 AS GRP_NAME
+				,SD.CASH_FLOW_CODE
+				,SD.TR_RE_DEPT
+				,SD.TR_RE_TYPE
+				,SD.SEND_YN
+				,SD.BLT_OFFICE_ID_TRR
+				,SD.BLT_DEPT_TRR_SLP
+				,SD.BLT_DATE_TRR_SLP
+				,SD.SER_TRR_SLP
+				,SD.SEQ_TRR_SLP
+				,SD.MK_OFFICE_ID
+				,SD.MK_DEPT_ACT_CERTF
+				,SD.MK_DATE_ACT_CERTF
+				,SD.SER_ACT_CERTF
+				,SD.SEQ_ACT_CERTF
+				,SD.FIX_ASS_RGST_YN
+				,SD.ORG_ID
+				,SD.USER_ID
+				,SD.WRK_DATE
+				,SD.PROJECT_CODE
+				, F_GET_PROJECT_NAME(SD.BLT_OFFICE_ID, NVL(CD.PARENT_ORG, SD.ORG_ID), SD.PROJECT_CODE) AS PROJECT_NAME
+				,DECODE(SD.DR_CR_TYPE,'D',SD.OCCUR_AMT,0 )			AS DR_AMT
+				,DECODE(SD.DR_CR_TYPE,'C',SD.OCCUR_AMT,0 )			AS CR_AMT
+				,DECODE(SD.DR_CR_TYPE,'D',SD.OCCUR_AMT_FR,0 )		AS DR_REL_AMT
+				,DECODE(SD.DR_CR_TYPE,'C',SD.OCCUR_AMT_FR,0 )		AS CR_REL_AMT
+				,ACC.ACC_CODE AS ACC_CODE_DETAIL
+				,ACC.ACC_NAME
+				,ACC.ACC_ABB
+				,ACC.ACT_ACC_YN
+				,ACC.ACC_MGMT_NBR1_OPT
+				,ACC.ACC_MGMT_NBR2_OPT
+				,ACC.REF_OPT
+				,ACC.REF_TYPE
+				,ACC.EXCHG_RATE_OPT
+				,ACC.EXCHG_RATE_TYPE
+				,ACC.UNIT_OPT
+				,ACC.UNIT_TYPE
+				,ACC.OCCUR_DATE_OPT
+				,ACC.MATUR_DATE_OPT
+				,ACC.CST_CDE_OPT
+				,ACC.FIN_GDS_GRP_OPT
+				,ACC.ENT_ITEM_YN
+				,ACC.DR_CR_BLT_VNDR
+				,ACC.PSSN_DEPT_YN
+				,ACC.CASH_FLOW_CODE AS CASH_FLOW_CODE_DETAIL
+				,ACC.BDGT_CNTL_TYPE
+				,ACC.BDGT_MAIN_DEPT
+				,ACC.FUND_ICM_EXPN_YN
+				,''																	AS PROTECT_YN
+				,''																	AS FIX_YN
+				,DECODE(SUBSTR(SD.ACC_CODE,1,3) ,'159', 'U',DECODE(SUBSTR(SD.ACC_CODE,1,3) , '523' ,'U' ,' '))	AS TAX_YN
+				,DECODE(ACC.ENT_ITEM_YN,'Y','U','')						AS ENT_YN
+				,CASE WHEN ACC.ACC_MGMT_NBR1_OPT = '1' AND NVL(SD.ACC_MGMT_NBR1,' ') = ' ' OR
+						 ACC.ACC_MGMT_NBR2_OPT = '1' AND NVL(SD.ACC_MGMT_NBR2,' ') = ' ' OR
+						 ACC.REF_OPT = '1' AND NVL(SD.ACC_REL_AMT, 0) = '0' OR
+						 ACC.EXCHG_RATE_OPT = '1' AND NVL(SD.EXCHG_RATE, 0 ) = '0' OR
+						 ACC.UNIT_OPT = '1' AND NVL(SD.UNIT, ' ') = ' ' OR
+						 ACC.OCCUR_DATE_OPT = '1' AND NVL(SD.OCCUR_DATE, ' ') = ' ' OR
+						 ACC.MATUR_DATE_OPT = '1' AND NVL(SD.MATUR_DATE, ' ') = ' ' OR
+						 ACC.CST_CDE_OPT = '1' AND NVL(SD.COST_CODE, ' ')    = ' ' OR
+						 ACC.FIN_GDS_GRP_OPT = '1' AND NVL(SD.FIN_GDS_GRP_CODE, ' ') = ' ' THEN  'M'
+					  WHEN ACC.ACC_MGMT_NBR1_OPT = '2' AND
+						 ACC.ACC_MGMT_NBR2_OPT = '2' AND
+						 ACC.REF_OPT = '2'           AND
+						 ACC.EXCHG_RATE_OPT = '2'    AND
+						 ACC.UNIT_OPT = '2'          AND
+						 ACC.OCCUR_DATE_OPT = '2'    AND
+						 ACC.MATUR_DATE_OPT = '2'    AND
+						 ACC.CST_CDE_OPT = '2'       AND
+						 ACC.FIN_GDS_GRP_OPT = '2' THEN  ''
+					  WHEN(ACC.ACC_MGMT_NBR1_OPT = '1' AND NVL(SD.ACC_MGMT_NBR1,' ') != ' ' OR ACC.ACC_MGMT_NBR1_OPT IN ('2','3')) AND
+						(ACC.ACC_MGMT_NBR2_OPT = '1' AND NVL(SD.ACC_MGMT_NBR2,' ') != ' ' OR ACC.ACC_MGMT_NBR2_OPT IN ('2','3')) AND
+						(ACC.REF_OPT = '1' AND NVL(SD.ACC_REL_AMT, 0) != '0' OR ACC.REF_OPT IN ('2','3'))                        AND
+						(ACC.EXCHG_RATE_OPT = '1' AND NVL(SD.EXCHG_RATE, 0 ) != '0' OR ACC.EXCHG_RATE_OPT IN ('2','3'))          AND
+						(ACC.UNIT_OPT = '1' AND NVL(SD.UNIT, ' ') != ' ' OR ACC.REF_OPT IN ('2','3'))                            AND
+						(ACC.OCCUR_DATE_OPT = '1' AND NVL(SD.OCCUR_DATE, ' ') != ' ' OR ACC.UNIT_OPT IN ('2','3'))               AND
+						(ACC.MATUR_DATE_OPT = '1' AND NVL(SD.MATUR_DATE, ' ') != ' ' OR ACC.MATUR_DATE_OPT IN ('2','3'))         AND
+						(ACC.CST_CDE_OPT = '1' AND NVL(SD.COST_CODE, ' ') != ' ' OR ACC.CST_CDE_OPT IN ('2','3'))                  AND
+						(ACC.FIN_GDS_GRP_OPT = '1' AND NVL(SD.FIN_GDS_GRP_CODE, ' ') != ' ' OR ACC.FIN_GDS_GRP_OPT IN ('2','3'))  THEN 'U'
+					  ELSE 'U'
+				END																AS ACC_DTL_YN
+				,DECODE(SD.VAT_WTH_TAX_TYPE,'1','U', DECODE(SD.VAT_WTH_TAX_TYPE, '5', 'U', ''))			AS VAT_YN
+				,DECODE(SD.VAT_WTH_TAX_TYPE,'2','U', DECODE(SD.VAT_WTH_TAX_TYPE, '5', 'U', ''))			AS WON_YN
+				,DECODE(SD.VAT_WTH_TAX_TYPE,'4','U','')			AS TRS_VAT_YN
+				,F_GET_ACC_MGMT_NBR1_NME ( SD.BLT_OFFICE_ID, SD.ORG_ID, SD.ACC_MGMT_NBR1_TYPE, SD.ACC_MGMT_NBR1)	AS	MGMT1_NME
+				,CP.COST_CODE_NAME
+				, ''																	AS PAY_MK_OFFICE_ID
+				, ''																	AS  PAY_MK_DEPT_PAY_CERTF
+				, ''																	AS PAY_MK_DATE_PAY_CERTF
+				, ''																	AS PAY_SER_PAY_CERTF
+				,SD.SLP_HEADER_ID
+				,NVL(SD.PAYMENT_APPLY_SEQ,0)								AS PAYMENT_APPLY_SEQ
+				,NVL(SD.ACK_SEQ,0)											AS ACK_SEQ
+				,E.CDE_NME														AS MGMT_NBR1_TYPE_NME
+				,F_GET_ACC_MGMT_NBR1_NME ( SD.BLT_OFFICE_ID, SD.ORG_ID, SD.ACC_MGMT_NBR1_TYPE, SD.ACC_MGMT_NBR1 )  AS ACC_MGMT_NBR1_NME
+				,E2.CDE_NME													AS MGMT_NBR2_TYPE_NME
+				,F_GET_ACC_MGMT_NBR2_NME ( SD.BLT_OFFICE_ID, SD.ORG_ID, SD.ACC_MGMT_NBR2_TYPE, SD.ACC_MGMT_NBR2 )  AS ACC_MGMT_NBR2_NME
+				,C.CUSTNAME
+				,SD.FROM_SOURCE
+				,SD.ATTRIBUTE1
+				,SD.ATTRIBUTE2
+				,SD.ATTRIBUTE3
+				,SD.ATTRIBUTE4
+				,SD.ATTRIBUTE5
+				,SD.CURR
+				,SD.OCCUR_AMT_FR
+				,SD.EX_RATE_TYPE
+				,SD.INT_RATE
+				,CASE WHEN ACC.ACC_MGMT_NBR1_OPT = '1' AND NVL(SD.ACC_MGMT_NBR1,' ') = ' ' OR
+						 ACC.ACC_MGMT_NBR2_OPT = '1' AND NVL(SD.ACC_MGMT_NBR2,' ') = ' ' OR
+						 ACC.REF_OPT = '1' AND NVL(SD.ACC_REL_AMT, 0) = '0' OR
+						 ACC.EXCHG_RATE_OPT = '1' AND NVL(SD.EXCHG_RATE, 0 ) = '0' OR
+						 ACC.UNIT_OPT = '1' AND NVL(SD.UNIT, ' ') = ' ' OR
+						 ACC.OCCUR_DATE_OPT = '1' AND NVL(SD.OCCUR_DATE, ' ') = ' ' OR
+						 ACC.MATUR_DATE_OPT = '1' AND NVL(SD.MATUR_DATE, ' ') = ' ' OR
+						 ACC.CST_CDE_OPT = '1' AND NVL(SD.COST_CODE, ' ')    = ' ' OR
+						 ACC.FIN_GDS_GRP_OPT = '1' AND NVL(SD.FIN_GDS_GRP_CODE, ' ') = ' ' THEN  'M'
+					  WHEN ACC.ACC_MGMT_NBR1_OPT = '2' AND
+						 ACC.ACC_MGMT_NBR2_OPT = '2' AND
+						 ACC.REF_OPT = '2'           AND
+						 ACC.EXCHG_RATE_OPT = '2'    AND
+						 ACC.UNIT_OPT = '2'          AND
+						 ACC.OCCUR_DATE_OPT = '2'    AND
+						 ACC.MATUR_DATE_OPT = '2'    AND
+						 ACC.CST_CDE_OPT = '2'       AND
+						 ACC.FIN_GDS_GRP_OPT = '2' THEN  ''
+					  WHEN(ACC.ACC_MGMT_NBR1_OPT = '1' AND NVL(SD.ACC_MGMT_NBR1,' ') != ' ' OR ACC.ACC_MGMT_NBR1_OPT IN ('2','3')) AND
+						(ACC.ACC_MGMT_NBR2_OPT = '1' AND NVL(SD.ACC_MGMT_NBR2,' ') != ' ' OR ACC.ACC_MGMT_NBR2_OPT IN ('2','3')) AND
+						(ACC.REF_OPT = '1' AND NVL(SD.ACC_REL_AMT, 0) != '0' OR ACC.REF_OPT IN ('2','3'))                        AND
+						(ACC.EXCHG_RATE_OPT = '1' AND NVL(SD.EXCHG_RATE, 0 ) != '0' OR ACC.EXCHG_RATE_OPT IN ('2','3'))          AND
+						(ACC.UNIT_OPT = '1' AND NVL(SD.UNIT, ' ') != ' ' OR ACC.REF_OPT IN ('2','3'))                            AND
+						(ACC.OCCUR_DATE_OPT = '1' AND NVL(SD.OCCUR_DATE, ' ') != ' ' OR ACC.UNIT_OPT IN ('2','3'))               AND
+						(ACC.MATUR_DATE_OPT = '1' AND NVL(SD.MATUR_DATE, ' ') != ' ' OR ACC.MATUR_DATE_OPT IN ('2','3'))         AND
+						(ACC.CST_CDE_OPT = '1' AND NVL(SD.COST_CODE, ' ') != ' ' OR ACC.CST_CDE_OPT IN ('2','3'))                  AND
+						(ACC.FIN_GDS_GRP_OPT = '1' AND NVL(SD.FIN_GDS_GRP_CODE, ' ') != ' ' OR ACC.FIN_GDS_GRP_OPT IN ('2','3'))  THEN 'U'
+					  ELSE 'U'
+				END																AS ACC_DTL_YN2
+				,F_GET_GL_SOURCE_KEY(SD.SLP_HEADER_ID, SD.SEQ_ACK_SLP)					AS SUB_MODULE_KEY
+				,F_GET_CMETC_NAME(SD.BLT_OFFICE_ID, 'SRCTBL', SD.FROM_SOURCE)	AS SRC_TBL_NME
+				,F_GET_CURR_FORMAT(SD.BLT_OFFICE_ID, SD.CURR)									AS E_CURR_FORMAT
+				,F_GET_CURR_PRECISION(SD.BLT_OFFICE_ID, SD.CURR)								AS E_CURR_DECI
+				,F_GET_CURR_CONV_RATE(SD.BLT_OFFICE_ID, SD.CURR)								AS E_CURR_CONV_RATE
+				,LPAD(#{asGCurr, jdbcType=VARCHAR},3,' ')				AS G_CURR
+				,#{asGCurrDeci, jdbcType=VARCHAR}						AS G_CURR_DECI
+				,LPAD(#{asGCurrFormat, jdbcType=VARCHAR},10,' ')		AS G_CURR_FORMAT
+				,SD.CHANNEL1
+				,SD.CHANNEL2
+				,SD.CHANNEL3
+				,SD.ITEM_SEGMENT1
+				,SD.ITEM_SEGMENT2
+				,SD.ITEM_SEGMENT3
+				,SD.ITEM_CODE
+				,F_GET_ITEM_NAME(SD.BLT_OFFICE_ID, SD.DVS, SD.ITEM_CODE) AS ITEM_NAME
+				,SD.CREATED_BY
+				,SD.CREATION_DATE
+				,SD.LAST_UPDATED_BY
+				,SD.LAST_UPDATE_DATE
+				,SD.PROGRAM_ID
+				,SD.TERMINAL_ID
+				,SD.ORG_ID								AS P_ORG
+		FROM		ACACKSLPD  SD
+		LEFT JOIN	(SELECT * FROM ACACCCDE WHERE OFFICE_ID = #{asRpsnOffice}) ACC ON SD.ACC_CODE =	ACC.ACC_CODE
+		LEFT JOIN	CD_COSTCODE CP ON SD.BLT_OFFICE_ID =	CP.OFFICE_ID AND SD.ORG_ID =	CP.ORG_ID AND SD.COST_CODE =	CP.COST_CODE
+		LEFT JOIN	(SELECT SUBSTR(DTL_ETC_TYPE, -2) DTL_ETC_TYPE, CDE_NME FROM CMETC WHERE OFFICE_ID = #{asRpsnOffice} AND ETC_CDE_TYPE = 'ACCMNG' AND DTL_ETC_TYPE LIKE 'CUST%') E
+			ON		NVL(SD.ACC_MGMT_NBR1_TYPE, ' ') = E.DTL_ETC_TYPE
+		LEFT JOIN	(SELECT SUBSTR(DTL_ETC_TYPE, -2) DTL_ETC_TYPE, CDE_NME FROM CMETC WHERE OFFICE_ID = #{asRpsnOffice} AND  ETC_CDE_TYPE = 'ACCMNG' AND DTL_ETC_TYPE LIKE 'MNG%') E2
+			ON		NVL(SD.ACC_MGMT_NBR2_TYPE, ' ') = E2.DTL_ETC_TYPE
+		LEFT JOIN	CMDEPTCD CD ON SD.BLT_OFFICE_ID =	CD.OFFICE_ID
+			AND		NVL(SD.PSSN_DEPT, ' ') =	CD.DEPT_CDE
+		LEFT JOIN	CD_CUSTOMER C ON SD.BLT_OFFICE_ID =	C.OFFICE_ID
+			AND		NVL(SD.ACC_MGMT_NBR3, ' ') =	C.CUSTNO WHERE SD.SLP_HEADER_ID =	#{slpHeaderId}
+		ORDER BY SD.BLT_OFFICE_ID, SD.BLT_DEPT_ACK_SLP, SD.BLT_DATE_ACK_SLP, SD.SER_ACK_SLP, SD.SEQ_ACK_SLP
+	</select>
+
+	<!-- 전표 헤더 등록 -->
+	<insert id="insertHeader" parameterType="com.ocic.onerp.fcm.gl.slip.dto.request.SlipRegistHderRequest">
+    	/* com.ocic.onerp.fcm.gl.slip.mapper.SlipRegistMapper.insertHeader : 전표 헤더 등록 */
+		INSERT INTO ACACKSLPH (
+			  BLT_OFFICE_ID
+			, BLT_DEPT_ACK_SLP
+			, BLT_DATE_ACK_SLP
+			, SER_ACK_SLP
+			, MAKE_DEPT
+			, SLIP_TYPE
+			, SUM_TOT_AMT
+			, FIRST_INPUT
+			, CR_DB_CNT
+			, UDATE_FRQ
+			, ACK_PER
+			, ACK_DATE
+			, EXPTN_TGT
+			, SLIP_EXPTN_SRC
+			, MK_OFFICE_ID
+			, MK_DEPT_ACT_CERTF
+			, MK_DATE_ACT_CERTF
+			, SER_ACT_CERTF
+			, ORG_ID
+			, USER_ID
+			, WRK_DATE
+			, ACK_SEQ
+			, SLP_HEADER_ID
+			, SOURCE_TABLE
+			, KEY_FIELD_NAMES
+			, KEY_DATA_TYPE
+			, KEY_VALUE
+			, REFERENCE1
+			, REFERENCE2
+			, REFERENCE3
+			, REFERENCE4
+			, REFERENCE5
+			, REFERENCE6
+			, REFERENCE7
+			, REFERENCE8
+			, REFERENCE9
+			, REFERENCE10
+			, CUR_UNIT
+			, EXCHG_RATE_TYPE
+			, EXCHG_RATE
+			, DESCRIPTION
+			, CASH_FLOW_CODE
+			, DVS
+			, BANK_CODE
+			, BANK_ACCOUNT
+			, ACC_MGMT_NBR2
+			, ACC_MGMT_NBR2_TYPE
+			, ATTRIBUTE1
+			, ATTRIBUTE2
+			, ATTRIBUTE3
+			, ATTRIBUTE4
+			, ATTRIBUTE5
+			, ATTRIBUTE6
+			, ATTRIBUTE7
+			, ATTRIBUTE8
+			, ATTRIBUTE9
+			, ATTRIBUTE10
+			, EAT_KEY
+			, DOC_ID
+			, APP_SEQ
+			, CREATED_BY
+			, CREATION_DATE
+			, LAST_UPDATED_BY
+			, LAST_UPDATE_DATE
+			, PROGRAM_ID
+			, TERMINAL_ID
+		)
+		VALUES (
+			  #{bltOfficeId}
+			, #{bltDeptAckSlp}
+			, #{bltDateAckSlp}
+			, #{serAckSlp}
+			, #{makeDept}
+			, #{slipType}
+			, #{sumTotAmt}
+			, #{firstInput}
+			, #{crDbCnt}
+			, #{udateFrq}
+			, #{ackPer}
+			, #{ackDate}
+			, #{exptnTgt}
+			, #{slipExptnSrc}
+			, #{mkOfficeId}
+			, #{mkDeptActCertf}
+			, #{mkDateActCertf}
+			, #{serActCertf}
+			, #{orgId}
+			, #{userId}
+			, SYSDATE
+			, #{ackSeq}
+			, #{slpHeaderId}
+			, #{sourceTable}
+			, #{keyFieldNames}
+			, #{keyDataType}
+			, #{keyValue}
+			, #{reference1}
+			, #{reference2}
+			, #{reference3}
+			, #{reference4}
+			, #{reference5}
+			, #{reference6}
+			, #{reference7}
+			, #{reference8}
+			, #{reference9}
+			, #{reference10}
+			, #{curUnit}
+			, #{exchgRateType}
+			, #{exchgRate}
+			, #{description}
+			, #{cashFlowCode}
+			, #{dvs}
+			, #{bankCode}
+			, #{bankAccount}
+			, #{accMgmtNbr2}
+			, #{accMgmtNbr2Type}
+			, #{attribute1}
+			, #{attribute2}
+			, #{attribute3}
+			, #{attribute4}
+			, #{attribute5}
+			, #{attribute6}
+			, #{attribute7}
+			, #{attribute8}
+			, #{attribute9}
+			, #{attribute10}
+			, #{eatKey}
+			, #{docId}
+			, #{appSeq}
+			, #{createdBy}
+			, SYSDATE
+			, #{lastUpdatedBy}
+			, SYSDATE
+			, #{programId}
+			, #{terminalId}
+		)
+	</insert>
+
+	<!-- 전표 헤더 수정 -->
+	<update id="updateHeader" parameterType="com.ocic.onerp.fcm.gl.slip.dto.request.SlipRegistHderRequest">
+    	/* com.ocic.onerp.fcm.gl.slip.mapper.SlipRegistMapper.updateHeader : 전표 헤더 수정 */
+		UPDATE ACACKSLPH
+		SET BLT_OFFICE_ID = #{bltOfficeId}
+			, BLT_DEPT_ACK_SLP = #{bltDeptAckSlp}
+			, BLT_DATE_ACK_SLP = #{bltDateAckSlp}
+			, SER_ACK_SLP = #{serAckSlp}
+			, MAKE_DEPT = #{makeDept}
+			, SLIP_TYPE = #{slipType}
+			, SUM_TOT_AMT = #{sumTotAmt}
+			, FIRST_INPUT = #{firstInput}
+			, CR_DB_CNT = #{crDbCnt}
+			, UDATE_FRQ = #{udateFrq}
+			, ACK_PER = #{ackPer}
+			, ACK_DATE = #{ackDate}
+			, EXPTN_TGT = #{exptnTgt}
+			, SLIP_EXPTN_SRC = #{slipExptnSrc}
+			, MK_OFFICE_ID = #{mkOfficeId}
+			, MK_DEPT_ACT_CERTF = #{mkDeptActCertf}
+			, MK_DATE_ACT_CERTF = #{mkDateActCertf}
+			, SER_ACT_CERTF = #{serActCertf}
+			, ORG_ID = #{orgId}
+			, USER_ID = #{userId}
+			, ACK_SEQ = #{ackSeq}
+			, SOURCE_TABLE = #{sourceTable}
+			, KEY_FIELD_NAMES = #{keyFieldNames}
+			, KEY_DATA_TYPE = #{keyDataType}
+			, KEY_VALUE = #{keyValue}
+			, REFERENCE1 = #{reference1}
+			, REFERENCE2 = #{reference2}
+			, REFERENCE3 = #{reference3}
+			, REFERENCE4 = #{reference4}
+			, REFERENCE5 = #{reference5}
+			, REFERENCE6 = #{reference6}
+			, REFERENCE7 = #{reference7}
+			, REFERENCE8 = #{reference8}
+			, REFERENCE9 = #{reference9}
+			, REFERENCE10 = #{reference10}
+			, CUR_UNIT = #{curUnit}
+			, EXCHG_RATE_TYPE = #{exchgRateType}
+			, EXCHG_RATE = #{exchgRate}
+			, DESCRIPTION = #{description}
+			, CASH_FLOW_CODE = #{cashFlowCode}
+			, DVS = #{dvs}
+			, BANK_CODE = #{bankCode}
+			, BANK_ACCOUNT = #{bankAccount}
+			, ACC_MGMT_NBR2 = #{accMgmtNbr2}
+			, ACC_MGMT_NBR2_TYPE = #{accMgmtNbr2Type}
+			, ATTRIBUTE1 = #{attribute1}
+			, ATTRIBUTE2 = #{attribute2}
+			, ATTRIBUTE3 = #{attribute3}
+			, ATTRIBUTE4 = #{attribute4}
+			, ATTRIBUTE5 = #{attribute5}
+			, ATTRIBUTE6 = #{attribute6}
+			, ATTRIBUTE7 = #{attribute7}
+			, ATTRIBUTE8 = #{attribute8}
+			, ATTRIBUTE9 = #{attribute9}
+			, ATTRIBUTE10 = #{attribute10}
+			, EAT_KEY = #{eatKey}
+			, DOC_ID = #{docId}
+			, APP_SEQ = #{appSeq}
+			, LAST_UPDATED_BY = #{lastUpdatedBy}
+			, LAST_UPDATE_DATE = SYSDATE
+			, PROGRAM_ID = #{programId}
+			, TERMINAL_ID = #{terminalId}
+		WHERE SLP_HEADER_ID = #{slpHeaderId}
+	</update>
+
+	<!-- 전표 헤더 삭제 -->
+	<delete id="deleteHeader" parameterType="com.ocic.onerp.fcm.gl.slip.dto.request.SlipRegistHderRequest">
+    	/* com.ocic.onerp.fcm.gl.slip.mapper.SlipRegistMapper.deleteHeader : 전표 헤더 삭제 */
+		DELETE FROM ACACKSLPH
+		WHERE SLP_HEADER_ID = #{slpHeaderId}
+	</delete>
+
+	<!-- 전표 상세 등록 -->
+	<insert id="insertDetail" parameterType="com.ocic.onerp.fcm.gl.slip.dto.request.SlipRegistDetailRequest">
+    	/* com.ocic.onerp.fcm.gl.slip.mapper.SlipRegistMapper.insertDetail : 전표 상세 등록 */
+		INSERT INTO ACACKSLPD (
+			  BLT_OFFICE_ID
+			, BLT_DEPT_ACK_SLP
+			, BLT_DATE_ACK_SLP
+			, SER_ACK_SLP
+			, SEQ_ACK_SLP
+			, DR_CR_TYPE
+			, MAKE_DEPT
+			, SLIP_TYPE
+			, ACC_CODE
+			, BDGT_CODE
+			, OCCUR_AMT
+			, REM
+			, DVS
+			, PSSN_DEPT
+			, EXPTN_TGT
+			, SLIP_EXPTN_SRC
+			, ACC_MGMT_NBR1_TYPE
+			, ACC_MGMT_NBR1
+			, ACC_MGMT_NBR2_TYPE
+			, ACC_MGMT_NBR2
+			, ACC_MGMT_NBR3_TYPE
+			, ACC_MGMT_NBR3
+			, FUND_ICM_EXPN_CDE
+			, OCCUR_DATE
+			, MATUR_DATE
+			, UNIT
+			, EXCHG_RATE
+			, ACC_REL_AMT
+			, VAT_WTH_TAX_TYPE
+			, ENT_EXPN_YN
+			, CST_INCLS_YN
+			, COST_CODE
+			, FIN_GDS_GRP_CODE
+			, CASH_FLOW_CODE
+			, TR_RE_DEPT
+			, TR_RE_TYPE
+			, SEND_YN
+			, BLT_OFFICE_ID_TRR
+			, BLT_DEPT_TRR_SLP
+			, BLT_DATE_TRR_SLP
+			, SER_TRR_SLP
+			, SEQ_TRR_SLP
+			, MK_OFFICE_ID
+			, MK_DEPT_ACT_CERTF
+			, MK_DATE_ACT_CERTF
+			, SER_ACT_CERTF
+			, SEQ_ACT_CERTF
+			, FIX_ASS_RGST_YN
+			, ORG_ID
+			, USER_ID
+			, WRK_DATE
+			, ACK_SEQ
+			, SLP_HEADER_ID
+			, PAYMENT_APPLY_SEQ
+			, FROM_SOURCE
+			, CURR
+			, OCCUR_AMT_FR
+			, EX_RATE_TYPE
+			, PROJECT_CODE
+			, ITEM_CODE
+			, CHANNEL1
+			, CHANNEL2
+			, CHANNEL3
+			, ITEM_SEGMENT1
+			, ITEM_SEGMENT2
+			, ITEM_SEGMENT3
+			, TAX_TYPE
+			, INT_RATE
+			, ATTRIBUTE1
+			, ATTRIBUTE2
+			, ATTRIBUTE3
+			, ATTRIBUTE4
+			, ATTRIBUTE5
+			, CREATED_BY
+			, CREATION_DATE
+			, LAST_UPDATED_BY
+			, LAST_UPDATE_DATE
+			, PROGRAM_ID
+			, TERMINAL_ID
+		)
+		VALUES (
+			  #{bltOfficeId}
+			, #{bltDeptAckSlp}
+			, #{bltDateAckSlp}
+			, #{serAckSlp}
+			, #{seqAckSlp}
+			, #{drCrType}
+			, #{makeDept}
+			, #{slipType}
+			, #{accCode}
+			, #{bdgtCode}
+			, #{occurAmt}
+			, #{rem}
+			, #{dvs}
+			, #{pssnDept}
+			, #{exptnTgt}
+			, #{slipExptnSrc}
+			, #{accMgmtNbr1Type}
+			, #{accMgmtNbr1}
+			, #{accMgmtNbr2Type}
+			, #{accMgmtNbr2}
+			, #{accMgmtNbr3Type}
+			, #{accMgmtNbr3}
+			, #{fundIcmExpnCde}
+			, #{occurDate}
+			, #{maturDate}
+			, #{unit}
+			, #{exchgRate}
+			, #{accRelAmt}
+			, #{vatWthTaxType}
+			, #{entExpnYn}
+			, #{cstInclsYn}
+			, #{costCode}
+			, #{finGdsGrpCode}
+			, #{cashFlowCode}
+			, #{trReDept}
+			, #{trReType}
+			, #{sendYn}
+			, #{bltOfficeIdTrr}
+			, #{bltDeptTrrSlp}
+			, #{bltDateTrrSlp}
+			, #{serTrrSlp}
+			, #{seqTrrSlp}
+			, #{mkOfficeId}
+			, #{mkDeptActCertf}
+			, #{mkDateActCertf}
+			, #{serActCertf}
+			, #{seqActCertf}
+			, #{fixAssRgstYn}
+			, #{orgId}
+			, #{userId}
+			, TO_CHAR(SYSDATE,'YYYYMMDD')
+			, #{ackSeq}
+			, #{slpHeaderId}
+			, #{paymentApplySeq}
+			, #{fromSource}
+			, #{curr}
+			, #{occurAmtFr}
+			, #{exRateType}
+			, #{projectCode}
+			, #{itemCode}
+			, #{channel1}
+			, #{channel2}
+			, #{channel3}
+			, #{itemSegment1}
+			, #{itemSegment2}
+			, #{itemSegment3}
+			, #{taxType}
+			, #{intRate}
+			, #{attribute1}
+			, #{attribute2}
+			, #{attribute3}
+			, #{attribute4}
+			, #{attribute5}
+			, #{createdBy}
+			, SYSDATE
+			, #{lastUpdatedBy}
+			, SYSDATE
+			, #{programId}
+			, #{terminalId}
+		)
+	</insert>
+
+	<!-- 전표 상세 수정 -->
+	<update id="updateDetail" parameterType="com.ocic.onerp.fcm.gl.slip.dto.request.SlipRegistDetailRequest">
+    	/* com.ocic.onerp.fcm.gl.slip.mapper.SlipRegistMapper.updateDetail : 전표 상세 수정 */
+		UPDATE ACACKSLPD
+		SET BLT_OFFICE_ID = #{bltOfficeId}
+			, BLT_DEPT_ACK_SLP = #{bltDeptAckSlp}
+			, BLT_DATE_ACK_SLP = #{bltDateAckSlp}
+			, SER_ACK_SLP = #{serAckSlp}
+			, DR_CR_TYPE = #{drCrType}
+			, MAKE_DEPT = #{makeDept}
+			, SLIP_TYPE = #{slipType}
+			, ACC_CODE = #{accCode}
+			, BDGT_CODE = #{bdgtCode}
+			, OCCUR_AMT = #{occurAmt}
+			, REM = #{rem}
+			, DVS = #{dvs}
+			, PSSN_DEPT = #{pssnDept}
+			, EXPTN_TGT = #{exptnTgt}
+			, SLIP_EXPTN_SRC = #{slipExptnSrc}
+			, ACC_MGMT_NBR1_TYPE = #{accMgmtNbr1Type}
+			, ACC_MGMT_NBR1 = #{accMgmtNbr1}
+			, ACC_MGMT_NBR2_TYPE = #{accMgmtNbr2Type}
+			, ACC_MGMT_NBR2 = #{accMgmtNbr2}
+			, ACC_MGMT_NBR3_TYPE = #{accMgmtNbr3Type}
+			, ACC_MGMT_NBR3 = #{accMgmtNbr3}
+			, FUND_ICM_EXPN_CDE = #{fundIcmExpnCde}
+			, OCCUR_DATE = #{occurDate}
+			, MATUR_DATE = #{maturDate}
+			, UNIT = #{unit}
+			, EXCHG_RATE = #{exchgRate}
+			, ACC_REL_AMT = #{accRelAmt}
+			, VAT_WTH_TAX_TYPE = #{vatWthTaxType}
+			, ENT_EXPN_YN = #{entExpnYn}
+			, CST_INCLS_YN = #{cstInclsYn}
+			, COST_CODE = #{costCode}
+			, FIN_GDS_GRP_CODE = #{finGdsGrpCode}
+			, CASH_FLOW_CODE = #{cashFlowCode}
+			, TR_RE_DEPT = #{trReDept}
+			, TR_RE_TYPE = #{trReType}
+			, SEND_YN = #{sendYn}
+			, BLT_OFFICE_ID_TRR = #{bltOfficeIdTrr}
+			, BLT_DEPT_TRR_SLP = #{bltDeptTrrSlp}
+			, BLT_DATE_TRR_SLP = #{bltDateTrrSlp}
+			, SER_TRR_SLP = #{serTrrSlp}
+			, SEQ_TRR_SLP = #{seqTrrSlp}
+			, MK_OFFICE_ID = #{mkOfficeId}
+			, MK_DEPT_ACT_CERTF = #{mkDeptActCertf}
+			, MK_DATE_ACT_CERTF = #{mkDateActCertf}
+			, SER_ACT_CERTF = #{serActCertf}
+			, SEQ_ACT_CERTF = #{seqActCertf}
+			, FIX_ASS_RGST_YN = #{fixAssRgstYn}
+			, ORG_ID = #{orgId}
+			, USER_ID = #{userId}
+			, PROJECT_CODE = #{projectCode}
+			, FROM_SOURCE = #{fromSource}
+			, CURR = #{curr}
+			, OCCUR_AMT_FR = #{occurAmtFr}
+			, EX_RATE_TYPE = #{exRateType}
+			, ITEM_CODE = #{itemCode}
+			, CHANNEL1 = #{channel1}
+			, CHANNEL2 = #{channel2}
+			, CHANNEL3 = #{channel3}
+			, ITEM_SEGMENT1 = #{itemSegment1}
+			, ITEM_SEGMENT2 = #{itemSegment2}
+			, ITEM_SEGMENT3 = #{itemSegment3}
+			, TAX_TYPE = #{taxType}
+			, INT_RATE = #{intRate}
+			, ATTRIBUTE1 = #{attribute1}
+			, ATTRIBUTE2 = #{attribute2}
+			, ATTRIBUTE3 = #{attribute3}
+			, ATTRIBUTE4 = #{attribute4}
+			, ATTRIBUTE5 = #{attribute5}
+			, LAST_UPDATED_BY = #{lastUpdatedBy}
+			, LAST_UPDATE_DATE = SYSDATE
+			, PROGRAM_ID = #{programId}
+			, TERMINAL_ID = #{terminalId}
+		WHERE SLP_HEADER_ID = #{slpHeaderId}
+		  AND SEQ_ACK_SLP = #{seqAckSlp}
+	</update>
+
+	<!-- 전표 상세 삭제 -->
+	<delete id="deleteDetail" parameterType="com.ocic.onerp.fcm.gl.slip.dto.request.SlipRegistDetailRequest">
+    	/* com.ocic.onerp.fcm.gl.slip.mapper.SlipRegistMapper.deleteDetail : 전표 상세 삭제 */
+		DELETE FROM ACACKSLPD
+		WHERE SLP_HEADER_ID = #{slpHeaderId}
+		<if test="serAckSlp != null and serAckSlp != ''">
+		AND SER_ACK_SLP = #{serAckSlp}
+		</if>
+		<if test="seqAckSlp != null and seqAckSlp != ''">
+		AND SEQ_ACK_SLP = #{seqAckSlp}
+		</if>
+	</delete>
+
+	<!-- 승인 목록 조회 -->
+	<select id="selectConfmList" resultType="com.ocic.onerp.fcm.gl.slip.dto.response.SlipRegistConfmResponse" parameterType="com.ocic.onerp.fcm.gl.slip.dto.request.SlipRegistConfmRequest">
+    	/* com.ocic.onerp.fcm.gl.slip.mapper.SlipRegistMapper.selectConfmList : 승인 목록 조회 */
+		SELECT   SD.BLT_OFFICE_ID
+			      ,SD.BLT_DEPT_ACK_SLP
+			      ,SUBSTR(SD.BLT_DATE_ACK_SLP, 1,4) || '-' || SUBSTR(SD.BLT_DATE_ACK_SLP, 5,2) || '-' || SUBSTR(SD.BLT_DATE_ACK_SLP, 7,2)  AS BLT_DATE_ACK_SLP
+			      ,SD.SER_ACK_SLP
+			      ,SD.SEQ_ACK_SLP
+			      ,SD.DR_CR_TYPE
+			      ,SD.CREATION_DATE
+			      ,F_GET_EMP_DEPT_NAME(SD.BLT_OFFICE_ID,  NVL(SH.USER_ID,SH.CREATED_BY))   AS  DEPT_NAME
+			      ,F_GET_USER_NAME(SD.BLT_OFFICE_ID, SD.CREATED_BY) AS CRT_USER
+			      ,SUBSTR(SD.BLT_DATE_ACK_SLP, 1,4) || '-' || SUBSTR(SD.BLT_DATE_ACK_SLP, 5,2) || '-' || SUBSTR(SD.BLT_DATE_ACK_SLP, 7,2) AS GL_DATE
+			      ,''                                  AS VOUCHER_NUM
+			      ,DECODE(ACC.ACC_MGMT_NBR1_TYPE, '01', F_GET_ACC_MGMT_NBR1_NME(SD.BLT_OFFICE_ID, SD.ORG_ID, ACC.ACC_MGMT_NBR1_TYPE, SD.ACC_MGMT_NBR1), C.CUSTNAME) AS CUSTNAME
+			      ,''                                  AS PAY_MTHD
+			      ,SD.BLT_DEPT_ACK_SLP || '-' || SD.BLT_DATE_ACK_SLP || '-' || SD.SER_ACK_SLP  AS SLP_NUMBER
+			      ,SH.DESCRIPTION  AS REM_H
+			      ,(SELECT SUM(DD.OCCUR_AMT_FR) FROM ACACKSLPD DD WHERE DD.SLP_HEADER_ID = SH.SLP_HEADER_ID AND DD.DR_CR_TYPE = 'D' AND DD.CURR != 'KRW') AS TOTAL_AMT_FR
+			      ,(SELECT SUM(DD.OCCUR_AMT) FROM ACACKSLPD DD WHERE DD.SLP_HEADER_ID = SH.SLP_HEADER_ID AND DD.DR_CR_TYPE = 'D') AS TOTAL_AMT
+			      ,ACC.ACC_NAME || '. ' || DEPT_NME || '. ' || F_GET_COST_NAME(SD.BLT_OFFICE_ID, SD.DVS, SD.COST_CODE) || '. ' || FG.CODE_ITEM || DECODE(SD.ITEM_CODE, NULL, NULL, '. '||M.MATNAME) ||'. '||DECODE(SD.PROJECT_CODE, NULL, NULL, PJ.PROJECT_NAME)   AS COA
+			      ,SD.EXCHG_RATE
+			      ,DECODE(SD.DR_CR_TYPE,'D',SD.OCCUR_AMT,'' )      AS DR_AMT
+			      ,DECODE(SD.DR_CR_TYPE,'C',SD.OCCUR_AMT,'' )      AS CR_AMT
+			      ,DECODE(SD.CURR, 'KRW', '', DECODE(SD.DR_CR_TYPE, 'D', SD.OCCUR_AMT_FR, ''))    AS DR_AMT_FR
+			      ,DECODE(SD.CURR, 'KRW', '', DECODE(SD.DR_CR_TYPE, 'C', SD.OCCUR_AMT_FR, ''))    AS CR_AMT_FR
+			      ,C.CUSTNAME
+			      ,DECODE(SD.OCCUR_DATE, NULL, '', SUBSTR(SD.OCCUR_DATE, 1,4) || '-' || SUBSTR(SD.OCCUR_DATE, 5,2) || '-' || SUBSTR(SD.OCCUR_DATE, 7,2)||'~')||
+			              DECODE(SD.MATUR_DATE, NULL, '', SUBSTR(SD.MATUR_DATE, 1,4) || '-' || SUBSTR(SD.MATUR_DATE, 5,2) || '-' || SUBSTR(SD.MATUR_DATE, 7,2)) AS GL_DATE1
+			      ,SD.REM AS REM_D
+			      ,SD.ITEM_CODE   AS ITEM_CODE
+			      ,M.MATNAME  AS ITEM_NAME
+			      ,M.MATSPEC1 AS ITEM_SPEC1
+			      ,F_GET_ACC_MGMT_NBR1_NME(SD.BLT_OFFICE_ID, SD.ORG_ID, ACC.ACC_MGMT_NBR1_TYPE, SD.ACC_MGMT_NBR1) AS ACC_MGMT_NBR1_NME
+			      ,F_GET_ACC_MGMT_NBR2_NME(SD.BLT_OFFICE_ID, SD.ORG_ID, ACC.ACC_MGMT_NBR2_TYPE, SD.ACC_MGMT_NBR2) AS ACC_MGMT_NBR2_NME
+			      ,DECODE(ACC.ACC_MGMT_NBR1_TYPE, '01', F_GET_ACC_MGMT_NBR1_NME(SD.BLT_OFFICE_ID, SD.ORG_ID, ACC.ACC_MGMT_NBR1_TYPE, SD.ACC_MGMT_NBR1)  , '') AS BANK_NAME
+			      ,DECODE(ACC.ACC_MGMT_NBR2_TYPE, '06', F_GET_ACC_MGMT_NBR2_NME(SD.BLT_OFFICE_ID, SD.ORG_ID, ACC.ACC_MGMT_NBR2_TYPE, SD.ACC_MGMT_NBR2)  , '') AS BANK_ACCT_NBR
+			      ,SD.FIN_GDS_GRP_CODE AS FIN_GDS_GRP_CDE
+			      ,FG.NAME1 AS FIN_GDS_GRP_NAME
+			      ,SD.ATTRIBUTE2    AS ITEM_DIST_TYPE
+			      ,DECODE(SD.INT_RATE, NULL, ' ', TO_CHAR(SD.INT_RATE, '9,990,9999'))  AS INT_RATE
+			      ,C2.CDE_NME         AS SLIP_EXPTN_SRC_NAME
+			      ,F_GET_GL_SOURCE_KEY(SD.SLP_HEADER_ID, SD.SEQ_ACK_SLP) AS SOURCE_KEY
+			      ,SD.CURR        AS CURR
+			      ,' '            AS BLANK
+			FROM   ACACKSLPD  SD
+			INNER JOIN ACACKSLPH SH
+			      ON SD.SLP_HEADER_ID = SH.SLP_HEADER_ID
+			LEFT JOIN (SELECT * FROM ACACCCDE WHERE OFFICE_ID = #{asRpsnOffice}) ACC
+			      ON SD.ACC_CODE = ACC.ACC_CODE
+			LEFT JOIN CD_COSTCODE CP
+			      ON SD.BLT_OFFICE_ID = CP.OFFICE_ID
+			      AND SD.ORG_ID = CP.ORG_ID
+			      AND SD.COST_CODE = CP.COST_CODE
+			LEFT JOIN (SELECT SUBSTR(DTL_ETC_TYPE, -2) DTL_ETC_TYPE, CDE_NME FROM CMETC WHERE OFFICE_ID = #{asRpsnOffice} AND ETC_CDE_TYPE = 'ACCMNG' AND DTL_ETC_TYPE LIKE 'CUST%') E
+			      ON COALESCE(SD.ACC_MGMT_NBR1_TYPE, ' ') = E.DTL_ETC_TYPE
+			LEFT JOIN (SELECT SUBSTR(DTL_ETC_TYPE, -2) DTL_ETC_TYPE, CDE_NME FROM CMETC WHERE OFFICE_ID = #{asRpsnOffice} AND  ETC_CDE_TYPE = 'ACCMNG' AND DTL_ETC_TYPE LIKE 'MNG%') E2
+			      ON COALESCE(SD.ACC_MGMT_NBR2_TYPE, ' ') = E2.DTL_ETC_TYPE
+			LEFT JOIN (SELECT * FROM CMETC WHERE OFFICE_ID = #{asRpsnOffice} AND ETC_CDE_TYPE = 'SLPORG' AND ETC_CDE_TYPE != DTL_ETC_TYPE) C2
+			      ON SD.BLT_OFFICE_ID = C2.OFFICE_ID
+			      AND SD.SLIP_EXPTN_SRC = C2.DTL_ETC_TYPE
+			LEFT JOIN CMDEPTCD CD
+			      ON SD.BLT_OFFICE_ID = OFFICE_ID
+			      AND COALESCE(SD.PSSN_DEPT, ' ') = DEPT_CDE
+			LEFT JOIN CD_CUSTOMER C
+			      ON SD.BLT_OFFICE_ID = C.OFFICE_ID
+			      AND COALESCE(SD.ACC_MGMT_NBR3, ' ') = C.CUSTNO
+			LEFT JOIN CD_MATCODE M
+			      ON SD.BLT_OFFICE_ID = M.OFFICE_ID
+			      AND SD.ITEM_CODE = M.MATCODE
+			LEFT JOIN (SELECT * FROM CMCODE WHERE GROUP_ITEM = 'ITMGRP2') FG
+			      ON SD.BLT_OFFICE_ID = FG.OFFICE_ID
+			      AND SD.ORG_ID = FG.ORG_ID
+			      AND SD.FIN_GDS_GRP_CODE = FG.CODE_ITEM
+			LEFT JOIN CD_PROJECT PJ
+			      ON SD.BLT_OFFICE_ID = PJ.OFFICE_ID
+			      AND SD.PROJECT_CODE = PJ.PROJECT_ID
+			WHERE SD.SLP_HEADER_ID = #{slpHeaderId}
+			ORDER BY SD.SEQ_ACK_SLP
+	</select>
+
+	<!-- 승인 취소 -->
+	<!-- 승인 취소 (DOC_ID 초기화) -->
+	<update id="resetSlipDocId" parameterType="com.ocic.onerp.fcm.gl.slip.dto.request.SlipRegistConfmRequest">
+    	/* com.ocic.onerp.fcm.gl.slip.mapper.SlipRegistMapper.resetSlipDocId : 승인 취소 (DOC_ID 초기화) */
+   		UPDATE ACACKSLPH
+   		   SET DOC_ID = NULL
+   		 WHERE SLP_HEADER_ID = #{slpHeaderId}
+   		   AND BLT_DEPT_ACK_SLP = #{bltDeptAckSlp}
+   		   AND BLT_DATE_ACK_SLP = #{bltDateAckSlp}
+   		   AND SER_ACK_SLP = #{serAckSlp}
+	</update>
+
+	<!-- 결재 상신 (DOC_ID 업데이트) -->
+	<update id="approveConfm" parameterType="com.ocic.onerp.fcm.gl.slip.dto.request.SlipRegistConfmRequest">
+    	/* com.ocic.onerp.fcm.gl.slip.mapper.SlipRegistMapper.approveConfm : 결재 상신 */
+    	UPDATE ACACKSLPH
+    	   SET DOC_ID = #{docId}
+    	 WHERE SLP_HEADER_ID = #{slpHeaderId}
+	</update>
+
+	<!-- 전자결재 상태 업데이트 (시뮬레이션) -->
+	<!-- 전표 상태 업데이트 (ACACKSLPH) -->
+	<update id="updateSlipStatus" parameterType="com.ocic.onerp.fcm.gl.slip.dto.request.SlipRegistConfmRequest">
+    	/* com.ocic.onerp.fcm.gl.slip.mapper.SlipRegistMapper.updateSlipStatus : 전표 상태 업데이트 */
+    	UPDATE ACACKSLPH
+    	   SET EXPTN_TGT = CASE WHEN #{edimStatus} = '3' THEN 'Y' ELSE 'N' END,
+               ACK_DATE  = CASE WHEN #{edimStatus} = '3' THEN SYSDATE ELSE ACK_DATE END,
+               ACK_PER   = CASE WHEN #{edimStatus} = '3' THEN 'SYSTEM' ELSE ACK_PER END,
+    	       LAST_UPDATED_BY = 'SYSTEM',
+    	       LAST_UPDATE_DATE = SYSDATE
+    	 WHERE SLP_HEADER_ID = #{slpHeaderId}
+	</update>
+
+	<!-- 관리항목명 조회 -->
+	<select id="selectManageItemNm" parameterType="com.ocic.onerp.fcm.gl.slip.dto.request.SlipRegistManageItemNmRequest" resultType="com.ocic.onerp.fcm.gl.slip.dto.response.SlipRegistManageItemNmResponse">
+        /* com.ocic.onerp.fcm.gl.slip.mapper.SlipRegistMapper.selectManageItemNm : 관리항목명 조회 */
+        SELECT
+               F_GET_CMETC_SEG3(#{asRpsnOffice}, 'ACCMNG', #{accMgmtNbr1Type}) AS ACC_MGMT_NAME1,
+               F_GET_CMETC_SEG3(#{asRpsnOffice}, 'ACCMNG', #{accMgmtNbr2Type}) AS ACC_MGMT_NAME2
+        FROM DUAL
+	</select>
+
+	<!-- 결재 진행 상태 카운트 (상신 후 승인된 건수) -->
+	<select id="countApprovedApprovers" parameterType="string" resultType="int">
+    	/* com.ocic.onerp.fcm.gl.slip.mapper.SlipRegistMapper.countApprovedApprovers : 결재 진행 상태 카운트 */
+        SELECT COUNT(*)
+        FROM ONERP_APP_APPROVER
+        WHERE DOC_ID = #{docId}
+          AND APPROVAL_RESULT_CODE = '1' -- 승인
+	</select>
+
+	<!-- saveEdim 공통 처리: 전표 헤더에 DOC_ID 반영 -->
+	<update id="updateSlipDocIdForApprovalLink">
+    	/* com.ocic.onerp.fcm.gl.slip.mapper.SlipRegistMapper.updateSlipDocIdForApprovalLink */
+		UPDATE ACACKSLPH
+		   SET DOC_ID = #{docId}
+		 WHERE SLP_HEADER_ID = #{slpHeaderId}
+	</update>
+
+</mapper>
+

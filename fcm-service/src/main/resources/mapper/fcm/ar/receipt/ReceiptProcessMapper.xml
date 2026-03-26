@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+ * 프로젝트 명  : ONERP
+ * 파일 명     : ReceiptProcessMapper.xml (fcm-service)
+ * 설명        : 수금처리 Mapper XML
+ * 변경이력    :
+ * - 2026.01.19 : LeeSangChan (최초 작성)
+-->
+<mapper namespace="com.ocic.onerp.fcm.ar.receipt.mapper.ReceiptProcessMapper">
+
+    <!-- 수금처리 리스트 조회 -->
+    <select id="selectReceiptProcessList" resultType="com.ocic.onerp.fcm.ar.receipt.dto.response.ReceiptProcessDetailResponse" parameterType="com.ocic.onerp.fcm.ar.receipt.dto.request.ReceiptProcessSearchRequest">
+        /* com.ocic.onerp.fcm.ar.receipt.mapper.ReceiptProcessMapper.selectReceiptProcessList : 수금처리 리스트 조회 */
+        SELECT
+            '0' AS chk
+            , LTRIM(TO_CHAR(V.BANK_ID, '000')) AS bankCd
+            , V.BANK_NM AS bankNm
+            , V.ACCT_NB AS bankAcct
+            , V.TR_DATE AS transDate
+            , TO_CHAR(V.TR_AMT_IP) AS inAmt
+            , V.BR_NM AS brNm
+            , V.JUKYO AS jukyo
+            , V.NAEYONG AS naeyong
+            , V.ACCT_TONGHWA AS acctTonghwa
+            , V.ACCT_NM AS acctNm
+            , V.ACCT_NICK AS acctNick
+            , TO_CHAR(V.BALANCE) AS balance
+            , C.CUSTNO AS custno
+            , C.CUSTNAME AS custname
+            , TO_CHAR(M.RECEIPT_ID) AS receiptId
+            , F_GET_CURR_FORMAT(#{asOfficeId}, V.ACCT_TONGHWA) AS eCurrFormat
+            , TO_CHAR(F_GET_CURR_PRECISION(#{asOfficeId}, V.ACCT_TONGHWA)) AS eCurrDeci
+            , #{asGCurrUnit} AS gCurr
+            , #{asGCurrDeci} AS gCurrDeci
+            , #{asGCurrFormat} AS gCurrFormat
+            , V.NAEYONG || '-' || V.ACCT_NB || '-' || V.TR_DATE || '-' || V.TRSC_TM || '-' || V.TR_DATE_SEQ AS trNb
+            , B.ACC_CODE AS accCode
+            , B.ACC_NBR AS accNbr
+            , V.TRSC_TM AS trscTm
+            , V.TR_DATE_SEQ AS trDateSeq
+            , V.RECEIPT_YN AS exgu
+        FROM BRIF_ACCT_HSTR_V V
+        LEFT OUTER JOIN (
+            SELECT
+                MIN(ACC_CODE) AS ACC_CODE
+                , MIN(ACC_NBR) AS ACC_NBR
+                , REPLACE(ACC_NBR_CODE, '-', '') AS ACC_NBR_CODE
+            FROM CMBANK
+            GROUP BY ACC_NBR_CODE
+        ) B ON V.ACCT_NB = B.ACC_NBR_CODE
+        LEFT OUTER JOIN SACOLMST M 
+            ON V.NAEYONG || '-' || V.ACCT_NB || '-' || V.TR_DATE || '-' || V.TRSC_TM || '-' || V.TR_DATE_SEQ = M.ATTRIBUTE10
+        LEFT OUTER JOIN CD_CUSTOMER C ON M.CUSTNO = C.CUSTNO
+        WHERE V.TR_DATE BETWEEN #{asReceiptDateFr} AND #{asReceiptDateTo}
+        AND V.INO_DV = '1'
+        AND V.TR_AMT_IP != 0
+        AND V.RECEIPT_YN = #{asReceiptobj}
+        <if test="asAcctNbrCode != null and asAcctNbrCode != ''">
+            AND V.ACCT_NB LIKE REPLACE(TRIM(#{asAcctNbrCode}), '-', '')
+        </if>
+        <if test="asCurr != null and asCurr != ''">
+            AND V.ACCT_TONGHWA LIKE #{asCurr}
+        </if>
+        AND (
+            (#{asGu} = 'N' AND M.RECEIPT_ID IS NULL)
+            OR
+            (#{asGu} = 'Y' AND M.RECEIPT_ID IS NOT NULL)
+        )
+
+        UNION ALL
+
+        SELECT
+            '0' AS chk
+            , LTRIM(TO_CHAR(FV.BANK_ID, '000')) AS bankCd
+            , FV.BANK_NM AS bankNm
+            , FV.ACCT_NB AS bankAcct
+            , FV.TR_DATE AS transDate
+            , TO_CHAR(FV.TR_AMT_IP) AS inAmt
+            , FV.BR_NM AS brNm
+            , FV.JUKYO AS jukyo
+            , FV.NAEYONG AS naeyong
+            , FV.ACCT_TONGHWA AS acctTonghwa
+            , FV.ACCT_NM AS acctNm
+            , FV.ACCT_NICK AS acctNick
+            , TO_CHAR(FV.BALANCE) AS balance
+            , C.CUSTNO AS custno
+            , C.CUSTNAME AS custname
+            , TO_CHAR(M.RECEIPT_ID) AS receiptId
+            , F_GET_CURR_FORMAT('OSE', FV.ACCT_TONGHWA) AS eCurrFormat
+            , TO_CHAR(F_GET_CURR_PRECISION('OSE', FV.ACCT_TONGHWA)) AS eCurrDeci
+            , NULL AS gCurr
+            , '0' AS gCurrDeci
+            , '#,##0' AS gCurrFormat
+            , FV.NAEYONG || '-' || FV.ACCT_NB || '-' || FV.TR_DATE || '-' || FV.TRSC_TM || '-' || FV.TR_DATE_SEQ AS trNb
+            , B.ACC_CODE AS accCode
+            , B.ACC_NBR AS accNbr
+            , FV.TRSC_TM AS trscTm
+            , FV.TR_DATE_SEQ AS trDateSeq
+            , FV.RECEIPT_YN AS exgu
+        FROM BRIF_FEXI_ACCT_HSTR_V FV
+        LEFT OUTER JOIN (
+            SELECT
+                MIN(ACC_CODE) AS ACC_CODE
+                , MIN(ACC_NBR) AS ACC_NBR
+                , REPLACE(ACC_NBR_CODE, '-', '') AS ACC_NBR_CODE
+            FROM CMBANK
+            GROUP BY ACC_NBR_CODE
+        ) B ON FV.ACCT_NB = B.ACC_NBR_CODE
+        LEFT OUTER JOIN SACOLMST M
+            ON FV.NAEYONG || '-' || FV.ACCT_NB || '-' || FV.TR_DATE || '-' || FV.TRSC_TM || '-' || FV.TR_DATE_SEQ = M.ATTRIBUTE10
+        LEFT OUTER JOIN CD_CUSTOMER C ON M.CUSTNO = C.CUSTNO
+        WHERE FV.TR_DATE BETWEEN #{asReceiptDateFr} AND #{asReceiptDateTo}
+        AND FV.INO_DV = '1'
+        AND FV.TR_AMT_IP != 0
+        AND FV.RECEIPT_YN = #{asReceiptobj}
+        <if test="asAcctNbrCode != null and asAcctNbrCode != ''">
+            AND FV.ACCT_NB LIKE REPLACE(TRIM(#{asAcctNbrCode}), '-', '')
+        </if>
+        <if test="asCurr != null and asCurr != ''">
+            AND FV.ACCT_TONGHWA LIKE #{asCurr}
+        </if>
+        AND (
+            (#{asGu} = 'N' AND M.RECEIPT_ID IS NULL)
+            OR
+            (#{asGu} = 'Y' AND M.RECEIPT_ID IS NOT NULL)
+        )
+        ORDER BY receiptId, transDate DESC
+    </select>
+
+    <!-- 수금자료 생성 -->
+    <insert id="insertReceiptProcess" parameterType="com.ocic.onerp.fcm.ar.receipt.dto.request.ReceiptProcessSaveRequest$ReceiptProcessSaveItem">
+        /* com.ocic.onerp.fcm.ar.receipt.mapper.ReceiptProcessMapper.insertReceiptProcess : 수금자료 생성 */
+        INSERT INTO SACOLMST (
+            RECEIPT_ID
+            , OFFICE_ID
+            , RECEIPT_NO
+            , SALES_MAN
+            , RECEIPT_DEPT
+            , RECEIPT_DATE
+            , GL_DATE
+            , CUSTNO
+            , RECEIPT_TYPE
+            , MISC_TYPE
+            , BANK_CODE
+            , ACCT_NBR
+            , NOTE_NBR
+            , CURR
+            , EX_TYPE
+            , EX_RATE
+            , RECEIPT_AMT
+            , RECEIPT_AMT_KR
+            , REMARK
+            , ACC_SLP_ID
+            , ACC_CODE_DR
+            , ACC_CODE_CR
+            , ORG_ID
+            , DVS
+            , USER_ID
+            , ATTRIBUTE10
+            , AUTO_YN
+            , EAT_KEY
+            , DOC_ID
+            , CREATED_BY
+            , CREATION_DATE
+            , LAST_UPDATED_BY
+            , LAST_UPDATE_DATE
+            , PROGRAM_ID
+            , TERMINAL_ID
+        ) VALUES (
+            SACOLMST_S.NEXTVAL
+            , #{officeId}
+            , LPAD(SACOLMST_S.NEXTVAL, 10, '0')
+            , #{salesMan}
+            , #{receiptDept}
+            , TO_DATE(#{receiptDate}, 'YYYYMMDD')
+            , TO_DATE(#{receiptDate}, 'YYYYMMDD')
+            , #{custno}
+            , '2'
+            , 'Standard'
+            , #{bankCode}
+            , #{acctNbr}
+            , ''
+            , #{curr}
+            , #{exType}
+            , #{exRate}
+            , #{receiptAmt}
+            , #{receiptAmtKr}
+            , F_GET_ONERP_CODES(#{officeId}, 'GL', 'BASICD', 'AR_CMS_REMARK_WITH') || '자동 수금'
+            , ''
+            , #{accCodeDr}
+            , #{accCodeCr}
+            , #{orgId}
+            , #{dvs}
+            , #{salesMan}
+            , #{attribute10}
+            , 'Y'
+            , NULL
+            , NULL
+            , #{createdBy}
+            , SYSDATE
+            , #{lastUpdatedBy}
+            , SYSDATE
+            , #{programId}
+            , #{terminalId}
+        )
+    </insert>
+
+    <!-- 수금처리 제외/제외취소 (원화) -->
+    <update id="updateReceiptProcessExceptionKrw" parameterType="com.ocic.onerp.fcm.ar.receipt.dto.request.ReceiptProcessUpdateRequest$ReceiptProcessUpdateItem">
+        /* com.ocic.onerp.fcm.ar.receipt.mapper.ReceiptProcessMapper.updateReceiptProcessExceptionKrw : 수금처리 제외/제외취소 (원화) */
+        UPDATE BRIF_ACCT_HSTR
+        SET RECEIPT_YN = #{exgu}
+        WHERE DECODE(BANK_3CD, '003', RMRK1, CONTENT) = #{naeyong}
+        AND ACCT_NO = #{bankAcct}
+        AND TRSC_DT = #{transDate}
+        AND TRSC_TM = #{trscTm}
+        AND SEQ_NO = #{trDateSeq}
+        AND TRSC_AMT = #{inAmt}
+    </update>
+
+    <!-- 수금처리 제외/제외취소 (외화) -->
+    <update id="updateReceiptProcessExceptionFrn" parameterType="com.ocic.onerp.fcm.ar.receipt.dto.request.ReceiptProcessUpdateRequest$ReceiptProcessUpdateItem">
+        /* com.ocic.onerp.fcm.ar.receipt.mapper.ReceiptProcessMapper.updateReceiptProcessExceptionFrn : 수금처리 제외/제외취소 (외화) */
+        UPDATE BRIF_FEXI_ACCT_HSTR
+        SET RECEIPT_YN = #{exgu}
+        WHERE ACCT_NO = #{bankAcct}
+        AND TRSC_DT = #{transDate}
+        AND TRSC_TM = #{trscTm}
+        AND SEQ_NO = #{trDateSeq}
+        AND TRSC_AMT = #{inAmt}
+    </update>
+
+</mapper>

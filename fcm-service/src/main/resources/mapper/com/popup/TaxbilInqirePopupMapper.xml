@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+ * 프로젝트 명  : ONERP
+ * 파일 명     : TaxbilInqirePopupMapper.xml (com-service)
+ * 설명        : 세금계산서 조회 팝업 Mapper XML
+ * 변경이력    :
+ * - 2026.01.29 : LeeSangChan (최초 작성)
+ -->
+<mapper namespace="com.ocic.onerp.com.popup.mapper.TaxbilInqirePopupMapper">
+
+    <!-- 세금계산서 헤더 조회 -->
+    <select id="selectTaxbilInqire" parameterType="com.ocic.onerp.com.popup.dto.request.TaxbilInqirePopupSrchRequest" resultType="com.ocic.onerp.com.popup.dto.response.TaxbilInqirePopupResponse">
+        /* com.ocic.onerp.com.popup.mapper.TaxbilInqirePopupMapper.selectTaxbilInqire : 세금계산서 헤더 조회 */
+		SELECT TO_CHAR(a.wrk_date ,'yyyy/mm/dd') as wrk_date                                                <!--작성일자-->
+		      ,a.approve_no                							                                        <!--승인번호-->
+		      ,a.issue_date
+		      ,a.send_date
+		      ,a.vendor_regtno                                                                              <!--공급자사업자등록번호 -->
+		      ,a.vendor_regtno_no                                                                           <!--공급자종사업장번호  -->
+		      ,a.vendor_name                                                                                <!--공급자상호        -->
+		      ,a.vendor_principal                                                                           <!--공급자대표자명     -->
+		      ,a.vendor_address                                                                             <!--공급자주소        -->
+		      ,b.su_bustype                                                                                 <!--공급자 업태       -->
+		      ,b.su_indtype                                                                                 <!--공급자 업종       -->
+
+		      ,a.customer_regtno                                                                            <!--공급받는자사업자등록번호 -->
+		      ,a.customer_regtno_no                                                                         <!--공급받는자종사업장번호   -->
+		      ,a.customer_name                                                                              <!--공급받는자상호        -->
+		      ,a.customer_principal                                                                         <!--공급받는자대표자명     -->
+		      ,a.customer_address                                                                           <!--공급받는자주소        -->
+		      ,b.ip_bustype                                                                                 <!--공급받는자 업태       -->
+		      ,b.ip_indtype                                                                                 <!--공급받는자 업종       -->
+
+		      ,a.total_amt
+		      ,a.revenue_amt
+		      ,a.tax_amt
+		      ,a.elec_vat_category
+		      ,a.elec_vat_kind
+		      ,a.issue_type
+		      ,a.remark
+		      ,a.receipt_request
+		      ,a.vendor_email
+		      ,a.vendor_email_1
+		      ,a.vendor_email_2
+		      ,a.item_date
+		      ,TO_CHAR(a.item_date, 'MM') AS item_month
+		      ,TO_CHAR(a.item_date, 'DD') AS item_day
+		      ,a.item_name
+		      ,a.item_spec
+		      ,a.item_qty
+		      ,a.item_unit_price
+		      ,a.item_revenue_amt
+		      ,a.item_vat_amt
+
+		      ,a.item_remark
+		FROM cbotax.scrap_intax a
+		JOIN cbotax.zdtv3t_ap_head b ON REPLACE(a.approve_no,'-','') = b.issue_id
+		WHERE REPLACE(approve_no,'-','') = #{approveNo}
+    </select>
+
+    <!-- 세금계산서 품목 상세 조회 -->
+    <select id="selectTaxbilItemInqire" parameterType="com.ocic.onerp.com.popup.dto.request.TaxbilInqirePopupSrchRequest" resultType="com.ocic.onerp.com.popup.dto.response.TaxbilInqirePopupItemResponse">
+        /* com.ocic.onerp.com.popup.mapper.TaxbilInqirePopupMapper.selectTaxbilItemInqire : 세금계산서 품목 상세 조회 */
+		SELECT a.item_date
+		      ,TO_CHAR(a.item_date, 'MM') AS item_month
+		      ,TO_CHAR(a.item_date, 'DD') AS item_day
+		      ,a.item_name
+		      ,a.item_spec
+		      ,a.item_qty
+		      ,a.item_unit_price
+		      ,a.item_revenue_amt
+		      ,a.item_vat_amt
+
+		      ,a.item_remark
+		  FROM CBOTAX.SCRAP_INTAX_ITEM a
+		 WHERE REPLACE(approve_no,'-','') = #{approveNo}
+		 ORDER BY ITEM_SEQ
+    </select>
+
+</mapper>

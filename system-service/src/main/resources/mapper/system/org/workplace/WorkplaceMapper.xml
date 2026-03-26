@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : WorkplaceMapper.xml (system-service)
+  설명        : 사업장 관리 MyBatis 매퍼 XML 파일
+  변경이력    :
+  - 2025.11.25 : ckkim (최초작성)
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.system.org.workplace.mapper.WorkplaceMapper">
+
+  <!-- 사업장 목록 조회 -->
+  <select id="selectWorkplaceList" resultType="com.ocic.onerp.system.org.workplace.dto.WorkplaceDto" parameterType="com.ocic.onerp.system.org.workplace.dto.request.WorkplaceSearchRequest">
+    SELECT
+      A.OFFICE_ID,
+      A.ORG_ID,
+      A.ORG_NME,
+      A.ORG_ENG_NME,
+      A.REGT_NO,
+      A.RPSN_NME,
+      A.RPSN_ENG_NME,
+      A.RPSN_ID_NBR,
+      A.ADDR,
+      A.ADDR_ENG,
+      A.INV_ORG,
+      A.REGT_NO_SEQ,
+      A.SORT_ORDER,
+      A.ENABLED_FLAG,
+      A.UPTAE,
+      A.JONG,
+      A.TEL_NO,
+      A.FAX_NO,
+      A.DCL_DEPT,
+      A.DCL_PER_NME,
+      A.DCL_TEL_NO,
+      A.ZIP_CODE,
+      A.DEFAULT_VAT_DEPT,
+F_GET_DEPT_NAME(A.OFFICE_ID, A.DEFAULT_VAT_DEPT) AS DEPT_NAME,
+      A.HOME_TAX_ID,
+      A.TAX_OFFICE_CODE,
+      A.ORG_IMG_ID,
+      A.CREATED_BY,
+      A.CREATION_DATE,
+      A.LAST_UPDATED_BY,
+      A.LAST_UPDATE_DATE,
+      A.PROGRAM_ID,
+      A.TERMINAL_ID
+    FROM PF_ORG A
+    WHERE 1=1
+      <if test="officeId != null and officeId != ''">
+        AND A.OFFICE_ID = #{officeId}
+      </if>
+    ORDER BY A.SORT_ORDER
+  </select>
+
+  <!-- 사업장 등록 -->
+  <insert id="insertWorkplace" parameterType="com.ocic.onerp.system.org.workplace.dto.WorkplaceDto">
+    INSERT INTO PF_ORG (
+      OFFICE_ID,
+      ORG_ID,
+      ORG_NME,
+      ORG_ENG_NME,
+      REGT_NO,
+      RPSN_NME,
+      RPSN_ENG_NME,
+      RPSN_ID_NBR,
+      ADDR,
+      ADDR_ENG,
+      INV_ORG,
+      REGT_NO_SEQ,
+      SORT_ORDER,
+      ENABLED_FLAG,
+      UPTAE,
+      JONG,
+      TEL_NO,
+      FAX_NO,
+      DCL_DEPT,
+      DCL_PER_NME,
+      DCL_TEL_NO,
+      ZIP_CODE,
+      DEFAULT_VAT_DEPT,
+      HOME_TAX_ID,
+      TAX_OFFICE_CODE,
+      ORG_IMG_ID,
+      CREATED_BY,
+      CREATION_DATE,
+      LAST_UPDATED_BY,
+      LAST_UPDATE_DATE,
+      PROGRAM_ID,
+      TERMINAL_ID
+    ) VALUES (
+      #{officeId},
+      #{orgId},
+      #{orgNme},
+      #{orgEngNme},
+      #{regtNo},
+      #{rpsnNme},
+      #{rpsnEngNme},
+      #{rpsnIdNbr},
+      #{addr},
+      #{addrEng},
+      #{invOrg},
+      #{regtNoSeq},
+      #{sortOrder},
+      #{enabledFlag},
+      #{uptae},
+      #{jong},
+      #{telNo},
+      #{faxNo},
+      #{dclDept},
+      #{dclPerNme},
+      #{dclTelNo},
+      #{zipCode},
+      #{defaultVatDept},
+      #{homeTaxId},
+      #{taxOfficeCode},
+      #{orgImgId},
+      #{createdBy},
+      CURRENT_TIMESTAMP,
+      #{lastUpdatedBy},
+      CURRENT_TIMESTAMP,
+      #{programId},
+      #{terminalId}
+    )
+  </insert>
+
+  <!-- 사업장 수정 -->
+  <update id="updateWorkplace" parameterType="com.ocic.onerp.system.org.workplace.dto.WorkplaceDto">
+    UPDATE PF_ORG
+    SET
+      ORG_NME = #{orgNme},
+      ORG_ENG_NME = #{orgEngNme},
+      REGT_NO = #{regtNo},
+      RPSN_NME = #{rpsnNme},
+      RPSN_ENG_NME = #{rpsnEngNme},
+      RPSN_ID_NBR = #{rpsnIdNbr},
+      ADDR = #{addr},
+      ADDR_ENG = #{addrEng},
+      INV_ORG = #{invOrg},
+      REGT_NO_SEQ = #{regtNoSeq},
+      SORT_ORDER = #{sortOrder},
+      ENABLED_FLAG = #{enabledFlag},
+      UPTAE = #{uptae},
+      JONG = #{jong},
+      TEL_NO = #{telNo},
+      FAX_NO = #{faxNo},
+      DCL_DEPT = #{dclDept},
+      DCL_PER_NME = #{dclPerNme},
+      DCL_TEL_NO = #{dclTelNo},
+      ZIP_CODE = #{zipCode},
+      DEFAULT_VAT_DEPT = #{defaultVatDept},
+      HOME_TAX_ID = #{homeTaxId},
+      TAX_OFFICE_CODE = #{taxOfficeCode},
+      ORG_IMG_ID = #{orgImgId},
+      LAST_UPDATED_BY = #{lastUpdatedBy},
+      LAST_UPDATE_DATE = CURRENT_TIMESTAMP,
+      PROGRAM_ID = #{programId},
+      TERMINAL_ID = #{terminalId}
+    WHERE OFFICE_ID = #{officeId}
+      AND ORG_ID = #{orgId}
+  </update>
+
+  <!-- 사업장 삭제 -->
+  <delete id="deleteWorkplace">
+    DELETE FROM PF_ORG
+    WHERE OFFICE_ID = #{officeId}
+      AND ORG_ID = #{orgId}
+  </delete>
+
+</mapper>
+

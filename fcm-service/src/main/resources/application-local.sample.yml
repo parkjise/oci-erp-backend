@@ -1,0 +1,33 @@
+# application-local.sample.yml (system-service)
+# 복사하여 application-local.yml로 만들고 실제 값을 채운 뒤 로컬에서 사용하세요.
+spring:
+  datasource:
+    url: jdbc:oracle:thin:@localhost:1521:XE
+    username: YOUR_LOCAL_DB_USER
+    password: YOUR_LOCAL_DB_PASS
+  data:
+    redis:
+      host: 222.106.252.150
+      port: 6379 # 로컬 Redis 포트
+      database: 0 # <<--- 로컬 환경에서는 DB Index 0 사용
+      # password: # 로컬 Redis에 비밀번호가 없다면 주석 처리 또는 제거
+# 로컬 환경에서 상세 로깅 설정 (개발 편의)
+logging:
+  level:
+    root: INFO
+    com.ocic.onerp: DEBUG
+    # SQL 쿼리 자체를 상세히 로깅
+    org.mybatis.spring: DEBUG
+    java.sql: DEBUG
+    # 개발하는 매퍼 인터페이스 패키지 (예: com.ocic.onerp.system.mapper.*)의 DEBUG 로깅
+    com.ocic.onerp.system.mapper: DEBUG
+    com.ocic.onerp.common.message.mapper: DEBUG
+
+gateway:
+  url: http://localhost:8081
+
+springdoc:
+  swagger-ui:
+    enabled: false
+  api-docs:
+    path: /v3/api-docs # (system-service 자체 OpenAPI 문서 경로 - 참고용)

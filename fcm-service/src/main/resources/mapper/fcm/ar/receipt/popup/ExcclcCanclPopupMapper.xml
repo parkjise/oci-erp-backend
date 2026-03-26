@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+    프로젝트 명  : ONERP
+    파일 명     : ExcclcCanclPopupMapper.xml (fcm-service)
+    설명        : 정산취소 팝업 SQL 매퍼
+    변경이력    :
+    - 2026.01.16 : LeeSangChan (최초 작성)
+-->
+<mapper namespace="com.ocic.onerp.fcm.ar.receipt.popup.mapper.ExcclcCanclPopupMapper">
+
+    <!-- 가능한 회계일자 조회 -->
+    <select id="selectPossibleGlDate" resultType="com.ocic.onerp.fcm.ar.receipt.popup.dto.response.PossibleGlDateResponse" parameterType="map">
+        /* com.ocic.onerp.fcm.ar.receipt.popup.mapper.ExcclcCanclPopupMapper.selectPossibleGlDate : 가능한 회계일자 조회 */
+        <!-- 구소스 F_GET_POSS_GL_DATE 호출 로직 -->
+        SELECT F_GET_POSS_GL_DATE(#{officeId}, 'AR', #{glDate}) AS GL_DATE
+          FROM DUAL
+    </select>
+
+</mapper>

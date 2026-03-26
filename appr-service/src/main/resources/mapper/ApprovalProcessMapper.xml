@@ -1,0 +1,427 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+ * 프로젝트 명  : ONERP
+ * 파일 명     : ApprovalProcessMapper.xml
+ * 설명        : 결재 승인 프로세스 SQL 쿼리 정의
+ * 변경이력    :
+ * - 2026.02.13 : AI Assistant (신규 작성)
+-->
+<mapper namespace="com.ocic.onerp.appr.mapper.ApprovalProcessMapper">
+
+  <!-- ===== WIP 생산 승인 ===== -->
+  <update id="updateWipProductHeader" parameterType="map">
+    UPDATE wip.wip_product_h
+    SET approval_yn = #{approvalYn}
+    WHERE constant1 = #{docId}
+  </update>
+
+  <update id="updateWipProductDetail" parameterType="map">
+    UPDATE wip.wip_product_d
+    SET approval_yn = #{approvalYn}
+    WHERE constant1 = #{docId}
+  </update>
+
+  <!-- ===== 권한신청 승인 ===== -->
+  <select id="selectApprovalRoleData" resultType="map">
+    SELECT a.appl_role_h_id, a.office_id, a.rcv_doc_id
+    FROM inv.appl_role_h a
+    WHERE a.rcv_doc_id = #{docId}
+  </select>
+
+  <select id="selectApprovalRoleItems" resultType="map">
+    SELECT 'R' as role_type, a.appl_role_h_id, a.office_id, b.user_id,
+           c.mcf_roleno, NVL(c.adj_type, c.appl_type) as appl_type, NULL as primary
+    FROM inv.appl_role_h a
+    LEFT JOIN inv.appl_role_user b ON a.appl_role_h_id = b.appl_role_h_id
+    LEFT JOIN inv.appl_role_d c ON b.appl_role_user_id = c.appl_role_user_id
+    WHERE a.rcv_doc_id = #{docId}
+      AND NVL(c.adj_type, c.appl_type) IN ('추가', '삭제', '03', '02')
+    UNION ALL
+    SELECT 'O' as role_type, a.appl_role_h_id, a.office_id, b.user_id,
+           c.org_id, NVL(c.adj_type, c.appl_type) as appl_type, c.primary
+    FROM inv.appl_role_h a
+    LEFT JOIN inv.appl_role_user b ON a.appl_role_h_id = b.appl_role_h_id
+    LEFT JOIN inv.appl_role_org c ON b.appl_role_user_id = c.appl_role_user_id
+    WHERE a.rcv_doc_id = #{docId}
+      AND NVL(c.adj_type, c.appl_type) IN ('추가', '삭제', '03', '02')
+    ORDER BY user_id, mcf_roleno
+  </select>
+
+  <insert id="insertRoleType" parameterType="map">
+    INSERT INTO apps.onerp_role_type (system_id, role_no, type_id, type_name, role_type,
+                                     created_by, creation_date, last_updated_by, last_update_date)
+    VALUES (#{office_id}, #{mcf_roleno}, #{user_id}, #{user_name}, 'EM',
+            'ADMIN', SYSDATE, 'ADMIN', SYSDATE)
+  </insert>
+
+  <delete id="deleteRoleType" parameterType="map">
+    DELETE FROM apps.onerp_role_type
+    WHERE system_id = #{office_id}
+      AND role_no = #{mcf_roleno}
+      AND type_id = #{user_id}
+      AND role_type = 'EM'
+  </delete>
+
+  <insert id="insertUserOrg" parameterType="map">
+    INSERT INTO apps.pf_user_org (office_id, empy_id, org_id, multi_org_yno,
+                                  created_by, creation_date, last_updated_by, last_update_date, primary)
+    VALUES (#{office_id}, #{user_id}, #{mcf_roleno}, 'S', 'ADMIN', SYSDATE, 'ADMIN', SYSDATE, 'N')
+  </insert>
+
+  <delete id="deleteUserOrg" parameterType="map">
+    DELETE FROM apps.pf_user_org
+    WHERE office_id = #{office_id}
+      AND org_id = #{mcf_roleno}
+      AND empy_id = #{user_id}
+  </delete>
+
+  <insert id="insertRoleHistory" parameterType="map">
+    INSERT INTO apps.onerp_role_type_his (his_id, his_date, his_type, his_user,
+                                         system_id, role_no, type_id, type_name, role_type,
+                                         created_by, creation_date, last_updated_by, last_update_date)
+    VALUES (apps.onerp_role_type_his_s.NEXTVAL, SYSDATE, 'I', '권한신청승인',
+            #{office_id}, #{mcf_roleno}, #{user_id}, #{user_name}, 'EM',
+            'APPROVAL_PKG', SYSDATE, 'APPROVAL_PKG', SYSDATE)
+  </insert>
+
+  <update id="updateApprovalRoleStatus">
+    UPDATE inv.appl_role_h
+    SET apply_yn = 'Y', last_updated_by = 'ADMIN', last_update_date = SYSDATE
+    WHERE rcv_doc_id = #{docId}
+  </update>
+
+  <!-- ===== KTNET 이관 ===== -->
+  <select id="selectKtnetTransferData" resultType="map">
+    SELECT a.no_idx, a.no_form, b.nm_form, SUBSTR(a.ds_title, 1, 100) as ds_title,
+           a.nm_table, a.eat_key, a.dt_insert, c.ds_edino, c.no_seq
+    FROM grware.edim250t a
+    LEFT JOIN grware.edim100t b ON a.no_form = b.no_form
+    LEFT JOIN grware.edim200t c ON a.no_idx = c.no_idx
+    WHERE a.no_idx = #{docId}
+  </select>
+
+  <insert id="insertKtnetTransfer" parameterType="map">
+    INSERT INTO ktnet_transfer (no_idx, no_form, nm_form, ds_title, nm_table, eat_key,
+                                transfer_status, created_by, creation_date, last_updated_by,
+                                last_update_date, program_id, ds_edino, no_seq)
+    VALUES (#{no_idx}, #{no_form}, #{nm_form}, #{ds_title}, #{nm_table}, #{eat_key},
+            'N', 'ADMIN', #{dt_insert}, 'ADMIN', #{dt_insert}, 'P_ONERP_APPROVAL_PKG.ktnet_transfer',
+            #{ds_edino}, #{no_seq})
+  </insert>
+
+  <!-- ===== 지출결의 ===== -->
+  <select id="selectApPaymentInfo" resultType="map">
+    SELECT h.doc_id, h.mk_office_id as office_id, TO_CHAR(h.gl_date, 'YYYYMMDD') as gl_date,
+           h.cst_pay_mthd, TO_CHAR(h.pay_hope_date, 'YYYYMMDD') as pay_hope_date,
+           h.mk_dept_pay_certf, h.mk_date_pay_certf, h.ser_pay_certf, h.tax_remark,
+           h.exchange_rate_type, h.blt_office_id
+    FROM acct.acpayctfh h
+    WHERE h.doc_id = #{docId}
+  </select>
+
+  <!-- ===== 지급처리 ===== -->
+  <select id="selectPaymentInfo" resultType="map">
+    SELECT MAX(t.payment_id) as payment_id, 'KRW' as curr
+    FROM acct.acpayment t
+    WHERE t.doc_id = #{docId}
+  </select>
+
+  <update id="updatePaymentApprovalStatus" parameterType="map">
+    UPDATE acct.acpayment
+    SET status = 'A'
+    WHERE payment_id = #{paymentId}
+  </update>
+
+  <select id="selectBatchPaymentList" resultType="map">
+    SELECT t.payment_id, 'KRW' as curr
+    FROM acct.acpayment t
+    WHERE t.doc_id = #{docId}
+  </select>
+
+  <insert id="insertApprovalTemp" parameterType="map">
+    INSERT INTO grware.approve_yn_temp (doc_id, create_date, status)
+    VALUES (#{docId}, SYSDATE, #{status})
+  </insert>
+
+  <!-- ===== HR 휴가 ===== -->
+  <select id="selectVacationApprovalInfo" resultType="map">
+    SELECT a.office_id, a.empy_id, a.appl_type, a.start_date, a.end_date
+    FROM insa.paapplc a
+    WHERE a.doc_id = #{docId}
+  </select>
+
+  <select id="selectWorkTypeCount" resultType="int">
+    SELECT COUNT(*)
+    FROM insa.pbshift
+    WHERE office_id = #{officeId}
+      AND empy_id = #{empyId}
+      AND #{startDate} BETWEEN start_date AND NVL(end_date, TO_DATE('47121231', 'YYYYMMDD'))
+  </select>
+
+  <update id="updateWorkPlanForVacation">
+    UPDATE insa.pbwork
+    SET status = '휴가'
+    WHERE office_id = #{officeId}
+      AND empy_id = #{empyId}
+      AND work_date = #{workDate}
+  </update>
+
+  <select id="selectWorkPlanChangeList" resultType="map">
+    SELECT office_id, work_plan_dt as work_date, empy_id, atdc_time, leave_time, work_hrs,
+           plan_work_hrs, plan_over_time, plan_nght_time, plan_resource_use, ot_wrk_kind, resn
+    FROM insa.work_plan_change
+    WHERE doc_id = #{docId}
+  </select>
+
+  <update id="backupWorkPlan" parameterType="map">
+    UPDATE insa.work_plan a
+    SET org_atdc_time = a.atdc_time,
+        org_leave_time = a.leave_time,
+        org_work_hrs = a.work_hrs,
+        org_plan_work_hrs = a.plan_work_hrs,
+        org_plan_over_time = a.plan_over_time,
+        org_plan_nght_time = a.plan_nght_time,
+        org_plan_resource_use = a.plan_resource_use,
+        org_ot_wrk_kind = a.ot_wrk_kind
+    WHERE a.office_id = #{office_id}
+      AND a.empy_id = #{empy_id}
+      AND a.work_plan_dt = #{work_date}
+  </update>
+
+  <update id="updateWorkPlan" parameterType="map">
+    UPDATE insa.work_plan
+    SET atdc_time = #{atdc_time},
+        leave_time = #{leave_time},
+        work_hrs = #{work_hrs},
+        plan_work_hrs = #{plan_work_hrs},
+        plan_over_time = #{plan_over_time},
+        plan_nght_time = #{plan_nght_time},
+        plan_resource_use = #{plan_resource_use},
+        ot_wrk_kind = #{ot_wrk_kind},
+        resn = #{resn},
+        last_updated_by = 'APPROVAL_PKG',
+        last_update_date = SYSDATE
+    WHERE office_id = #{office_id}
+      AND empy_id = #{empy_id}
+      AND work_plan_dt = #{work_date}
+  </update>
+
+  <!-- ===== 매출관련 ===== -->
+  <select id="selectSalesInfo" resultType="map">
+    SELECT doc_id, h.sls_mst_id, h.curr
+    FROM sale.saslsmst h
+    WHERE h.doc_id = #{docId}
+  </select>
+
+  <select id="selectSalesOrderList" resultType="map">
+    SELECT office_id, org_id, sub_org_id, doc_id, sales_date, ord_no, custno, 
+           bill_custno, ship_custno, ord_type, ord_kind, cur_unit, exchg_type, 
+           exchg_rate, vat_type, sales_person, rec_dept, dvs, channel
+    FROM apps.saordshp_v
+    WHERE doc_id = #{docId}
+      AND status = '14'
+      AND sls_mst_pre_id IS NULL
+  </select>
+
+  <select id="selectCreditSalesList" resultType="map">
+    SELECT sls_mst_id, TO_CHAR(credit_gl_date, 'YYYYMMDD') as gl_date, curr, 
+           doc_id, old_doc_id, office_id, org_id
+    FROM sale.saslsmst
+    WHERE doc_id2 = #{docId}
+  </select>
+
+  <!-- ===== 법인카드 ===== -->
+  <select id="selectCardInfo" resultType="map">
+    SELECT doc_id, office_id, card_nbr, 
+           SUBSTR(REPLACE(card_nbr, '-', ''), 5) as card_key, 
+           card_co, common_yn, custno
+    FROM acct.accrdcrd
+    WHERE doc_id = #{docId}
+  </select>
+
+  <update id="updateCardUseApproval" parameterType="map">
+    UPDATE acct.accrdcrd
+    SET use_yn = #{useYn}
+    WHERE doc_id = #{docId}
+  </update>
+
+  <select id="selectCustomerCount" resultType="int">
+    SELECT COUNT(*)
+    FROM apps.cd_customer
+    WHERE REPLACE(regtno, '-', '') = #{cardKey}
+  </select>
+
+  <update id="updateCustomerActive">
+    UPDATE apps.cd_customer
+    SET use_yno = 'Y'
+    WHERE REPLACE(regtno, '-', '') = #{cardKey}
+  </update>
+
+  <insert id="insertNewCustomer" parameterType="map">
+    INSERT INTO apps.cd_customer (office_id, custno, custname, regtno, method,
+                                  custno_gb, stlm_term, vat_type, use_yno, currency,
+                                  person_yn, priority, cust_type, created_by, creation_date,
+                                  last_updated_by, last_update_date, program_id)
+    VALUES (#{office_id}, 
+            (SELECT MAX(custno) + 1 FROM apps.cd_customer WHERE custno LIKE '10%'),
+            #{card_co}, #{card_key}, '10', 'B', '카드결제',
+            '71', 'Y', 'KRW', 'N', '99', '법인카드', 'ADMIN', SYSDATE,
+            'ADMIN', SYSDATE, 'P_ONERP_APPROVAL_PKG.ap_card_cust')
+  </insert>
+
+  <select id="selectMaxOffice" resultType="string">
+    SELECT MAX(office_id) FROM apps.pf_office
+  </select>
+
+  <!-- ===== 담보 ===== -->
+  <select id="selectCollateralList" resultType="map">
+    SELECT note_collateral_id, note_collateral_number, office_id, note_kind,
+           issue_date, drawer, org_id, dvs, remark, receipt_date, amount,
+           vendor_id, payment_date, dept
+    FROM acct.ctr_note_collateral
+    WHERE doc_id = #{docId}
+  </select>
+
+  <select id="selectCollateralReturnList" resultType="map">
+    SELECT note_collateral_id, note_collateral_number, office_id, note_kind,
+           issue_date, drawer, org_id, dvs, remark, receipt_date, amount,
+           vendor_id, payment_date, dept
+    FROM acct.ctr_note_collateral
+    WHERE doc_id_2 = #{docId}
+  </select>
+
+  <insert id="insertCollateralHistory" parameterType="map">
+    INSERT INTO acct.ctr_note_collateral_history (note_collateral_history_id,
+           note_collateral_id, note_collateral_number, office_id, note_kind,
+           issue_date, drawer, org_id, dvs, remark, receipt_date, amount,
+           vendor_id, payment_date, dept, last_update_date, last_updated_by,
+           creation_date, created_by, note_collateral_status)
+    VALUES (acct.ctr_note_collateral_hist_s.NEXTVAL,
+           #{note_collateral_id}, #{note_collateral_number}, #{office_id}, #{note_kind},
+           #{issue_date}, #{drawer}, #{org_id}, #{dvs}, #{remark}, #{receipt_date},
+           #{amount}, #{vendor_id}, #{payment_date}, #{dept}, SYSDATE, 'ADMIN',
+           SYSDATE, 'ADMIN', NVL(#{status}, '보관'))
+  </insert>
+
+  <update id="updateCollateralStatus" parameterType="map">
+    UPDATE acct.ctr_note_collateral
+    SET note_collateral_status = #{status}
+    WHERE doc_id = #{docId}
+      AND note_collateral_id = #{note_collateral_id}
+  </update>
+
+  <update id="updateCollateralReturnStatus" parameterType="map">
+    UPDATE acct.ctr_note_collateral
+    SET note_collateral_status = #{status}
+    WHERE doc_id_2 = #{docId}
+      AND note_collateral_id = #{note_collateral_id}
+  </update>
+
+  <!-- ===== 투자계획 ===== -->
+  <update id="updateInvestPlanHeader" parameterType="map">
+    UPDATE acct.ctr_invest_plan_h
+    SET attribute10 = #{attribute10}
+    WHERE doc_id = #{docId}
+  </update>
+
+  <update id="updateInvestPlanDetail" parameterType="map">
+    UPDATE acct.ctr_invest_plan_d
+    SET attribute10 = #{attribute10}
+    WHERE doc_id = #{docId}
+  </update>
+
+  <!-- ===== 계좌변경 ===== -->
+  <select id="selectCustomerAcctChange" resultType="map">
+    SELECT office_id, custno, acct_nbr, bank_code, user_id, eat_key, curr, swift_code
+    FROM acct.cd_customer_acct_chg
+    WHERE doc_id = #{docId}
+  </select>
+
+  <update id="updateAcctChangeApproval" parameterType="map">
+    UPDATE acct.cd_customer_acct_chg
+    SET approved_yn = 'Y'
+    WHERE doc_id = #{docId}
+  </update>
+
+  <update id="updateDefaultAcctToN">
+    UPDATE acct.cd_customer_acct_nbr
+    SET default_yn = 'N'
+    WHERE custno = #{custNo}
+  </update>
+
+  <insert id="insertNewCustomerAcct" parameterType="map">
+    INSERT INTO acct.cd_customer_acct_nbr (office_id, custno, seq, acct_nbr, bank_code,
+                                          default_yn, depositor, created_by, creation_date,
+                                          last_updated_by, last_update_date, inout_type,
+                                          curr, swift_code, doc_id, eat_key)
+    SELECT #{office_id}, #{custno},
+           NVL(MAX(seq), 0) + 1,
+           #{acct_nbr}, #{bank_code}, 'Y',
+           (SELECT custname FROM apps.cd_customer WHERE custno = #{custno}),
+           #{user_id}, SYSDATE, #{user_id}, SYSDATE, '2',
+           #{curr}, #{swift_code}, #{docId}, #{eat_key}
+    FROM acct.cd_customer_acct_nbr
+    WHERE custno = #{custno}
+  </insert>
+
+  <delete id="deleteAcctChangeRequest">
+    DELETE FROM acct.cd_customer_acct_chg
+    WHERE doc_id = #{docId}
+  </delete>
+
+  <!-- ===== 내용증명 ===== -->
+  <select id="selectNotePayableInfo" resultType="map">
+    SELECT issue_date
+    FROM acct.ctr_note_payable_approv
+    WHERE doc_id = #{docId}
+  </select>
+
+  <update id="updateNotePayableApproval" parameterType="map">
+    UPDATE acct.ctr_note_payable
+    SET approve_yn = #{approveYn}
+    WHERE issue_date = #{issueDate}
+      AND mature_date_confirm = 'Y'
+  </update>
+
+  <!-- ===== L/C 협조전 ===== -->
+  <select id="selectLcCoopInfo" resultType="map">
+    SELECT po_lc_coop_id, office_id, lc_coop_type, lc_no
+    FROM inv.po_lc_coop
+    WHERE doc_id = #{docId}
+  </select>
+
+  <select id="selectMaxAmendDegree" resultType="int">
+    SELECT NVL(MAX(amend_degree), 0)
+    FROM inv.po_lc_coop
+    WHERE office_id = #{officeId}
+      AND lc_no = #{lcNo}
+  </select>
+
+  <update id="updateLcCoopAmendDegree" parameterType="map">
+    UPDATE inv.po_lc_coop
+    SET amend_degree = #{amendDegree}
+    WHERE po_lc_coop_id = #{poLcCoopId}
+  </update>
+
+  <!-- ===== TR 슬립 ===== -->
+  <update id="updateTrSlipHeader" parameterType="map">
+    UPDATE acct.tr_acackslph
+    SET attribute10 = #{attribute10}
+    WHERE doc_id = #{docId}
+  </update>
+
+  <update id="updateTrSlipDetail" parameterType="map">
+    UPDATE acct.tr_acackslpd
+    SET attribute10 = #{attribute10}
+    WHERE slp_header_id = #{slpHeaderId}
+  </update>
+
+  <select id="selectSlpHeaderIdByDocId" resultType="long">
+    SELECT slp_header_id
+    FROM acct.tr_acackslph
+    WHERE doc_id = #{docId}
+  </select>
+
+</mapper>

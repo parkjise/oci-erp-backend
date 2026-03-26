@@ -1,0 +1,219 @@
+#
+# 프로젝트 명  : ONERP
+# 파일 명     : application.yml (gateway-service)
+# 설명        : gateway-service 모듈의 기본 설정 파일
+# 변경이력    :
+# - 2025.10.30 : ckkim (최초 작성)
+#
+server:
+  port: 8081 # 게이트웨이 서비스 포트
+
+spring:
+  main:
+    web-application-type: reactive
+  application:
+    name: gateway-service
+  profiles:
+    active: local # 기본 프로파일은 local
+
+  cloud:
+    gateway:
+      routes:
+        # Auth Service의 OpenAPI 문서 라우팅 (Gateway를 통해 프록시)
+        - id: auth-service-openapi
+          uri: http://localhost:8082
+          order: -1
+          predicates:
+            - Path=/api/auth/v3/api-docs
+          filters:
+            - RewritePath=/api/auth/v3/api-docs, /v3/api-docs
+
+        # System Service의 OpenAPI 문서 라우팅 (Gateway를 통해 프록시)
+        - id: system-service-openapi
+          uri: http://localhost:8083
+          order: -1
+          predicates:
+            - Path=/api/system/v3/api-docs
+          filters:
+            - RewritePath=/api/system/v3/api-docs, /v3/api-docs
+
+        # Fcm Service의 OpenAPI 문서 라우팅 (Gateway를 통해 프록시)
+        - id: fcm-service-openapi
+          uri: http://localhost:8084
+          order: -1
+          predicates:
+            - Path=/api/fcm/v3/api-docs
+          filters:
+            - RewritePath=/api/fcm/v3/api-docs, /v3/api-docs
+
+        # Appr Service의 OpenAPI 문서 라우팅 (Gateway를 통해 프록시)
+        - id: appr-service-openapi
+          uri: http://localhost:8085
+          order: -1
+          predicates:
+            - Path=/api/appr/v3/api-docs
+          filters:
+            - RewritePath=/api/appr/v3/api-docs, /v3/api-docs
+
+        # Auth Service 라우팅 (일반 API)
+        - id: auth-service
+          uri: http://localhost:8082 # Auth Service의 고정 주소
+          predicates:
+            - Path=/api/auth/** # 클라이언트 요청 경로 패턴
+          filters:
+            - RewritePath=/api/auth(?<segment>.*), /auth$\{segment}
+            - RemoveRequestHeader=Authorization
+
+        # System Service 라우팅 (일반 API)
+        - id: system-service
+          uri: http://localhost:8083 # System Service의 고정 주소
+          predicates:
+            - Path=/api/system/** # 클라이언트 요청 경로 패턴
+          filters:
+            - RewritePath=/api/system(?<segment>.*), /system$\{segment}
+            - RemoveRequestHeader=Authorization
+
+        # Fcm Service 라우팅 (FCM, HR, PO, COM 통합 그룹)
+        # FCM 라우팅
+        - id: fcm-service-fcm
+          uri: http://localhost:8084
+          predicates:
+            - Path=/api/fcm/**
+          filters:
+            - RewritePath=/api/fcm(?<segment>.*), /fcm$\{segment}
+            - RemoveRequestHeader=Authorization
+        # HR 라우팅 (인사)
+        - id: fcm-service-hr
+          uri: http://localhost:8084
+          predicates:
+            - Path=/api/hr/**
+          filters:
+            - RewritePath=/api/hr(?<segment>.*), /hr$\{segment}
+            - RemoveRequestHeader=Authorization
+        # PO 라우팅 (구매)
+        - id: fcm-service-po
+          uri: http://localhost:8084
+          predicates:
+            - Path=/api/po/**
+          filters:
+            - RewritePath=/api/po(?<segment>.*), /po$\{segment}
+            - RemoveRequestHeader=Authorization
+        # TR 라우팅 (자금)
+        - id: fcm-service-tr
+          uri: http://localhost:8084
+          predicates:
+            - Path=/api/tr/**
+          filters:
+            - RewritePath=/api/tr(?<segment>.*), /tr$\{segment}
+            - RemoveRequestHeader=Authorization
+        # MA 라우팅 (관리회계)
+        - id: fcm-service-ma
+          uri: http://localhost:8084
+          predicates:
+            - Path=/api/ma/**
+          filters:
+            - RewritePath=/api/ma(?<segment>.*), /ma$\{segment}
+            - RemoveRequestHeader=Authorization
+        # COM 라우팅
+        - id: fcm-service-com
+          uri: http://localhost:8084
+          predicates:
+            - Path=/api/com/**
+          filters:
+            - RewritePath=/api/com(?<segment>.*), /com$\{segment}
+            - RemoveRequestHeader=Authorization
+            - RewritePath=/api/com(?<segment>.*), /com$\{segment}
+            - RemoveRequestHeader=Authorization
+
+        # Appr Service 라우팅 (전자결재)
+        - id: appr-service
+          uri: http://localhost:8085
+          predicates:
+            - Path=/api/appr/**
+          filters:
+            - RewritePath=/api/appr(?<segment>.*), /appr$\{segment}
+            - RemoveRequestHeader=Authorization
+  # Gateway는 WebFlux 기반이므로 권한 체크는 각 서비스에서 수행합니다.
+  # 하지만 MessageService를 위해 최소한의 DB 설정이 필요합니다.
+  datasource:
+    driver-class-name: oracle.jdbc.OracleDriver
+    url: ${DB_URL:jdbc:oracle:thin:@localhost:1521:XE}
+    username: ${DB_USER:}
+    password: ${DB_PASS:}
+
+# MyBatis 설정 (MessageService를 위해 MessageMapper만 사용)
+mybatis:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+    jdbc-type-for-null: VARCHAR # null 파라미터를 VARCHAR로 처리 (Oracle 호환성)
+    # SQL 로깅 인터셉터는 MyBatisConfig에서 자동 등록됨
+
+# CORS 설정 (프론트엔드 Origin 허용 - 기본값)
+cors:
+  allowed-origins:
+    - http://localhost:5173 # 로컬 개발 환경 (Vite 기본 포트 - Remote)
+    - http://localhost:5174 # 로컬 개발 환경 (Vite 기본 포트 - Host)
+
+# JWT 설정 (AuthService와 동일한 secret 키를 사용해야 합니다)
+jwt:
+  secret: ${JWT_SECRET:}
+  accessTokenExpiration: 3600000 # Access Token 만료 시간 (1시간 = 60분 * 60초 * 1000밀리초)
+  refreshTokenExpiration: 2592000000 # Refresh Token 만료 시간 (30일 = 30일 * 24시간 * 60분 * 60초 * 1000밀리초)
+
+# Swagger (Springdoc OpenAPI) 설정
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    operationsSorter: alpha
+    tagsSorter: alpha
+    oauth2:
+      scope-separator: " "
+    use-root-path: true
+    urls:
+      # 각 마이크로서비스의 OpenAPI 문서 경로를 Gateway의 외부 경로 기준으로 명시
+      - name: auth-service
+        url: /api/auth/v3/api-docs # Gateway를 통해 접근하는 Auth Service의 OpenAPI 문서 URL
+      - name: system-service
+        url: /api/system/v3/api-docs # Gateway를 통해 접근하는 System Service의 OpenAPI 문서 URL
+      - name: fcm-service
+        url: /api/fcm/v3/api-docs # Gateway를 통해 접근하는 Fcm Service의 OpenAPI 문서 URL
+      - name: appr-service
+        url: /api/appr/v3/api-docs # Gateway를 통해 접근하는 Appr Service의 OpenAPI 문서 URL
+      # Gateway 자체의 OpenAPI 문서를 포함하고 싶다면 추가 (옵션)
+      - name: gateway-service
+        url: /v3/api-docs
+  api-docs:
+    path: /v3/api-docs
+
+# 기본 로깅 설정 (프로파일별로 오버라이드 가능)
+logging:
+  level:
+    root: INFO
+    com.ocic.onerp: INFO
+  file:
+    name: logs/app.log
+  logback:
+    config-file: classpath:logback-spring.xml
+
+# Prometheus 메트릭 수집 설정 (WebFlux용)
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus,metrics,info
+  endpoint:
+    health:
+      show-details: always
+    prometheus:
+      enabled: true
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        "[http.server.requests]": true
+        "[hikari.connections]": true

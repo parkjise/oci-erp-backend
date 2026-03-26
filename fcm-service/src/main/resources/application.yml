@@ -1,0 +1,141 @@
+#
+# 프로젝트 명  : ONERP
+# 파일 명     : application.yml (fcm-service)
+# 설명        : fcm-service 모듈의 기본 설정 파일
+# 변경이력    :
+# - 2025.10.30 : ckkim
+#
+server:
+  port: 8084 # 시스템 서비스 포트
+
+spring:
+  application:
+    name: fcm-service
+  profiles:
+    active: local # 기본 프로파일은 local
+
+  # 메일 서버 설정
+  mail:
+    host: ${MAIL_HOST:203.233.22.30}
+    port: ${MAIL_PORT:25}
+    username: ${MAIL_USERNAME:admin@ocic.co.kr}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: false
+          starttls:
+            enable: false
+          connectiontimeout: 5000
+          timeout: 3000
+          writetimeout: 5000
+
+  # 데이터소스 설정: MyBatis 및 common-lib의 JPA가 사용할 단일 데이터소스
+  datasource:
+    driver-class-name: oracle.jdbc.OracleDriver
+    url: ${DB_URL:jdbc:oracle:thin:@localhost:1521:XE}
+    username: ${DB_USER:}
+    password: ${DB_PASS:}
+
+  # Redis 설정
+  data:
+    redis:
+      port: 6379 # Redis 기본 포트 (host는 각 프로파일에서 정의)
+
+# MyBatis 설정 (fcm 및 common-lib의 MessageService가 사용하는 Mapper)
+mybatis:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+    jdbc-type-for-null: VARCHAR  # null 파라미터를 VARCHAR로 처리 (Oracle 호환성)
+    # SQL 로깅 인터셉터는 MyBatisConfig에서 자동 등록됨
+# MyBatis PageHelper 설정 추가
+pagehelper:
+  helper-dialect: oracle # 사용 데이터베이스 방언 (Oracle용)
+  reasonable: true       # 페이징 파라미터 합리화 (pageNum이 1보다 작으면 1, pageSize가 최대를 넘으면 최대값)
+  support-methods-arguments: true # Mapper 메서드의 파라미터를 사용해서 페이징 처리 여부 결정
+  params: pageNum=pageNum;pageSize=pageSize;count=countSql # 페이징 파라미터 매핑 (orderBy 제거)
+
+
+# Gateway URL 기본값 (프로파일이 활성화되지 않았을 때의 안전한 값)
+gateway:
+  url: http://localhost:8081
+
+# JWT 설정 (common-lib의 JwtTokenProvider가 사용 - 기본값 제공)
+# fcm-service는 JWT 토큰을 생성하지 않지만, common-lib 스캔으로 인해 설정이 필요함
+jwt:
+  secret: ${JWT_SECRET:}
+  accessTokenExpiration: ${JWT_ACCESS_TOKEN_EXPIRATION:3600000} # Access Token 만료 시간 (기본값: 1시간)
+  refreshTokenExpiration: ${JWT_REFRESH_TOKEN_EXPIRATION:2592000000} # Refresh Token 만료 시간 (기본값: 30일)
+
+# Swagger (Springdoc OpenAPI) 설정
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    operationsSorter: alpha
+    tagsSorter: alpha
+  api-docs:
+    path: /v3/api-docs
+
+# API 자동 등록 설정
+api:
+  auto-register:
+    enabled: false  # API 자동 등록 활성화 
+
+# 기본 로깅 설정 (프로파일별로 오버라이드 가능)
+logging:
+  level:
+    root: INFO
+    com.ocic.onerp: INFO
+  file:
+    name: logs/app.log
+  logback:
+    config-file: classpath:logback-spring.xml
+
+# Prometheus 메트릭 수집 설정
+management:
+  tracing:
+    baggage:
+      remote-fields:
+        - x-user-id
+        - x-dept-id
+        - x-office-id
+        - authorization
+      correlation:
+        fields:
+          - x-user-id
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus,metrics,info
+  endpoint:
+    health:
+      show-details: always
+    prometheus:
+      enabled: true
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        "[http.server.requests]": true
+        "[jdbc.connections.active]": true
+        "[hikari.connections]": true
+
+# 주소 조회 API 설정
+juso:
+  api:
+    url: https://business.juso.go.kr/addrlink/addrLinkApi.do
+    key: U01TX0FVVEgyMDI0MDcwOTE4MDI0NjExNDkwNjU=
+
+# Taxbill365 전자세금계산서 API 설정
+taxbill:
+  api:
+    url: ${TAXBILL_API_URL:https://sap-api.taxbill365.com/SapGate}
+    key: ${TAXBILL_API_KEY:b51b8988-c768-42e8-8e0a-7b141c5a8025}
+    channel: TAXX60
+    timeout-ms: 30000

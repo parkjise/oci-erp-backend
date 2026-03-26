@@ -1,0 +1,1071 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.fcm.ar.sales.mapper.SalesSlipCreatMapper">
+
+  <!-- 매출전표 생성 목록 조회 (성능 최적화 버전 - LEFT JOIN 방식) -->
+  <select id="selectSalesSlipCreatList" 
+          parameterType="com.ocic.onerp.fcm.ar.sales.dto.request.SalesSlipCreatSrchRequest"
+          resultType="com.ocic.onerp.fcm.ar.sales.dto.response.SalesSlipCreatListResponse"
+          fetchSize="1000">
+    SELECT
+      'N' AS chk,
+      CASE WHEN A.STATUS = '21' THEN '이관' ELSE '미이관' END AS arYn,
+      A.SHIP_ID AS shipId,
+      A.SHIP_NO AS shipNo,
+      A.SHIP_SEQ_ID AS shipSeqId,
+      A.SAORD_SEQ_ID AS saordSeqId,
+      A.SAORD_ID AS saordId,
+      A.OFFICE_ID AS officeId,
+      A.ORG_ID AS orgId,
+      A.CUSTNO AS custno,
+      A.CUSTNAME AS custname,
+      A.ADDR AS addr,
+      A.SHIP_CUSTNO AS shipCustno,
+      A.SHIP_NAME AS shipName,
+      A.SHIP_ADDR AS shipAddr,
+      A.ORD_DATE AS ordDate,
+      TO_CHAR(A.DUE_DATE, 'YYYYMMDD') AS dueDate,
+      A.ORD_NO AS ordNo,
+      A.ORD_SEQ AS ordSeq,
+      A.SALE_TYPE AS saleType,
+      A.ORD_TYPE AS ordType,
+      A.TRX_TYPE AS trxType,
+      TT.TYPE_NAME AS trxTypeName,
+      A.MATCODE AS matcode,
+      MC.MATNAME AS matname,
+      A.UOM AS uom,
+      A.ORD_QTY AS ordQty,
+      A.SHIP_QTY AS shipQty,
+      A.LOAD_QTY AS loadQty,
+      A.ARRIVE_QTY AS arriveQty,
+      A.INV_QTY AS invQty,
+      A.SALE_QTY AS saleQty,
+      A.CURRENCY AS currency,
+      A.ORD_PRICE AS ordPrice,
+      COALESCE(A.SALE_AMT, 0) AS saleAmt,
+      COALESCE(A.SALE_AMT, 0) AS saleAmtKrw,
+      A.ORD_VAT AS ordVat,
+      COALESCE(A.SALE_VAT, 0) AS saleVat,
+      COALESCE(A.SALE_VAT, 0) AS saleVatKrw,
+      A.VAT_TYPE AS vatType,
+      A.SHIP_DATE AS shipDate,
+      TO_CHAR(A.TRANS_DATE, 'YYYYMMDD') AS transDate,
+      TO_CHAR(COALESCE(A.SALE_DATE, A.TRANS_DATE), 'YYYYMMDD') AS saleDate,
+      A.REM AS rem,
+      A.STATUS AS status,
+      A.FOB AS fob,
+      A.LAST_UPDATED_BY AS lastUpdatedBy,
+      A.LAST_UPDATE_DATE AS lastUpdateDate,
+      PE1.EMP_NAME AS creator,
+      PE2.EMP_NAME AS lastUpdatedName,
+      A.TOLERANCE AS tolerance,
+      A.DOC_ID_1 AS docId1,
+      COALESCE(A.ORD_DEPT, #{asDept}) AS ordDept,
+      COALESCE(A.ORD_EMPY_ID, #{asUser}) AS ordEmpyId,
+      PE3.EMP_NAME AS ordEmpyName,
+      IC1.NAME1 AS itemGroupName,
+      IC2.NAME1 AS itemPartName,
+      SM.SALES_NO AS salesNo,
+      SM.SLS_MST_ID AS slsMstId,
+      A.EXCHG_TYPE AS exchgType,
+      TO_CHAR(A.EXCHG_DATE, 'YYYYMMDD') AS exchgDate,
+      CASE 
+        WHEN A.CURRENCY = 'KRW' THEN 0
+        WHEN A.EXCHG_TYPE = 'DAILY RATE' THEN COALESCE(ER.EXCHG, 0)
+        ELSE A.EXCHG_RATE
+      END AS exchgRate,
+      A.PAYMENT_TERMS AS paymentTerms,
+      B.STATUS_CODE AS cdStatus,
+      C.TAX_RATE AS taxRate,
+      B900.NAME1 AS appStatusName,
+      A.ORD_AMT AS ordAmt
+    FROM
+      SALE.SASHIP_D A
+      -- 전자결재 정보
+      LEFT OUTER JOIN ONERP_APP_DOCUMENT B ON (A.DOC_ID_1 = B.DOC_ID)
+      -- 세율 정보
+      LEFT OUTER JOIN (
+        SELECT TAX_CODE, COALESCE(MAX(TAX_RATE), 0) AS TAX_RATE
+        FROM APPS.CD_TAXCODE
+        WHERE OFFICE_ID = #{asOfficeId}
+        GROUP BY TAX_CODE
+      ) C ON A.VAT_TYPE = C.TAX_CODE
+      -- 거래 유형명 (중복 방지)
+      LEFT OUTER JOIN (
+        SELECT TRANSACTION_ID, MAX(TYPE_NAME) AS TYPE_NAME
+        FROM SALE.TRANSACTION_TYPE
+        GROUP BY TRANSACTION_ID
+      ) TT ON TT.TRANSACTION_ID = A.TRX_TYPE
+      -- 자재명 (중복 방지)
+      LEFT OUTER JOIN (
+        SELECT OFFICE_ID, MATCODE, MAX(MATNAME) AS MATNAME
+        FROM INV.CD_MATCODE
+        GROUP BY OFFICE_ID, MATCODE
+      ) MC ON MC.OFFICE_ID = A.OFFICE_ID AND MC.MATCODE = A.MATCODE
+      -- 생성자명 (중복 방지)
+      LEFT OUTER JOIN (
+        SELECT OFFICE_ID, EMP_CODE, MAX(EMP_NAME) AS EMP_NAME
+        FROM PF_EMPLOYEE
+        GROUP BY OFFICE_ID, EMP_CODE
+      ) PE1 ON PE1.OFFICE_ID = A.OFFICE_ID AND PE1.EMP_CODE = A.CREATED_BY
+      -- 수정자명 (중복 방지)
+      LEFT OUTER JOIN (
+        SELECT OFFICE_ID, EMP_CODE, MAX(EMP_NAME) AS EMP_NAME
+        FROM PF_EMPLOYEE
+        GROUP BY OFFICE_ID, EMP_CODE
+      ) PE2 ON PE2.OFFICE_ID = A.OFFICE_ID AND PE2.EMP_CODE = A.LAST_UPDATED_BY
+      -- 주문담당자명 (중복 방지)
+      LEFT OUTER JOIN (
+        SELECT OFFICE_ID, EMP_CODE, MAX(EMP_NAME) AS EMP_NAME
+        FROM PF_EMPLOYEE
+        GROUP BY OFFICE_ID, EMP_CODE
+      ) PE3 ON PE3.OFFICE_ID = A.OFFICE_ID 
+           AND PE3.EMP_CODE = COALESCE(A.ORD_EMPY_ID, #{asUser})
+      -- 매출전표 정보 (salesNo, slsMstId)
+      LEFT OUTER JOIN (
+        SELECT SLS_MST_PRE_ID, MAX(SALES_NO) AS SALES_NO, MAX(SLS_MST_ID) AS SLS_MST_ID
+        FROM SALE.SASLSMST
+        GROUP BY SLS_MST_PRE_ID
+      ) SM ON SM.SLS_MST_PRE_ID = A.SLS_MST_PRE_ID
+      -- 환율 정보 (중복 방지 - 같은 날짜/통화에 여러 환율이 있을 수 있음)
+      LEFT OUTER JOIN (
+        SELECT CUR_DATE, CUR, MAX(EXCHG) AS EXCHG
+        FROM APPS.EXCHANGE_RATE
+        GROUP BY CUR_DATE, CUR
+      ) ER ON ER.CUR_DATE = COALESCE(A.SALE_DATE, A.TRANS_DATE) 
+          AND ER.CUR = A.CURRENCY
+          AND A.EXCHG_TYPE = 'DAILY RATE'
+      -- 결재 상태명 (중복 방지)
+      LEFT OUTER JOIN (
+        SELECT MODULE, TYPE, CODE, MAX(NAME1) AS NAME1
+        FROM ONERP_CODES
+        WHERE MODULE = 'EA' AND TYPE = 'EDI008'
+        GROUP BY MODULE, TYPE, CODE
+      ) B900 ON B900.CODE = B.STATUS_CODE
+      -- 품목 그룹1 코드명 (F_GET_INV_CODE_NAME 대체 - 중복 방지)
+      LEFT OUTER JOIN (
+        SELECT OFFICE_ID, GROUP_ITEM, CODE_ITEM, MAX(NAME1) AS NAME1
+        FROM INV.CMCODE
+        WHERE GROUP_ITEM = 'ITMGRP1'
+        GROUP BY OFFICE_ID, GROUP_ITEM, CODE_ITEM
+      ) IC1 ON IC1.OFFICE_ID = A.OFFICE_ID 
+           AND IC1.CODE_ITEM = A.ITEM_GROUP
+      -- 품목 그룹2 코드명 (F_GET_INV_CODE_NAME 대체 - MTL_CATEGORIES와 조인, 중복 방지)
+      LEFT OUTER JOIN (
+        SELECT CDM.OFFICE_ID, CDM.MATCODE, MAX(IC.NAME1) AS NAME1
+        FROM INV.CD_MATCODE CDM
+        INNER JOIN INV.MTL_CATEGORIES MTC ON MTC.CATEGORY_ID = CDM.INV_CATEGORY_ID
+        INNER JOIN INV.CMCODE IC ON IC.OFFICE_ID = CDM.OFFICE_ID 
+                                 AND IC.GROUP_ITEM = 'ITMGRP2' 
+                                 AND IC.CODE_ITEM = MTC.SEGMENT2
+        GROUP BY CDM.OFFICE_ID, CDM.MATCODE
+      ) IC2 ON IC2.OFFICE_ID = A.OFFICE_ID AND IC2.MATCODE = A.MATCODE
+    WHERE
+      A.TRANS_DATE BETWEEN #{asShipDateFr} AND #{asShipDateTo}
+      <if test='asCustno != null and asCustno != "" and asCustno != "%"'>
+        AND A.CUSTNO = #{asCustno}
+      </if>
+      <if test='asOrdDept != null and asOrdDept != "" and asOrdDept != "%"'>
+        AND A.ORD_DEPT = #{asOrdDept}
+      </if>
+      <if test='asSalesMan != null and asSalesMan != "" and asSalesMan != "%"'>
+        AND A.ORD_EMPY_ID = #{asSalesMan}
+      </if>
+      <if test='asOrdNo != null and asOrdNo != "" and asOrdNo != "%"'>
+        AND A.ORD_NO = #{asOrdNo}
+      </if>
+      <if test='asShipNo != null and asShipNo != "" and asShipNo != "%"'>
+        AND A.SHIP_NO = #{asShipNo}
+      </if>
+      <if test='asMatcode != null and asMatcode != ""'>
+        AND A.MATCODE = #{asMatcode}
+      </if>
+      AND (#{asStatus} = '%' OR ((#{asStatus} = 'N' AND A.STATUS IN ('14', '16')) OR (#{asStatus} = 'Y' AND A.STATUS = '21')))
+      AND A.SALE_TYPE != '31'
+    ORDER BY A.CUSTNAME, A.MATCODE, A.TRANS_DATE
+  </select>
+
+  <!-- 출하 상세 데이터 수정 (SASHIP_D) -->
+  <update id="updateShipDetail" parameterType="com.ocic.onerp.fcm.ar.sales.dto.request.SalesSlipCreatData">
+    UPDATE SALE.SASHIP_D
+    SET SHIP_CUSTNO = #{data.shipCustno},
+        SHIP_NAME = #{data.shipName},
+        SHIP_ADDR = #{data.shipAddr},
+        SALE_TYPE = #{data.saleType},
+        ORD_TYPE = #{data.ordType},
+        TRX_TYPE = #{data.trxType},
+        CURRENCY = #{data.currency},
+        ORD_PRICE = #{data.ordPrice},
+        SALE_AMT = #{data.saleAmt},
+        SALE_VAT = #{data.saleVat},
+        ORD_VAT = #{data.ordVat},
+        VAT_TYPE = #{data.vatType},
+        SALE_DATE = #{data.saleDate},
+        DOC_ID_1 = #{data.docId1},
+        ORD_DEPT = #{data.ordDept},
+        ORD_EMPY_ID = #{data.ordEmpyId},
+        EXCHG_TYPE = #{data.exchgType},
+        EXCHG_DATE = #{data.exchgDate},
+        EXCHG_RATE = #{data.exchgRate},
+        PAYMENT_TERMS = #{data.paymentTerms},
+        LAST_UPDATED_BY = #{data.lastUpdatedBy},
+        LAST_UPDATE_DATE = CURRENT_TIMESTAMP
+    WHERE SHIP_SEQ_ID = #{data.shipSeqId}
+  </update>
+
+  <!-- 매출이관 - saordshp_v 뷰 조회 -->
+  <select id="selectSaOrdShipList" 
+          parameterType="long"
+          resultType="com.ocic.onerp.fcm.ar.sales.dto.vo.SaOrdShipVo">
+    <![CDATA[
+    SELECT 
+      v.office_id AS officeId,
+      v.org_id AS orgId,
+      v.sub_org_id AS subOrgId,
+      v.doc_id AS docId,
+      TO_CHAR(v.sales_date, 'YYYYMMDD') AS salesDate,
+      v.ord_no AS ordNo,
+      '' AS shipId,
+      v.custno AS custno,
+      v.bill_custno AS billCustno,
+      v.ship_custno AS shipCustno,
+      v.ord_type AS ordType,
+      v.ord_kind AS ordKind,
+      v.cur_unit AS curUnit,
+      v.exchg_type AS exchgType,
+      v.exchg_rate AS exchgRate,
+      v.vat_type AS vatType,
+      v.sales_person AS salesPerson,
+      v.rec_dept AS recDept,
+      v.dvs AS dvs,
+      COALESCE(v.channel, ' ') AS channel,
+      v.trans_type AS transType,
+      v.rec_acc_cde AS recAccCde,
+      COALESCE(v.channel2, ' ') AS channel2,
+      COALESCE(v.channel3, ' ') AS channel3,
+      COALESCE(v.vat_kind, ' ') AS vatKind,
+      SUM(v.ship_amt) AS revAmtF,
+      SUM(v.ship_amt_krw) AS revAmt,
+      SUM(v.ship_vat) AS vatAmtF,
+      SUM(v.ship_vat_krw) AS vatAmt,
+      '1.General' AS saleRem,
+      COALESCE(v.contract_no, ' ') AS contractNo,
+      'N' AS revQty,
+      COALESCE(v.trans_group_type, ' ') AS transGroupType,
+      MAX(v.input_gb) AS inputGb,
+      MAX(v.input_gubun) AS inputGubun,
+      MAX(v.input_gubun_abbrv) AS inputGubunAbbrv,
+      COALESCE(v.lc_no, ' ') AS lcNo,
+      COALESCE(v.ci_no, ' ') AS ciNo,
+      MAX(COALESCE(v.cust_po_no, ' ')) AS custPoNo,
+      COALESCE(TO_CHAR(v.on_board_date, 'YYYYMMDD'), ' ') AS onBoardDate,
+      MAX(v.user_id) AS userId,
+      APPS.F_GET_CUST_NAME(v.office_id, v.custno) AS custnm,
+      v.matname AS matname,
+      SUM(v.ord_qty) AS ordQty,
+      MAX(v.ord_price) AS ordPrice,
+      APPS.F_GET_ORD_TYPE_SIGN(v.trans_group_type) * SUM(NVL(v.item_save_money, 0)) AS itemSaveMoney,
+      APPS.F_GET_ORD_TYPE_SIGN(v.trans_group_type) * SUM(NVL(v.item_coupon, 0)) AS itemCoupon,
+      APPS.F_GET_ORD_TYPE_SIGN(v.trans_group_type) * SUM(NVL(v.item_point, 0)) AS itemPoint,
+      APPS.F_GET_ORD_TYPE_SIGN(v.trans_group_type) * SUM(NVL(v.item_delivery, 0)) AS itemDelivery
+    FROM apps.saordshp_v v
+    WHERE v.sls_mst_pre_id IS NULL
+      AND COALESCE(v.status, ' ') = '14'
+      AND COALESCE(v.doc_id, -1) = #{docId}
+    GROUP BY 
+      v.office_id,
+      v.org_id,
+      v.sub_org_id,
+      v.doc_id,
+      v.sales_date,
+      v.ord_no,
+      v.custno,
+      v.bill_custno,
+      v.ship_custno,
+      v.ord_type,
+      v.ord_kind,
+      v.cur_unit,
+      v.exchg_type,
+      v.exchg_rate,
+      v.vat_type,
+      v.sales_person,
+      v.rec_dept,
+      v.dvs,
+      COALESCE(v.channel, ' '),
+      v.trans_type,
+      v.rec_acc_cde,
+      COALESCE(v.channel2, ' '),
+      COALESCE(v.channel3, ' '),
+      COALESCE(v.vat_kind, ' '),
+      COALESCE(v.lc_no, ' '),
+      v.trans_group_type,
+      COALESCE(v.ci_no, ' '),
+      COALESCE(TO_CHAR(v.on_board_date, 'YYYYMMDD'), ' '),
+      COALESCE(v.contract_no, ' '),
+      v.matname
+    ORDER BY 
+      v.office_id,
+      v.org_id,
+      v.sub_org_id,
+      v.sales_date,
+      v.ord_no,
+      v.custno,
+      v.bill_custno,
+      v.ship_custno,
+      v.ord_type,
+      v.ord_kind,
+      v.cur_unit,
+      v.exchg_type,
+      v.exchg_rate,
+      v.sales_person,
+      v.rec_dept,
+      v.dvs,
+      COALESCE(v.channel, ' '),
+      v.trans_type,
+      v.rec_acc_cde,
+      COALESCE(v.channel2, ' '),
+      COALESCE(v.channel3, ' '),
+      COALESCE(v.vat_kind, ' '),
+      v.vat_type,
+      COALESCE(v.contract_no, ' ')
+    ]]>
+  </select>
+
+  <!-- ========================================
+       시퀀스 조회
+       ======================================== -->
+
+  <select id="getNextSlsMstPreId" resultType="long">
+    SELECT SLS_MST_PRE_ID_S.NEXTVAL FROM DUAL
+  </select>
+
+  <select id="getNextSlsMstId" resultType="long">
+    SELECT SALE.SASLSMST_S.NEXTVAL FROM DUAL
+  </select>
+
+  <select id="getNextSlsDtlPreId" resultType="long">
+    SELECT SLS_DTL_PRE_ID_S.NEXTVAL FROM DUAL
+  </select>
+
+  <select id="getNextSlsDtlId" resultType="long">
+    SELECT SALE.SASLSDTL_S.NEXTVAL FROM DUAL
+  </select>
+
+  <select id="getNextApplyId" resultType="long">
+    SELECT SALE.SASLSMST_APPLY_S.NEXTVAL FROM DUAL
+  </select>
+
+  <select id="getNextGlInterfaceSeq" resultType="long">
+    SELECT APPS.GL_INTERFACE_S.NEXTVAL FROM DUAL
+  </select>
+
+  <!-- ========================================
+       Oracle 함수 호출
+       ======================================== -->
+
+  <select id="getOrdPayTerms" resultType="string">
+    SELECT APPS.F_GET_ORD_PAY_TERMS(#{officeId}, #{orgId}, #{ordNo}) FROM DUAL
+  </select>
+
+  <select id="getCustPayTermsAr" resultType="string">
+    SELECT APPS.F_GET_CUST_PAY_TERMS_AR(#{officeId}, #{billCustno}) FROM DUAL
+  </select>
+
+  <select id="getDueDate" resultType="string">
+    SELECT TO_CHAR(APPS.F_GET_DUE_DATE(#{officeId}, TO_DATE(#{shipDate}, 'YYYYMMDD'), #{paymentTerms}), 'YYYYMMDD') FROM DUAL
+  </select>
+
+  <select id="getCustName" resultType="string">
+    SELECT APPS.F_GET_CUST_NAME(#{officeId}, #{custno}) FROM DUAL
+  </select>
+
+  <select id="getItemItemgrp2Code" resultType="string">
+    SELECT APPS.F_GET_ITEM_ITEMGRP2_CODE(#{officeId}, #{orgId}, #{matcode}) FROM DUAL
+  </select>
+
+  <select id="getDvsCde" resultType="string">
+    SELECT APPS.F_GET_DVS_CDE(#{officeId}, #{dept}) FROM DUAL
+  </select>
+
+  <select id="getRspnOffice" resultType="string">
+    SELECT APPS.F_GET_RSPN_OFFICE(#{officeId}) FROM DUAL
+  </select>
+
+  <select id="getVatDeptOrg" resultType="string">
+    SELECT NVL(APPS.F_GET_VAT_DEPT_ORG(#{officeId}, #{disposalOrgId}), '') FROM DUAL
+  </select>
+
+  <select id="getItemToAccCde" resultType="string">
+    SELECT APPS.F_GET_ITEM_TO_ACCCDE(#{officeId}, #{orgId}, #{matcode}) FROM DUAL
+  </select>
+
+  <select id="getCreditTransType" resultType="string">
+    SELECT APPS.F_GET_CREDIT_TRANS_TYPE(#{officeId}, #{transType}) FROM DUAL
+  </select>
+
+  <select id="getSaetcAbbrv" resultType="string">
+    SELECT APPS.F_GET_SAETC_ABBRV(#{officeId}, #{groupItem}, #{codeItem}) FROM DUAL
+  </select>
+
+  <select id="getCmetcName" resultType="string">
+    SELECT APPS.F_GET_CMETC_NAME(#{officeId}, #{groupItem}, #{codeItem}) FROM DUAL
+  </select>
+
+  <select id="getAutoAccCde" resultType="string">
+    SELECT APPS.F_GET_AUTO_ACC_CDE(#{officeId}, #{module}, #{accType}, #{accItem}, #{accClass}) FROM DUAL
+  </select>
+
+  <!-- ========================================
+       상세 데이터 조회
+       ======================================== -->
+
+  <!-- c_shp_d 커서에 해당하는 상세(품목별) 조회 -->
+  <select id="selectSaOrdShipDetailList" parameterType="map"
+          resultType="com.ocic.onerp.fcm.ar.sales.dto.vo.SaOrdShipDetailVo">
+    <![CDATA[
+    SELECT
+      office_id AS officeId,
+      org_id AS orgId,
+      sub_org_id AS subOrgId,
+      ord_no AS ordNo,
+      ord_seq AS ordSeq,
+      custno AS custno,
+      bill_custno AS billCustno,
+      ship_custno AS shipCustno,
+      TO_CHAR(ship_date, 'YYYYMMDD') AS shipDate,
+      ord_type AS ordType,
+      ord_kind AS ordKind,
+      cur_unit AS curUnit,
+      exchg_type AS exchgType,
+      exchg_rate AS exchgRate,
+      vat_type AS vatType,
+      sales_person AS salesPerson,
+      ord_unit AS ordUnit,
+      matcode AS matcode,
+      matname AS matname,
+      ship_price AS shipPrice,
+      trans_type AS transType,
+      rec_acc_cde AS recAccCde,
+      rev_acc_cde AS revAccCde,
+      vat_acc_cde AS vatAccCde,
+      wareh_cd AS warehCd,
+      ysale AS ysale,
+      ord_qty AS ordQty,
+      rev_amt_f AS revAmtF,
+      rev_amt AS revAmt,
+      vat_amt_f AS vatAmtF,
+      vat_amt AS vatAmt,
+      rem1 AS rem1,
+      sale_rem AS saleRem,
+      contract_no AS contractNo,
+      fg_qty AS fgQty,
+      ship_no AS shipNo,
+      ship_seq AS shipSeq,
+      ship_id AS shipId,
+      ship_seq_id AS shipSeqId,
+      ci_no AS ciNo,
+      cust_po_no AS custPoNo,
+      on_board_date AS onBoardDate,
+      end_user AS endUser
+    FROM (
+      SELECT
+        v.office_id,
+        v.org_id,
+        v.sub_org_id,
+        v.ord_no,
+        v.ord_seq,
+        v.custno,
+        v.bill_custno,
+        v.ship_custno,
+        v.ship_date,
+        v.ord_type,
+        v.ord_kind,
+        v.cur_unit,
+        v.exchg_type AS exchg_type,
+        v.exchg_rate,
+        v.vat_type AS vat_type,
+        v.sales_person,
+        v.ord_unit,
+        v.matcode,
+        v.matname,
+        v.ship_price,
+        v.trans_type,
+        v.rec_acc_cde,
+        v.rev_acc_cde,
+        v.vat_acc_cde,
+        v.wareh_cd,
+        v.ysale,
+        SUM(v.ship_qty) AS ord_qty,
+        SUM(v.ship_amt) AS rev_amt_f,
+        SUM(v.ship_amt_krw) AS rev_amt,
+        SUM(v.ship_vat) AS vat_amt_f,
+        SUM(v.ship_vat_krw) AS vat_amt,
+        MAX(v.rem1) AS rem1,
+        '1.General' AS sale_rem,
+        NVL(v.contract_no, ' ') AS contract_no,
+        SUM(NVL(v.palette_qty, 0)) AS fg_qty,
+        v.ship_no AS ship_no,
+        v.ship_seq AS ship_seq,
+        v.ship_id AS ship_id,
+        v.ship_seq_id,
+        NVL(v.ci_no, ' ') AS ci_no,
+        NVL(v.cust_po_no, ' ') AS cust_po_no,
+        NVL(v.on_board_date, ' ') AS on_board_date,
+        MAX(v.end_user) AS end_user
+      FROM apps.saordshp_v v
+      WHERE v.office_id = #{officeId}
+        AND v.org_id LIKE #{orgId}
+        AND v.custno LIKE #{custno}
+        AND v.SALES_date BETWEEN TO_DATE(#{dateF}, 'YYYYMMDD') AND TO_DATE(#{dateT}, 'YYYYMMDD')
+        AND NVL(v.status, ' ') = '14'
+        AND v.sls_mst_pre_id IS NULL
+        AND v.trans_type IS NOT NULL
+        AND NVL(v.ship_qty, 0) <> 0
+        AND (#{ordType} = '%' OR NVL(v.ord_type, ' ') = #{ordType})
+        AND (#{ordKind} = '%' OR NVL(v.ord_kind, ' ') = #{ordKind})
+        AND NVL(v.doc_id, -1) = #{docId}
+      GROUP BY
+        v.office_id, v.org_id, v.sub_org_id,
+        v.ord_no, v.ord_seq, v.custno, v.bill_custno, v.ship_custno,
+        v.pay_custno, v.ship_date, v.ord_type, v.ord_kind,
+        v.cur_unit, v.exchg_type, v.exchg_rate, v.vat_type,
+        v.sales_person, v.rec_dept, v.dvs, v.ord_unit,
+        v.matcode, v.matname, v.ship_price,
+        v.trans_type, v.rec_acc_cde, v.rev_acc_cde, v.vat_acc_cde,
+        NVL(v.channel, ' '), NVL(v.channel2, ' '), NVL(v.channel3, ' '),
+        NVL(v.vat_kind, ' '), v.trans_group_type,
+        v.wareh_cd, v.ysale,
+        NVL(v.contract_no, ' '), NVL(v.lc_no, ' '),
+        NVL(v.ci_no, ' '), NVL(v.cust_po_no, ' '),
+        NVL(v.on_board_date, ' '),
+        v.ship_no, v.ship_seq, v.ship_id, v.ship_seq_id
+    )
+    WHERE sale_rem = #{saleRem}
+    ORDER BY
+      office_id, org_id, sub_org_id, ord_no, ord_seq,
+      custno, bill_custno, ship_custno, ship_date,
+      ord_type, ord_kind, cur_unit, exchg_type, exchg_rate,
+      vat_type, sales_person, ord_unit, matcode, matname,
+      ship_price, trans_type, rec_acc_cde, rev_acc_cde, vat_acc_cde,
+      wareh_cd, ysale, sale_rem, contract_no, ship_no, ship_seq, ship_id
+    ]]>
+  </select>
+
+  <!-- saslsmst 조회 (회계전표 생성 시) -->
+  <select id="selectSaslsmst" parameterType="long" resultType="map">
+    SELECT
+      SLS_MST_ID AS "slsMstId",
+      SLS_MST_PRE_ID AS "slsMstPreId",
+      OFFICE_ID AS "officeId",
+      ORG_ID AS "orgId",
+      SALES_NO AS "salesNo",
+      SALES_TYPE AS "salesType",
+      INVOICE_TYPE AS "invoiceType",
+      TO_CHAR(SALES_DATE, 'YYYYMMDD') AS "salesDate",
+      CUSTNO AS "custno",
+      BILL_CUSTNO AS "billCustno",
+      PAY_CUSTNO AS "payCustno",
+      SHIP_CUSTNO AS "shipCustno",
+      COMPLETE AS "complete",
+      SALES_PERSON AS "salesPerson",
+      SALES_DEPT AS "salesDept",
+      DVS AS "dvs",
+      CURR AS "curr",
+      EX_RATE_TYPE AS "exRateType",
+      EX_RATE AS "exRate",
+      REVENUE_AMT AS "revenueAmt",
+      VAT_AMT AS "vatAmt",
+      RECEIVABLE_AMT AS "receivableAmt",
+      REVENUE_AMT_KR AS "revenueAmtKr",
+      VAT_AMT_KR AS "vatAmtKr",
+      RECEIVABLE_AMT_KR AS "receivableAmtKr",
+      ORD_TYPE AS "ordType",
+      ORD_KIND AS "ordKind",
+      USER_ID AS "userId",
+      TO_CHAR(GL_DATE, 'YYYYMMDD') AS "glDate",
+      DESCRIPTION AS "description",
+      ACC_SLP_ID AS "accSlpId",
+      VAT_CODE AS "vatCode",
+      DISPOSAL_ORG_ID AS "disposalOrgId",
+      TRANS_TYPE AS "transType",
+      REC_ACC_CODE AS "recAccCode",
+      CHANNEL1 AS "channel1",
+      CHANNEL2 AS "channel2",
+      CHANNEL3 AS "channel3",
+      CREATED_BY AS "createdBy",
+      ORD_NO AS "ordNo",
+      ATTRIBUTE1 AS "attribute1",
+      ATTRIBUTE2 AS "attribute2",
+      ATTRIBUTE3 AS "attribute3",
+      ATTRIBUTE4 AS "attribute4",
+      ATTRIBUTE5 AS "attribute5",
+      ATTRIBUTE6 AS "attribute6",
+      ATTRIBUTE7 AS "attribute7",
+      ATTRIBUTE8 AS "attribute8",
+      ATTRIBUTE9 AS "attribute9",
+      ATTRIBUTE10 AS "attribute10",
+      RECEIPT_AMT AS "receiptAmt",
+      RECEIPT_AMT_KR AS "receiptAmtKr",
+      DOC_ID AS "docId"
+    FROM SALE.SASLSMST
+    WHERE SLS_MST_ID = #{slsMstId}
+  </select>
+
+  <!-- saslsdtl 집계 조회 (회계전표 생성 시 - P_CRT_SALES_SLIP의 c_dtl 커서) -->
+  <select id="selectSaslsdtlGrouped" parameterType="long" resultType="map">
+    SELECT
+      SLS_MST_ID AS "slsMstId",
+      MATCODE AS "matcode",
+      ITEM_UNIT AS "itemUnit",
+      SUM(ITEM_QTY) AS "itemQty",
+      CURR AS "curr",
+      EX_RATE_TYPE AS "exRateType",
+      MAX(EX_RATE) AS "exRate",
+      MAX(ITEM_PRICE) AS "itemPrice",
+      SUM(ITEM_AMT) AS "itemAmt",
+      VAT_CODE AS "vatCode",
+      SUM(VAT_AMT) AS "vatAmt",
+      SUM(ITEM_AMT_KR) AS "itemAmtKr",
+      SUM(VAT_AMT_KR) AS "vatAmtKr",
+      USER_ID AS "userId",
+      WRK_DATE AS "wrkDate",
+      ITEM_ACCT_CODE AS "itemAcctCode",
+      VAT_ACCT_CODE AS "vatAcctCode",
+      '' AS "description",
+      DISCOUNT AS "discount",
+      DISCOUNT_KR AS "discountKr",
+      DR_CR_TYPE AS "drCrType",
+      ORD_NO AS "ordNo",
+      ORD_SEQ AS "ordSeq",
+      ATTRIBUTE1 AS "attribute1",
+      ATTRIBUTE2 AS "attribute2",
+      ATTRIBUTE3 AS "attribute3",
+      ATTRIBUTE4 AS "attribute4",
+      ATTRIBUTE5 AS "attribute5",
+      ATTRIBUTE6 AS "attribute6",
+      ATTRIBUTE7 AS "attribute7",
+      ATTRIBUTE8 AS "attribute8",
+      ATTRIBUTE9 AS "attribute9",
+      ATTRIBUTE10 AS "attribute10"
+    FROM SALE.SASLSDTL
+    WHERE SLS_MST_ID = #{slsMstId}
+    GROUP BY
+      SLS_MST_ID, MATCODE, ITEM_UNIT, CURR, EX_RATE_TYPE,
+      VAT_CODE, USER_ID, WRK_DATE, ITEM_ACCT_CODE, VAT_ACCT_CODE,
+      DISCOUNT, DISCOUNT_KR, DR_CR_TYPE, ORD_NO, ORD_SEQ,
+      ATTRIBUTE1, ATTRIBUTE2, ATTRIBUTE3, ATTRIBUTE4, ATTRIBUTE5,
+      ATTRIBUTE6, ATTRIBUTE7, ATTRIBUTE8, ATTRIBUTE9, ATTRIBUTE10
+  </select>
+
+  <!-- saslsmst_apply 조회 -->
+  <select id="selectSaslsmstApply" parameterType="long" resultType="map">
+    SELECT
+      APPLY_ID AS "applyId",
+      SLS_MST_ID AS "slsMstId",
+      SALES_NO AS "salesNo",
+      RECEIPT_ID AS "receiptId",
+      APPLY_TYPE AS "applyType",
+      TO_CHAR(SALE_DATE, 'YYYYMMDD') AS "saleDate",
+      SALE_CURR AS "saleCurr",
+      SALE_EX_TYPE AS "saleExType",
+      SALE_EX_RATE AS "saleExRate",
+      TO_CHAR(RECEIPT_DATE, 'YYYYMMDD') AS "receiptDate",
+      RECEIPT_CURR AS "receiptCurr",
+      RECEIPT_EX_TYPE AS "receiptExType",
+      RECEIPT_EX_RATE AS "receiptExRate",
+      APPLY_AMT AS "applyAmt",
+      APPLY_AMT_KR AS "applyAmtKr",
+      GAIN_LOSS_AMT AS "gainLossAmt",
+      BILL_CUSTNO AS "billCustno",
+      PAY_CUSTNO AS "payCustno",
+      USER_ID AS "userId",
+      TO_CHAR(GL_DATE, 'YYYYMMDD') AS "glDate",
+      SALES_APPLY_AMT_KR AS "salesApplyAmtKr",
+      SLP_HEADER_ID AS "slpHeaderId",
+      ATTRIBUTE1 AS "attribute1",
+      ATTRIBUTE2 AS "attribute2",
+      CREATED_BY AS "createdBy",
+      APPLY_EVALU_AMT_KR AS "applyEvaluAmtKr",
+      EVALU_GAIN_LOSS_AMT AS "evaluGainLossAmt",
+      EVALU_EX_RATE AS "evaluExRate"
+    FROM SALE.SASLSMST_APPLY
+    WHERE APPLY_ID = #{applyId}
+  </select>
+
+  <!-- 계정코드 관리항목 옵션 조회 -->
+  <select id="selectAccountCodeOptions" parameterType="map" resultType="map">
+    SELECT
+      ACC_MGMT_NBR1_OPT AS "accMgmtNbr1Opt",
+      ACC_MGMT_NBR1_TYPE AS "accMgmtNbr1Type",
+      ACC_MGMT_NBR2_OPT AS "accMgmtNbr2Opt",
+      ACC_MGMT_NBR2_TYPE AS "accMgmtNbr2Type",
+      FIN_GDS_GRP_OPT AS "finGdsGrpOpt"
+    FROM ACCT.ACACCCDE
+    WHERE OFFICE_ID = #{officeId}
+      AND ACC_CODE = #{accCode}
+  </select>
+
+  <!-- transaction_type 차대구분 조회 -->
+  <select id="selectTransactionType" parameterType="map" resultType="map">
+    SELECT
+      TRANSACTION_ID AS "transactionId",
+      ACC_CODE AS "accCode",
+      REVENUE_DR_CR AS "revenueDrCr"
+    FROM SALE.TRANSACTION_TYPE
+    WHERE TRANSACTION_ID = #{transactionId}
+      AND ACC_CODE = #{accCode}
+  </select>
+
+  <!-- saslsdtl에서 최대 matcode 조회 -->
+  <select id="selectMaxMatcode" parameterType="long" resultType="string">
+    SELECT MAX(A.MATCODE)
+    FROM SALE.SASLSDTL A
+    WHERE A.SLS_MST_ID = #{slsMstId}
+  </select>
+
+  <!-- 차이 보정 정보 조회 (Credit Invoice) -->
+  <select id="selectCreditDiffInfo" parameterType="long" resultType="map">
+    SELECT
+      SUM(D.ITEM_AMT) AS "sumItemAmt",
+      SUM(D.VAT_AMT) AS "sumVatAmt",
+      MIN(D.SLS_DTL_ID) AS "minSlsDtlId"
+    FROM SALE.SASLSDTL D
+    WHERE D.SLS_MST_ID = #{slsMstId}
+  </select>
+
+  <!-- ========================================
+       INSERT 쿼리
+       ======================================== -->
+
+  <!-- sale.saslsmst_pre INSERT -->
+  <insert id="insertSaslsmstPre" parameterType="map">
+    INSERT INTO SALE.SASLSMST_PRE (
+      SLS_MST_PRE_ID, OFFICE_ID, ORG_ID, SALES_NO, SALES_TYPE, INVOICE_TYPE,
+      SALES_DATE, CUSTNO, BILL_CUSTNO, PAY_CUSTNO, SHIP_CUSTNO,
+      COMPLETE, SALES_PERSON, SALES_DEPT, DVS, CURR, EX_RATE_TYPE, EX_RATE,
+      REVENUE_AMT, VAT_AMT, RECEIVABLE_AMT,
+      REVENUE_AMT_KR, VAT_AMT_KR, RECEIVABLE_AMT_KR,
+      ORD_TYPE, ORD_KIND, USER_ID, WRK_DATE, DUE_DATE, PAYMENT_TERMS,
+      DESCRIPTION, CHANNEL1, CHANNEL2, CHANNEL3,
+      SPLIT_YN, VAT_CODE, DISPOSAL_ORG_ID, ORD_NO, ORD_SEQ, GL_DATE,
+      TRANS_TYPE, REC_ACC_CDE,
+      ATTRIBUTE1, ATTRIBUTE2, ATTRIBUTE3, ATTRIBUTE4, ATTRIBUTE5,
+      ATTRIBUTE6, ATTRIBUTE7, ATTRIBUTE8, ATTRIBUTE9, ATTRIBUTE10,
+      CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE,
+      PROGRAM_ID, TERMINAL_ID
+    ) VALUES (
+      #{slsMstPreId}, #{officeId}, #{orgId}, #{salesNo}, 'OM', #{invoiceType},
+      TO_DATE(#{salesDate}, 'YYYYMMDD'), #{custno}, #{billCustno}, #{billCustno}, #{shipCustno},
+      'N', #{salesPerson}, #{salesDept}, #{dvs}, #{curUnit}, #{exchgType}, #{exchgRate},
+      #{revenueAmt}, #{vatAmt}, #{receivableAmt},
+      #{revenueAmtKr}, #{vatAmtKr}, #{receivableAmtKr},
+      #{ordType}, #{ordKind}, #{userId}, SYSDATE,
+      TO_DATE(#{dueDate}, 'YYYYMMDD'), #{paymentTerms},
+      #{description}, #{channel}, #{channel2}, #{channel3},
+      'N', #{vatType}, #{subOrgId}, #{ordNo}, TO_NUMBER(NULL),
+      TO_DATE(#{salesDate}, 'YYYYMMDD'),
+      #{transType}, #{recAccCde},
+      #{vatKind}, #{contractNo}, #{ciNo}, #{custPoNo}, #{inputGubun},
+      #{contractNo2}, #{onBoardDate}, 'Item', NULL, NULL,
+      #{userId}, SYSDATE, #{userId}, SYSDATE,
+      'W_AR_AB101E0', '1'
+    )
+  </insert>
+
+  <!-- sale.saslsmst INSERT -->
+  <insert id="insertSaslsmst" parameterType="map">
+    INSERT INTO SALE.SASLSMST (
+      SLS_MST_ID, SLS_MST_PRE_ID, OFFICE_ID, ORG_ID, SALES_NO, SALES_TYPE, INVOICE_TYPE,
+      SALES_DATE, CUSTNO, BILL_CUSTNO, PAY_CUSTNO, SHIP_CUSTNO,
+      COMPLETE, SALES_PERSON, SALES_DEPT, DVS, CURR, EX_RATE_TYPE, EX_RATE,
+      REVENUE_AMT, VAT_AMT, RECEIVABLE_AMT,
+      REVENUE_AMT_KR, VAT_AMT_KR, RECEIVABLE_AMT_KR,
+      ORD_TYPE, ORD_KIND, USER_ID, WRK_DATE, DUE_DATE, PAYMENT_TERMS,
+      DESCRIPTION, SPLIT_YN, CHANNEL1, CHANNEL2, CHANNEL3,
+      ACC_SLP_ID, VAT_CODE, RECEIPT_AMT, RECEIPT_AMT_KR,
+      DISPOSAL_ORG_ID, VAT_NUMBER, TRANS_TYPE, REC_ACC_CODE,
+      ATTRIBUTE1, ATTRIBUTE2, ATTRIBUTE3, ATTRIBUTE4, ATTRIBUTE5,
+      ATTRIBUTE6, ATTRIBUTE7, ATTRIBUTE8, ATTRIBUTE9, ATTRIBUTE10,
+      ORD_NO, ORD_SEQ, GL_DATE, DOC_ID,
+      CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE,
+      PROGRAM_ID, TERMINAL_ID
+    ) VALUES (
+      #{slsMstId}, #{slsMstPreId}, #{officeId}, #{orgId}, #{salesNo}, 'OM', #{invoiceType},
+      TO_DATE(#{salesDate}, 'YYYYMMDD'), #{custno}, #{billCustno}, #{billCustno}, #{shipCustno},
+      'N', #{salesPerson}, #{salesDept}, #{dvs}, #{curUnit}, #{exchgType}, #{exchgRate},
+      #{revenueAmt}, #{vatAmt}, #{receivableAmt},
+      ROUND(#{revenueAmtKr}, 0), ROUND(#{vatAmtKr}, 0), ROUND(#{receivableAmtKr}, 0),
+      #{ordType}, #{ordKind}, #{userId}, SYSDATE,
+      TO_DATE(#{dueDate}, 'YYYYMMDD'), #{paymentTerms},
+      #{description}, 'N', #{channel}, #{channel2}, #{channel3},
+      TO_NUMBER(NULL), #{vatType}, 0, 0,
+      #{subOrgId}, TO_NUMBER(NULL), #{transType}, #{recAccCde},
+      #{vatKind},
+      DECODE(#{contractNo}, ' ', NULL, #{contractNo}),
+      DECODE(#{ciNo}, ' ', NULL, #{ciNo}),
+      DECODE(#{custPoNo}, ' ', NULL, #{custPoNo}),
+      #{inputGubun},
+      DECODE(#{contractNo}, ' ', NULL, #{contractNo}),
+      DECODE(#{onBoardDate}, ' ', NULL, #{onBoardDate}),
+      #{itemType},
+      NULL, NULL,
+      #{ordNo}, TO_NUMBER(NULL), TO_DATE(#{salesDate}, 'YYYYMMDD'),
+      #{docId},
+      #{userId}, SYSDATE, #{userId}, SYSDATE,
+      'W_AR_AB101E0', '1'
+    )
+  </insert>
+
+  <!-- sale.saslsdtl_pre INSERT -->
+  <insert id="insertSaslsdtlPre" parameterType="map">
+    INSERT INTO SALE.SASLSDTL_PRE (
+      SLS_DTL_PRE_ID, SLS_MST_PRE_ID, MATCODE, ITEM_UNIT, ITEM_QTY,
+      CURR, EX_RATE_TYPE, EX_RATE, ITEM_PRICE,
+      ITEM_AMT, VAT_CODE, VAT_AMT, ITEM_AMT_KR, VAT_AMT_KR,
+      USER_ID, WRK_DATE, ITEM_ACCT_CDE, VAT_ACCT_CDE,
+      DESCRIPTION, DISCOUNT, DISCOUNT_KR, DR_CR_TYPE,
+      ATTRIBUTE1, ATTRIBUTE2, ATTRIBUTE3, ATTRIBUTE4, ATTRIBUTE5,
+      ATTRIBUTE6, ATTRIBUTE7, ATTRIBUTE8, ATTRIBUTE9, ATTRIBUTE10,
+      ORD_NO, ORD_SEQ, END_USER,
+      CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE,
+      PROGRAM_ID, TERMINAL_ID
+    ) VALUES (
+      #{slsDtlPreId}, #{slsMstPreId}, #{matcode}, #{ordUnit}, #{itemQty},
+      #{curUnit}, #{exchgType}, #{exchgRate}, #{shipPrice},
+      #{revAmtF}, #{vatType}, #{vatAmtF}, #{revAmt}, #{vatAmt},
+      #{userId}, SYSDATE, #{revAccCde}, #{vatAccCde},
+      #{description}, 0, 0, 'C',
+      #{rem1}, '', #{warehCd}, #{itemGrp2Code}, NULL,
+      NULL, NULL, #{contractNo}, NULL, NULL,
+      #{ordNo}, #{ordSeq}, #{endUser},
+      #{userId}, SYSDATE, #{userId}, SYSDATE,
+      'W_AR_AB101E0', '1'
+    )
+  </insert>
+
+  <!-- sale.saslsdtl INSERT -->
+  <insert id="insertSaslsdtl" parameterType="map">
+    INSERT INTO SALE.SASLSDTL (
+      SLS_DTL_ID, SLS_MST_ID, MATCODE, ITEM_UNIT, ITEM_QTY,
+      CURR, EX_RATE_TYPE, EX_RATE, ITEM_PRICE,
+      ITEM_AMT, VAT_CODE, VAT_AMT, ITEM_AMT_KR, VAT_AMT_KR,
+      USER_ID, WRK_DATE, ITEM_ACCT_CODE, VAT_ACCT_CODE,
+      DESCRIPTION, DISCOUNT, DISCOUNT_KR, DR_CR_TYPE,
+      ATTRIBUTE1, ATTRIBUTE2, ATTRIBUTE3, ATTRIBUTE4, ATTRIBUTE5,
+      ATTRIBUTE6, ATTRIBUTE7, ATTRIBUTE8, ATTRIBUTE9, ATTRIBUTE10,
+      ORD_NO, ORD_SEQ, SHIP_ID, END_USER,
+      CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE,
+      PROGRAM_ID, TERMINAL_ID
+    ) VALUES (
+      #{slsDtlId}, #{slsMstId}, #{matcode}, #{ordUnit}, #{itemQty},
+      #{curUnit}, #{exchgType}, #{exchgRate}, #{itemPrice},
+      #{itemAmt}, #{vatCode}, #{vatAmt}, ROUND(#{itemAmtKr}, 0), ROUND(#{vatAmtKr}, 0),
+      #{userId}, SYSDATE, #{revAccCde}, #{vatAccCde},
+      #{description}, 0, 0, 'C',
+      #{attribute1}, #{attribute2}, #{attribute3}, #{attribute4}, #{attribute5},
+      #{attribute6}, #{attribute7}, #{attribute8}, #{attribute9}, #{attribute10},
+      #{ordNo}, #{ordSeq}, #{shipId}, #{endUser},
+      #{userId}, SYSDATE, #{userId}, SYSDATE,
+      'W_AR_AB101E0', '1'
+    )
+  </insert>
+
+  <!-- sale.saslsmst_apply INSERT -->
+  <insert id="insertSaslsmstApply" parameterType="map">
+    INSERT INTO SALE.SASLSMST_APPLY (
+      APPLY_ID, SLS_MST_ID, SALES_NO, RECEIPT_ID, APPLY_TYPE,
+      SALE_DATE, SALE_CURR, SALE_EX_TYPE, SALE_EX_RATE,
+      RECEIPT_DATE, RECEIPT_CURR, RECEIPT_EX_TYPE, RECEIPT_EX_RATE,
+      APPLY_AMT, APPLY_AMT_KR, GAIN_LOSS_AMT,
+      BILL_CUSTNO, PAY_CUSTNO, USER_ID, WRK_DATE,
+      ATTRIBUTE1, GL_DATE, SALES_APPLY_AMT_KR, ATTRIBUTE2,
+      CROSS_CURR_RATE, ALLOCATED_RECEIPT_AMT, ALLOCATED_RECEIPT_AMT_KR,
+      APPLY_EVALU_AMT_KR, EVALU_GAIN_LOSS_AMT, EVALU_EX_RATE,
+      CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE,
+      PROGRAM_ID, TERMINAL_ID
+    ) VALUES (
+      #{applyId}, #{slsMstId}, #{salesNo}, #{receiptId}, #{applyType},
+      TO_DATE(#{saleDate}, 'YYYYMMDD'), #{saleCurr}, #{saleExType}, #{saleExRate},
+      TO_DATE(#{receiptDate}, 'YYYYMMDD'), #{receiptCurr}, #{receiptExType}, #{receiptExRate},
+      #{applyAmt}, #{applyAmtKr}, #{gainLossAmt},
+      #{billCustno}, #{payCustno}, #{userId}, SYSDATE,
+      #{attribute1}, TO_DATE(#{glDate}, 'YYYYMMDD'), #{salesApplyAmtKr}, #{attribute2},
+      #{crossCurrRate}, #{allocatedReceiptAmt}, #{allocatedReceiptAmtKr},
+      #{applyEvaluAmtKr}, #{evaluGainLossAmt}, #{evaluExRate},
+      #{userId}, SYSDATE, #{userId}, SYSDATE,
+      'W_AR_AB101E0', '1'
+    )
+  </insert>
+
+  <!-- apps.gl_interface INSERT (P_CRT_SALES_SLIP용) -->
+  <insert id="insertGlInterface" parameterType="map">
+    INSERT INTO APPS.GL_INTERFACE (
+      JOB_ID, STATUS, USER_ID, DATE_CREATED, PROGRAM_ID, TERMINAL_ID,
+      H_BLT_OFFICE_ID, H_BLT_DEPT_ACK_SLP, H_BLT_DATE_ACK_SLP, H_MAKE_DEPT,
+      H_SLIP_TYPE, H_SLIP_SRC, H_ORG_ID, H_SOURCE_TABLE, H_KEY_FIELD_NAMES,
+      H_KEY_DATA_TYPE, H_KEY_VALUE, H_REFERENCE1, H_CURR_UNIT, H_DESCRIPTION,
+      D_LINE_NUMBER, D_GL_DATE, D_DR_CR_TYPE, D_ACCOUNT_CODE, D_AMOUNT,
+      D_DESCRIPTION, D_DVS, D_PSSN_DEPT, D_ORG_ID,
+      D_ACC_MGMT_NBR1_TYPE, D_ACC_MGMT_NBR1,
+      D_ACC_MGMT_NBR2_TYPE, D_ACC_MGMT_NBR2,
+      D_ACC_MGMT_NBR3,
+      D_EXCHG_RATE, D_EX_RATE_TYPE, D_CURR, D_AMOUNT_FR,
+      D_ACC_REL_AMT, D_TAX_TYPE, D_FIN_GDS_GRP_CDE, D_CST_CDE,
+      D_FROM_SOURCE, D_SOURCE_ID
+    ) VALUES (
+      #{jobId}, 'N', #{userId}, SYSDATE, #{programId}, #{terminalId},
+      #{hBltOfficeId}, #{hBltDeptAckSlp}, TO_DATE(#{hBltDateAckSlp}, 'YYYYMMDD'), #{hMakeDept},
+      #{hSlipType}, #{hSlipSrc}, #{hOrgId}, #{hSourceTable}, #{hKeyFieldNames},
+      #{hKeyDataType}, #{hKeyValue}, #{hReference1}, #{hCurrUnit}, #{hDescription},
+      #{dLineNumber}, TO_DATE(#{dGlDate}, 'YYYYMMDD'), #{dDrCrType}, #{dAccountCode}, #{dAmount},
+      #{dDescription}, #{dDvs}, #{dPssnDept}, #{dOrgId},
+      #{dAccMgmtNbr1Type}, #{dAccMgmtNbr1},
+      #{dAccMgmtNbr2Type}, #{dAccMgmtNbr2},
+      #{dAccMgmtNbr3},
+      #{dExchgRate}, #{dExRateType}, #{dCurr}, #{dAmountFr},
+      #{dAccRelAmt}, #{dTaxType}, #{dFinGdsGrpCde}, #{dCstCde},
+      #{dFromSource}, #{dSourceId}
+    )
+  </insert>
+
+  <!-- ========================================
+       UPDATE 쿼리
+       ======================================== -->
+
+  <!-- saslsmst complete = 'Y' 갱신 -->
+  <update id="updateSaslsmstComplete">
+    UPDATE SALE.SASLSMST
+    SET COMPLETE = 'Y',
+        LAST_UPDATED_BY = #{userId},
+        LAST_UPDATE_DATE = SYSDATE
+    WHERE SLS_MST_ID = #{slsMstId}
+  </update>
+
+  <!-- saship_d 상태 갱신 (매출이관 완료) -->
+  <update id="updateSashipDStatus" parameterType="map">
+    UPDATE SALE.SASHIP_D V
+    SET V.SLS_MST_PRE_ID = #{slsMstPreId},
+        V.STATUS = '21'
+    WHERE V.OFFICE_ID = #{officeId}
+      AND V.ORG_ID = #{orgId}
+      AND V.CUSTNO = #{custno}
+      AND NVL(V.SALE_DATE, V.TRANS_DATE) BETWEEN TO_DATE(#{dateF}, 'YYYYMMDD') AND TO_DATE(#{dateT}, 'YYYYMMDD')
+      AND NVL(V.STATUS, '') = '14'
+      AND V.SLS_MST_PRE_ID IS NULL
+      AND V.ORD_TYPE = #{ordType}
+      AND V.ORD_KIND = #{ordKind}
+      AND V.DOC_ID_1 = #{docId}
+  </update>
+
+  <!-- saslsmst receipt_amt 갱신 -->
+  <update id="updateSaslsmstReceiptAmt">
+    UPDATE SALE.SASLSMST M
+    SET (M.RECEIPT_AMT, M.RECEIPT_AMT_KR) = (
+      SELECT NVL(SUM(M2.APPLY_AMT), 0), NVL(SUM(M2.APPLY_AMT_KR), 0)
+      FROM SALE.SASLSMST_APPLY M2
+      WHERE M2.SLS_MST_ID = #{slsMstId}
+    )
+    WHERE M.SLS_MST_ID = #{slsMstId}
+  </update>
+
+  <!-- saslsmst split_yn = 'Y' 갱신 -->
+  <update id="updateSaslsmstSplitYn">
+    UPDATE SALE.SASLSMST M
+    SET M.SPLIT_YN = 'Y'
+    WHERE M.SLS_MST_PRE_ID = #{slsMstPreId}
+  </update>
+
+  <!-- saslsmst acc_slp_id 갱신 -->
+  <update id="updateSaslsmstSlipId">
+    UPDATE SALE.SASLSMST
+    SET ACC_SLP_ID = #{slpHeaderId},
+        LAST_UPDATED_BY = #{userId},
+        LAST_UPDATE_DATE = SYSDATE
+    WHERE SLS_MST_ID = #{slsMstId}
+  </update>
+
+  <!-- saslsmst attribute9 갱신 (apply_id) -->
+  <update id="updateSaslsmstAttribute9">
+    UPDATE SALE.SASLSMST M
+    SET M.ATTRIBUTE9 = TO_CHAR(#{applyId})
+    WHERE M.SLS_MST_ID = #{slsMstId}
+  </update>
+
+  <!-- saslsmst_apply slp_header_id 갱신 -->
+  <update id="updateSaslsmstApplySlpHeaderId">
+    UPDATE SALE.SASLSMST_APPLY A
+    SET A.SLP_HEADER_ID = #{slpHeaderId}
+    WHERE A.APPLY_ID = #{applyId}
+      AND A.SLP_HEADER_ID IS NULL
+      AND A.GL_DATE = TO_DATE(#{glDate}, 'YYYYMMDD')
+      AND EXISTS (
+        SELECT 'X' FROM SALE.SASLSMST_APPLY A2
+        WHERE A2.APPLY_ID = #{applyId}
+          AND A2.SLP_HEADER_ID IS NULL
+          AND ROWNUM = 1
+      )
+  </update>
+
+  <!-- saslsmst 금액 재계산 (Credit 차이 보정 후) -->
+  <update id="updateSaslsmstAmountsFromDetail">
+    UPDATE SALE.SASLSMST M
+    SET (M.REVENUE_AMT, M.VAT_AMT, M.RECEIVABLE_AMT, M.REVENUE_AMT_KR, M.VAT_AMT_KR, M.RECEIVABLE_AMT_KR) = (
+      SELECT SUM(D.ITEM_AMT), SUM(D.VAT_AMT), SUM(D.ITEM_AMT + D.VAT_AMT),
+             SUM(D.ITEM_AMT_KR), SUM(D.VAT_AMT_KR), SUM(D.ITEM_AMT_KR + D.VAT_AMT_KR)
+      FROM SALE.SASLSDTL D
+      WHERE D.SLS_MST_ID = #{slsMstId}
+    )
+    WHERE M.SLS_MST_ID = #{slsMstId}
+  </update>
+
+  <!-- saslsdtl item_diff 보정 -->
+  <update id="updateSaslsdtlItemDiff">
+    UPDATE SALE.SASLSDTL D
+    SET D.ITEM_AMT = D.ITEM_AMT + #{itemDiff},
+        D.ITEM_AMT_KR = DECODE(D.CURR, #{funcCur}, D.ITEM_AMT + #{itemDiff}, FLOOR((D.ITEM_AMT + #{itemDiff}) * D.EX_RATE))
+    WHERE D.SLS_DTL_ID = #{slsDtlId}
+  </update>
+
+  <!-- saslsdtl vat_diff 보정 -->
+  <update id="updateSaslsdtlVatDiff">
+    UPDATE SALE.SASLSDTL D
+    SET D.VAT_AMT = D.VAT_AMT + #{vatDiff},
+        D.VAT_AMT_KR = DECODE(D.CURR, #{funcCur}, D.VAT_AMT + #{vatDiff}, FLOOR((D.VAT_AMT + #{vatDiff}) * D.EX_RATE))
+    WHERE D.SLS_DTL_ID = #{slsDtlId}
+  </update>
+
+  <!-- saship_d 상태 복원 (반품이관 취소) -->
+  <update id="updateSashipDStatusRevert" parameterType="map">
+    UPDATE SALE.SASHIP_D V
+    SET V.STATUS = '14',
+        V.SLS_MST_PRE_ID = '',
+        V.DOC_ID_1 = ''
+    WHERE V.STATUS = '21'
+      AND V.OFFICE_ID = #{officeId}
+      AND V.ORG_ID = #{orgId}
+      AND V.DOC_ID_1 = #{oldDocId}
+  </update>
+
+  <!-- ========================================
+       집계/카운트
+       ======================================== -->
+
+  <!-- split 체크 -->
+  <select id="countSaslsmstByPreId" parameterType="long" resultType="int">
+    SELECT COUNT(*)
+    FROM SALE.SASLSMST M
+    WHERE M.SLS_MST_PRE_ID = #{slsMstPreId}
+  </select>
+
+  <!-- f_get_ar_rev_amt 대체 -->
+  <select id="getArRevAmt" parameterType="long" resultType="java.math.BigDecimal">
+    SELECT APPS.F_GET_AR_REV_AMT(#{slsMstId}) FROM DUAL
+  </select>
+
+  <!-- f_get_ar_vat_amt 대체 -->
+  <select id="getArVatAmt" parameterType="long" resultType="java.math.BigDecimal">
+    SELECT APPS.F_GET_AR_VAT_AMT(#{slsMstId}) FROM DUAL
+  </select>
+
+</mapper>
+

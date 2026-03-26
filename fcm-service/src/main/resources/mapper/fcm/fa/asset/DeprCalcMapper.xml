@@ -1,0 +1,438 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.fcm.fa.asset.mapper.DeprCalcMapper">
+
+    <select id="selectHeaderList" resultType="com.ocic.onerp.fcm.fa.asset.dto.DeprCalcDto" parameterType="com.ocic.onerp.fcm.fa.asset.dto.DeprCalcSearchRequest">
+        SELECT  M.MASTER_ID,
+                M.OFFICE_ID,
+                P.ORG_ID                 AS ORG_ID,
+                P.ORG_ID                 AS DVS,
+                P.ORG_NME                AS ORG_NME,
+                M.ASSET_CODE,
+                M.ASSET_NAME,
+                M.LCODE,
+                L.LCODE_NAME,
+                M.SCODE,
+                S.SCODE_NAME,
+                M.DEPRN_FLAG,
+                CASE TO_CHAR(M.DEPRN_METHOD) WHEN '1' THEN '정액법' WHEN '2' THEN '정률법' ELSE '' END AS DEPRN_METHOD,
+                S.COST_CODE_CHK,
+                S.ACC_CODE,
+                A.ACC_NAME                                    AS ACC_NAME,
+                S.ACC_CODE_S,
+                S.ACC_CODE_G,
+                TO_CHAR(M.OCCURRED_DATE,'YYYYMMDD')           AS OCCURRED_DATE,
+                M.MATURED_DATE,
+                M.DEPRN_START_DATE,
+                M.DEPOSAL_DATE,
+                M.OCCURRED_AMOUNT                             AS OCCURRED_AMOUNT,
+                H.THIS_BASIC_AMT                              AS THIS_BASIC_AMT,
+                M.ASSET_AMOUNT                                AS ASSET_AMOUNT,
+                M.SALVAGE_VALUE,
+                M.ACC_RATE,
+                M.TAX_RATE,
+                M.ACC_TERM,
+                M.TAX_TERM,
+                M.ACC_YEAR,
+                M.TAX_YEAR,
+                M.CST_CDE,
+                M.ITEM_CODE,
+                M.ITEM_GROUP1,
+                M.ITEM_GROUP2,
+                M.ITEM_GROUP3,
+                'KRW'  AS CURR,
+                'USER' AS EX_RATE_TYPE,
+                1      AS EX_RATE,
+                COALESCE(L.GOVERNMENT_SUBSIDIES_YN, 'N')     AS GIA_YN,
+                COALESCE(H.THIS_YEAR_P, 0)                   AS THIS_YEAR_P,
+                COALESCE(H.THIS_YEAR_M, 0)                   AS THIS_YEAR_M,
+                COALESCE(H.ASSET_VALUE, 0)                   AS THIS_YEAR_DEPRE_EXP,
+                COALESCE(H.REMAIN_DEPRE_AMT, 0)              AS REMAIN_DEPRE_AMT,
+                COALESCE(H.THIS_YEAR_DEPRE_AMT, 0)           AS THIS_YEAR_DEPRE_AMT,
+                COALESCE(H.DEPRECIATED_AMT, 0)               AS DEPRECIATED_AMT,
+                COALESCE(H.THIS_PERIOD_DEPRE_AMT, 0)         AS THIS_PERIOD_DEPRE_AMT,
+                H.REMARK                                     AS REMARK,
+                H.ACC_SLP_ID                                 AS ACC_SLP_ID,
+                H.ASSET_HIST_ID                              AS ASSET_HIST_ID,
+                COALESCE(M.ATTRIBUTE2, 'N')                  AS PROSPECTIVE_YN,
+                H.DEPT_CDE                                   AS DEPT_CDE,
+                D.DEPT_NME                                   AS DEPT_NME,
+                M.CST_CDE                                    AS COST_CODE,
+                CPC.COST_CODE_NAME                           AS COST_CODE_NAME,
+                E.CDE_NME                                    AS TYPE_NAME,
+                M.STATUS                                     AS STATUS,
+                COALESCE(H.ACCU_DEMAGE_AMT, 0)               AS ACCU_DEMAGE_AMT,
+                M.ACC_TERM - (MONTHS_BETWEEN(LAST_DAY(H.TRANS_DATE), LAST_DAY(M.DEPRN_START_DATE)) + 1) AS RESTED_MONTHS
+
+        FROM    ASSET_MASTER  M
+        LEFT JOIN FIX_LCODE L ON M.OFFICE_ID = L.OFFICE_ID AND M.LCODE = L.LCODE
+        LEFT JOIN FIX_SCODE S ON M.OFFICE_ID = S.OFFICE_ID AND M.LCODE = S.LCODE AND M.SCODE = S.SCODE
+        INNER JOIN ASSET_HISTORY H ON M.MASTER_ID = H.MASTER_ID
+        LEFT JOIN PF_ORG P ON H.DVS = P.ORG_ID
+        LEFT JOIN CMDEPTCD D ON H.OFFICE_ID = D.OFFICE_ID AND H.DEPT_CDE = D.DEPT_CDE
+        LEFT JOIN ACACCCDE A ON S.OFFICE_ID = A.OFFICE_ID AND S.ACC_CODE_S = A.ACC_CODE
+        LEFT JOIN CD_COSTCODE CPC ON M.OFFICE_ID = CPC.OFFICE_ID AND M.ORG_ID = CPC.ORG_ID AND M.CST_CDE = CPC.COST_CODE
+        LEFT JOIN (SELECT * FROM CMETC WHERE ETC_CDE_TYPE = 'FIXSTS') E ON H.TYPE = E.DTL_ETC_TYPE
+
+        <![CDATA[
+        WHERE   M.OFFICE_ID        = #{officeId}
+        AND     M.OCCURRED_DATE  <= TO_DATE(TO_CHAR(LAST_DAY(TO_DATE(#{yyyymm}||'01', 'YYYYMMDD')), 'YYYYMMDD'), 'YYYYMMDD')
+        AND     COALESCE(M.DVS, '%')  LIKE '%'||#{dvs}||'%'
+        AND     H.TRANS_DATE BETWEEN TO_DATE(TO_CHAR(LAST_DAY(TO_DATE(#{yyyymm}||'01', 'YYYYMMDD')), 'YYYYMMDD'), 'YYYYMMDD')
+                                 AND TO_DATE(TO_CHAR(LAST_DAY(TO_DATE(#{yyyymm}||'01', 'YYYYMMDD')), 'YYYYMMDD'), 'YYYYMMDD')
+        AND     H.TYPE IN ('50')
+        AND     COALESCE(H.THIS_PERIOD_DEPRE_AMT,0) <> 0
+        ]]>
+    </select>
+
+     <!-- 감가상각 전표  Data 조회 -->
+    <select id="selectGlData" resultType="com.ocic.onerp.fcm.fa.asset.dto.DeprCalcGlData" parameterType="com.ocic.onerp.fcm.fa.asset.dto.DeprCalcSearchRequest">
+    	SELECT F_GET_GL_SLIP_NO(H.ACC_SLP_ID)	 AS IS_GL_SLIP_NO
+    		 , F_GET_GL_SLIP_POST(H.ACC_SLP_ID) AS IS_POSTED
+    		 , H.ACC_SLP_ID							 AS	IL_ACC_SLP_ID
+		  FROM ASSET_MASTER M
+          JOIN ASSET_HISTORY H ON M.MASTER_ID = H.MASTER_ID
+		 WHERE M.OFFICE_ID  = #{officeId}
+		   AND (#{dvs} = '%' OR M.DVS = #{dvs} OR M.ORG_ID = #{dvs})
+		   AND H.TRANS_DATE = LAST_DAY(TO_DATE(#{yyyymm}||'01', 'YYYYMMDD'))
+		   AND H.TYPE    	= '50'
+		   AND ROWNUM   	= 1
+    </select>
+
+    <!-- 다음달 진행분 Check -->
+    <select id="checkNextMonthHistory" resultType="int" parameterType="com.ocic.onerp.fcm.fa.asset.dto.DeprCalcSearchRequest">
+		SELECT COUNT(*)
+		  FROM ASSET_MASTER M
+          JOIN ASSET_HISTORY H ON M.MASTER_ID = H.MASTER_ID
+		 WHERE M.OFFICE_ID		= #{officeId}
+		   AND M.DVS		 	= #{dvs}
+		   AND M.OCCURRED_DATE	<![CDATA[ <= ]]> LAST_DAY(TO_DATE(#{yyyymm}||'01', 'YYYYMMDD'))
+		   AND M.DEPRN_FLAG		= 'Y'
+		   AND M.STATUS			= '1'
+		   AND H.TRANS_DATE		<![CDATA[ > ]]> LAST_DAY(TO_DATE(#{yyyymm}||'01', 'YYYYMMDD'))
+    </select>
+
+    <!-- 당월 진행분 Check -->
+    <select id="checkThisMonthHistory" resultType="int" parameterType="com.ocic.onerp.fcm.fa.asset.dto.DeprCalcSearchRequest">
+		SELECT	COUNT(*)
+		  FROM	ASSET_MASTER  M
+          JOIN  ASSET_HISTORY H ON M.MASTER_ID = H.MASTER_ID
+	      WHERE	M.OFFICE_ID		 =	#{officeId}
+	      AND		M.DVS		 	 =	#{dvs}
+	      AND		M.OCCURRED_DATE	<![CDATA[<=]]> LAST_DAY(TO_DATE(#{yyyymm}||'01', 'YYYYMMDD'))
+	      AND		M.DEPRN_FLAG	 =	'Y'
+	      AND		M.STATUS		 =	'1'
+	      AND		H.TRANS_DATE	 =	LAST_DAY(TO_DATE(#{yyyymm}||'01', 'YYYYMMDD'))
+	      AND		H.TYPE			 =	'50'
+    </select>
+
+    <!-- 감가상각 취소: Master Update -->
+    <update id="updateAssetMasterCancel" parameterType="com.ocic.onerp.fcm.fa.asset.dto.DeprCalcActionRequest">
+		UPDATE ASSET_MASTER M
+		   SET M.MATURED_DATE	= TO_DATE(NULL)
+		 WHERE M.MASTER_ID IN  (SELECT H.MASTER_ID
+								  FROM ASSET_HISTORY H
+								 WHERE H.OFFICE_ID = #{officeId}
+								   AND H.DVS	   = #{dvs}
+								   AND H.TYPE	   = '50'
+								   AND H.TRANS_DATE	BETWEEN TO_DATE(#{yyyymm}||'01', 'YYYYMMDD')
+								   AND LAST_DAY(TO_DATE(#{yyyymm}||'01', 'YYYYMMDD'))
+								   AND H.ACC_SLP_ID		IS	NULL
+							   )
+		AND		COALESCE(M.MATURED_DATE, TO_DATE('19000101','YYYYMMDD')) = LAST_DAY(TO_DATE(#{yyyymm}||'01', 'YYYYMMDD'))
+    </update>
+
+    <!-- 감가상각 취소: History Delete -->
+    <delete id="deleteAssetHistoryCancel" parameterType="com.ocic.onerp.fcm.fa.asset.dto.DeprCalcActionRequest">
+		DELETE FROM ASSET_HISTORY H
+		 WHERE H.OFFICE_ID = #{officeId}
+		   AND H.DVS	   = #{dvs}
+		   AND H.TYPE	   = '50'
+		   AND H.TRANS_DATE BETWEEN TO_DATE(#{yyyymm}||'01', 'YYYYMMDD') AND LAST_DAY(TO_DATE(#{yyyymm}||'01', 'YYYYMMDD'))
+		   AND H.ACC_SLP_ID	IS	NULL
+    </delete>
+
+
+    <!-- ======================================================= -->
+    <!--            P_CRT_DEPRE (감가상각 계산) 관련              -->
+    <!-- ======================================================= -->
+    <select id="selectRspnOffice" resultType="String">
+         SELECT F_GET_RSPN_OFFICE(#{officeId}) FROM DUAL
+    </select>
+
+    <select id="selectAssetListForDepr" resultType="com.ocic.onerp.fcm.fa.asset.dto.DeprCalcAssetDto" parameterType="com.ocic.onerp.fcm.fa.asset.dto.DeprCalcActionRequest">
+        SELECT  m.master_id as "masterId", m.office_id as "officeId", m.org_id as "orgId", m.dvs as "dvs",
+                m.asset_code as "assetCode", m.asset_name as "assetName", m.lcode as "lcode", l.lcode_name as "lcodeName",
+                m.scode as "scode", s.scode_name as "scodeName", m.deprn_flag as "deprnFlag", m.deprn_method as "deprnMethod",
+                s.cost_code_chk as "costCodeChk", s.acc_code as "accCode", s.acc_code_s as "accCodeS", s.acc_code_g as "accCodeG",
+                m.occurred_date as "occurredDate", m.matured_date as "maturedDate", m.deprn_start_date as "deprnStartDate",
+                m.deposal_date as "deposalDate", m.occurred_amount as "occurredAmount", m.asset_amount as "assetAmount",
+                COALESCE(m.salvage_value,0) as "salvageValue",
+                m.acc_rate as "accRate", m.tax_rate as "taxRate", m.acc_term as "accTerm", m.tax_term as "taxTerm",
+                m.acc_year as "accYear", m.tax_year as "taxYear", m.cst_cde as "cstCde", m.item_code as "itemCode",
+                m.item_group1 as "itemGroup1", m.item_group2 as "itemGroup2", m.item_group3 as "itemGroup3",
+                'KRW' as "curr", 'User' as "exRateType", 1 as "exRate",
+                h2.type as "type", h2.seq as "seq", h2.trans_date as "transDate", h2.dr_amt as "drAmt", h2.cr_amt as "crAmt",
+                h2.dr_amt_f as "drAmtF", h2.cr_amt_f as "crAmtF", h2.sales_amt_f as "salesAmtF", h2.sales_amt as "salesAmt",
+                m.dept_cde as "deptCde", h2.location as "location",
+                COALESCE(e.cal_depre_yn, 'N') as "calDepreYn", m.opening_balance as "openingBalance",
+                l.government_subsidies_yn as "governmentSubsidiesYn", m.attribute2 as "prospectiveYn",
+                h2.this_basic_amt as "thisBasicAmt", h2.this_year_p as "thisYearP", h2.this_year_m as "thisYearM",
+                h2.this_period_p as "thisPeriodP", h2.this_period_m as "thisPeriodM", h2.asset_value as "assetValue",
+                h2.depreciated_amt as "depreciatedAmt", h2.this_period_depre_amt as "thisPeriodDepreAmt",
+                h2.this_year_depre_amt as "thisYearDepreAmt", h2.remain_depre_amt as "remainDepreAmt",
+                h2.accu_demage_amt as "accuDemageAmt"
+
+        FROM    asset_master  m
+        LEFT JOIN fix_lcode l ON m.office_id = l.office_id AND m.lcode = l.lcode
+        LEFT JOIN fix_scode s ON m.office_id = s.office_id AND m.lcode = s.lcode AND m.scode = s.scode
+        LEFT JOIN (
+            select master_id, max(seq) as max_seq
+            from   asset_history
+            where  office_id    = #{officeId}
+            and    trans_date  <![CDATA[ <= ]]> TO_DATE(#{yymmdd}, 'YYYYMMDD')
+            and   (COALESCE(#{assetCode}, '%') = '%' or asset_code = #{assetCode})
+            group by master_id
+        ) h ON m.master_id = h.master_id
+        LEFT JOIN asset_history h2 ON h.master_id = h2.master_id AND h.max_seq = h2.seq
+        LEFT JOIN (select dtl_etc_type, segment7 as cal_depre_yn from cmetc where etc_cde_type = 'FIXSTS') e ON h2.type = e.dtl_etc_type
+
+        WHERE   m.office_id         = #{officeId}
+        and    (COALESCE(#{dvs}, '%') = '%' or m.dvs like #{dvs})
+        and    (COALESCE(#{assetCode}, '%') = '%' or m.asset_code = #{assetCode})
+        and     m.occurred_date    <![CDATA[ <= ]]> TO_DATE(#{yymmdd}, 'YYYYMMDD')
+        and     m.deprn_flag        = 'Y'
+        and     m.status            = '1'
+        and     m.deprn_start_date <![CDATA[ <= ]]> TO_DATE(#{yymmdd}, 'YYYYMMDD')
+    </select>
+
+    <select id="selectAssetHistoryLast" resultType="com.ocic.onerp.fcm.fa.asset.dto.DeprCalcHistoryDto">
+        select COALESCE(h.this_basic_amt,0)        as "vThisBasicAmt",
+               COALESCE(h.this_year_p,0)           as "vThisYearP",
+               COALESCE(h.this_year_m,0)           as "vThisYearM",
+               COALESCE(h.asset_value,0)           as "vThisYearDepreExp",
+               COALESCE(h.this_period_depre_amt,0) as "vThisPeriodDepreAmt",
+               COALESCE(h.this_year_depre_amt,0)   as "vThisYearDepreAmt",
+               COALESCE(h.depreciated_amt,0)       as "vDepreciatedAmt",
+               COALESCE(h.remain_depre_amt,0)      as "vRemainDepreAmt",
+               COALESCE(h.asset_value,0)           as "vAssetValue",
+               to_char(h.trans_date,'yyyymmdd')    as "vLastTransDate"
+        from   asset_history h
+        where  h.office_id    =  #{officeId}
+        and    h.asset_code   =  #{assetCode}
+        and    h.seq          =  #{seq}
+    </select>
+
+    <select id="selectFixLcodeSubsidy" resultType="String">
+        select COALESCE(GOVERNMENT_SUBSIDIES_YN,'N')
+        from fix_lcode
+        where lcode = #{lcode}
+        AND ROWNUM = 1
+    </select>
+
+    <select id="selectMaxAssetSeq" resultType="Integer">
+        SELECT COALESCE(MAX(SEQ), 0) + 1
+        FROM ASSET_HISTORY
+        WHERE OFFICE_ID = #{officeId}
+        AND ASSET_CODE = #{assetCode}
+    </select>
+
+    <insert id="insertAssetHistory" parameterType="com.ocic.onerp.fcm.fa.asset.dto.DeprCalcHistoryDto">
+        INSERT INTO ASSET_HISTORY
+             (OFFICE_ID, ASSET_CODE, SEQ, TRANS_DATE, TYPE, CURR,
+              EX_RATE_TYPE, EX_RATE, DR_AMT_F, CR_AMT_F, DR_AMT, CR_AMT,
+              CUSTNO, REMARK, OPENING_BALANCE, CREATION_DATE, CREATED_BY,
+              LAST_UPDATE_DATE, LAST_UPDATED_BY, ACC_SLP_ID, INTERFACE_ID,
+              ASSET_HIST_ID, RETIRE_GAIN_LOSS, MASTER_ID,
+              THIS_BASIC_AMT, THIS_YEAR_P, THIS_YEAR_M, THIS_PERIOD_P, THIS_PERIOD_M,
+              THIS_YEAR_DEPRE_EXP, THIS_PERIOD_DEPRE_AMT, THIS_YEAR_DEPRE_AMT,
+              DEPRECIATED_AMT, REMAIN_DEPRE_AMT, ASSET_VALUE,
+              DEPT_CDE, LOCATION, ORG_ID, DVS, REL_HIST_ID, ACCU_DEMAGE_AMT)
+        VALUES
+             (#{officeId}, #{assetCode}, #{seq}, TO_DATE(#{transDateStr}, 'YYYYMMDD'), #{type}, #{curr},
+              #{exRateType}, #{exRate}, 0, 0, 0, 0,
+              #{custno}, #{remark}, 'N', SYSDATE, #{userId},
+              SYSDATE, #{userId}, NULL, NULL,
+              ASSET_HISTORY_S.NEXTVAL, NULL, #{masterId},
+              #{thisBasicAmt}, #{thisYearP}, #{thisYearM}, #{thisPeriodP}, #{thisPeriodM},
+              #{thisYearDepreExp}, #{thisPeriodDepreAmt}, #{thisYearDepreAmt},
+              #{depreciatedAmt}, #{remainDepreAmt}, #{assetValue},
+              #{deptCde}, #{location}, #{orgId}, #{dvs}, #{relHistId}, #{accuDemageAmt})
+    </insert>
+
+    <!-- ======================================================= -->
+    <!--          P_CRT_DEPRE_SLIP (전표 생성) 관련               -->
+    <!-- ======================================================= -->
+    <select id="selectExistingSlipId" resultType="String" parameterType="com.ocic.onerp.fcm.fa.asset.dto.DeprCalcActionRequest">
+       select max(h.acc_slp_id)
+       from asset_master m
+       join asset_history h on m.master_id = h.master_id
+       where m.office_id = #{officeId}
+       and m.org_id      = #{dvs}
+       and h.trans_date  = TO_DATE(#{yymmdd}, 'YYYYMMDD')
+       and h.type        = '50'
+       and rownum        = 1
+    </select>
+
+    <select id="selectDepreciationSlipList" resultType="com.ocic.onerp.fcm.fa.asset.dto.DeprCalcSlipDto" parameterType="com.ocic.onerp.fcm.fa.asset.dto.DeprCalcActionRequest">
+        SELECT
+           office_id as "officeId",
+           dr_cr_type as "drCrType",
+           dvs as "dvs",
+           org_id as "orgId",
+           acc_cde as "accCde",
+           cst_cde as "cstCde",
+           dept_cde as "deptCde",
+           item_code as "itemCode",
+           item_group1 as "itemGroup1",
+           item_group2 as "itemGroup2",
+           item_group3 as "itemGroup3",
+           curr as "curr",
+           ex_rate_type as "exRateType",
+           ex_rate as "exRate",
+           sum(amt_f) as "amtF",
+           sum(amt) as "amt",
+           custno as "custno"
+        FROM (
+            -- 감가상각비
+            SELECT m.office_id, 'D' as dr_cr_type,
+                   CASE WHEN m.dvs = 'ES' THEN 'ES' ELSE 'HO' END as dvs,
+                   CASE WHEN m.org_id = 'ES' THEN 'ES' ELSE 'HO' END as org_id,
+                   m.asset_code, s.acc_code_s as acc_cde, m.cst_cde, m.dept_cde, m.location,
+                   m.item_code, m.item_group1, m.item_group2, m.item_group3,
+                   h.curr, h.ex_rate_type, h.ex_rate,
+                   h.this_period_depre_amt as amt_f, h.this_period_depre_amt as amt,
+                   m.purchase_custno as custno
+            FROM   asset_master m
+            JOIN   asset_history h ON m.master_id = h.master_id
+            LEFT JOIN fix_scode s ON m.office_id = s.office_id AND m.lcode = s.lcode AND m.scode = s.scode
+            WHERE  m.office_id  = #{officeId}
+            AND    COALESCE(m.dvs, '%') LIKE '%'||#{dvs}||'%'
+            AND    h.trans_date BETWEEN TO_DATE(#{yyyymm}||'01', 'YYYYMMDD') AND LAST_DAY(TO_DATE(#{yyyymm}||'01', 'YYYYMMDD'))
+            AND    h.type = '50'
+            AND    COALESCE(h.this_period_depre_amt,0) != 0
+
+            UNION ALL
+
+            -- 감가상각충당금
+            SELECT m.office_id, 'C' as dr_cr_type,
+                   CASE WHEN m.dvs = 'ES' THEN 'ES' ELSE 'HO' END as dvs,
+                   CASE WHEN m.org_id = 'ES' THEN 'ES' ELSE 'HO' END as org_id,
+                   m.asset_code, s.acc_code_g as acc_cde, m.cst_cde, m.dept_cde, m.location,
+                   m.item_code, m.item_group1, m.item_group2, m.item_group3,
+                   h.curr, h.ex_rate_type, h.ex_rate,
+                   h.this_period_depre_amt as amt_f, h.this_period_depre_amt as amt,
+                   m.purchase_custno as custno
+            FROM   asset_master m
+            JOIN   asset_history h ON m.master_id = h.master_id
+            LEFT JOIN fix_scode s ON m.office_id = s.office_id AND m.lcode = s.lcode AND m.scode = s.scode
+            WHERE  m.office_id  = #{officeId}
+            AND    COALESCE(m.dvs, '%') LIKE '%'||#{dvs}||'%'
+            AND    h.trans_date BETWEEN TO_DATE(#{yyyymm}||'01', 'YYYYMMDD') AND LAST_DAY(TO_DATE(#{yyyymm}||'01', 'YYYYMMDD'))
+            AND    h.type = '50'
+            AND    COALESCE(h.this_period_depre_amt,0) != 0
+        ) T
+        GROUP BY office_id, dr_cr_type, dvs, org_id, acc_cde, cst_cde, dept_cde,
+                 item_code, item_group1, item_group2, item_group3, curr, ex_rate_type, ex_rate, custno
+    </select>
+
+    <select id="selectGlInterfaceSeq" resultType="Long">
+        SELECT gl_interface_s.nextval FROM DUAL
+    </select>
+
+    <insert id="insertGlInterface" parameterType="com.ocic.onerp.fcm.fa.asset.dto.DeprCalcGlInterfaceRequest">
+        INSERT INTO gl_interface
+        (job_id, h_blt_office_id, h_blt_dept_ack_slp, h_blt_date_ack_slp, h_make_dept,
+         h_slip_type, h_slip_src, h_org_id, h_source_table, h_key_field_names,
+         h_key_data_type, h_key_value, h_reference1, h_curr_unit, h_description,
+         status, user_id, date_created,
+         d_gl_date, d_dr_cr_type, d_amount, d_amount_fr, d_curr, d_exchg_rate, d_ex_rate_type,
+         d_line_number, d_pssn_dept, d_dvs, d_org_id, d_description, d_from_source,
+         d_account_code, d_acc_mgmt_nbr1, d_acc_mgmt_nbr1_type, d_acc_mgmt_nbr2, d_acc_mgmt_nbr2_type,
+         d_cst_cde, d_item_segment1, d_item_segment2, d_item_segment3, d_item_code)
+        VALUES
+        (#{jobId}, #{officeId}, #{deptAckSlp}, TO_DATE(#{dateAckSlp}, 'YYYYMMDD'), #{makeDept},
+         #{slipType}, #{slipSrc}, #{orgId}, #{sourceTable}, #{keyFieldNames},
+         #{keyDataType}, #{keyValue}, #{reference1}, #{currUnit}, #{description},
+         #{status}, #{userId}, SYSDATE,
+         TO_DATE(#{glDate}, 'YYYYMMDD'), #{drCrType}, #{amount}, #{amountFr}, #{curr}, #{exchgRate}, #{exRateType},
+         #{lineNumber}, #{pssnDept}, #{dvs}, #{orgIdDetail}, #{lineDescription}, #{fromSource},
+         #{accountCode}, #{accMgmtNbr1}, #{accMgmtNbr1Type}, #{accMgmtNbr2}, #{accMgmtNbr2Type},
+         #{cstCde}, #{itemSegment1}, #{itemSegment2}, #{itemSegment3}, #{itemCode})
+    </insert>
+
+    <select id="selectAccountMgmtOptions" resultType="com.ocic.onerp.fcm.fa.asset.dto.DeprCalcAccountMgmtDto">
+        SELECT acc_mgmt_nbr1_opt as "accMgmtNbr1Opt", acc_mgmt_nbr1_type as "accMgmtNbr1Type",
+               acc_mgmt_nbr2_opt as "accMgmtNbr2Opt", acc_mgmt_nbr2_type as "accMgmtNbr2Type",
+               cst_cde_opt as "cstCdeOpt"
+        FROM   acacccde
+        WHERE  office_id = #{officeId}
+        AND    acc_code = #{accCode}
+    </select>
+
+    <update id="updateAssetHistorySlipId">
+        UPDATE asset_history h
+        SET h.acc_slp_id = #{slipId}
+        WHERE h.asset_hist_id IN (
+            SELECT h2.asset_hist_id
+            FROM   asset_master m
+            JOIN   asset_history h2 ON m.master_id = h2.master_id
+            WHERE  m.office_id = #{officeId}
+            AND    COALESCE(m.dvs, '%') LIKE '%'||#{dvs}||'%'
+            AND    h2.trans_date = TO_DATE(#{transDate}, 'YYYYMMDD')
+            AND    h2.type = '50'
+        )
+    </update>
+
+    <!-- ======================================================= -->
+    <!--          P_DEL_DEPRE_SLIP (전표 삭제) 관련               -->
+    <!-- ======================================================= -->
+    <select id="selectSlipHeader" resultType="com.ocic.onerp.fcm.fa.asset.dto.DeprCalcSlipHeaderDto">
+        SELECT slp_header_id as "slpHeaderId", blt_office_id as "bltOfficeId",
+               blt_dept_ack_slp || '-' || blt_date_ack_slp || '-' || LTRIM(TO_CHAR(ser_ack_slp)) as "slipNo"
+        FROM acackslph
+        WHERE slp_header_id = #{slipHeaderId}
+    </select>
+
+    <select id="selectAutoPostYn" resultType="String">
+        SELECT f_get_auto_post_yn(#{officeId}, 'P') FROM DUAL
+    </select>
+
+    <select id="selectPostYn" resultType="String">
+        SELECT f_get_post_yn(#{slipHeaderId}) FROM DUAL
+    </select>
+
+    <delete id="deleteSlipLines">
+        DELETE FROM acackslpd WHERE slp_header_id = #{slipHeaderId}
+    </delete>
+
+    <delete id="deleteSlipHeader">
+        DELETE FROM acackslph WHERE slp_header_id = #{slipHeaderId}
+    </delete>
+
+    <update id="updateAssetHistorySlipIdNull">
+        UPDATE asset_history SET acc_slp_id = NULL WHERE acc_slp_id = #{slipHeaderId}
+    </update>
+
+    <!-- ======================================================= -->
+    <!--          GL_INTERFACE 관련 (전표 삭제용)                -->
+    <!-- ======================================================= -->
+    <select id="selectGlInterfaceJobId" resultType="java.lang.String">
+        SELECT job_id
+        FROM   gl_interface
+        WHERE  job_id = #{jobId}
+        AND    ROWNUM = 1
+    </select>
+
+    <delete id="deleteGlInterface">
+        DELETE FROM gl_interface
+        WHERE  job_id = #{jobId}
+    </delete>
+
+    <update id="updateAssetHistorySlipIdToNull">
+        UPDATE asset_history
+        SET    acc_slp_id = NULL
+        WHERE  acc_slp_id = #{slipHeaderId}
+    </update>
+
+</mapper>

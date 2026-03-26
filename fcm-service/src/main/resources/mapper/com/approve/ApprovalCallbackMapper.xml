@@ -1,0 +1,280 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : ApprovalCallbackMapper.xml (fcm-service)
+  설명        : 전자결재 완료 콜백 후처리 MyBatis 매퍼 XML
+                (추후 각 도메인 서비스로 분리 예정)
+  변경이력    :
+  - 2026.02.24 : 신규 작성 (appr-service 후처리 로직 이관)
+  - 2026.03.04 : L70-L100 범위 구현을 위한 신규 쿼리 추가
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.com.approve.mapper.ApprovalCallbackMapper">
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         HR 업무 (formId: 47 휴가신청, 52 근무계획변경)
+         향후 hr-service 로 분리 예정
+         ═══════════════════════════════════════════════════════════════════ -->
+
+    <!-- HR 휴가 신청 정보 조회 -->
+    <select id="selectHrVacationInfo" parameterType="java.lang.Long" resultType="com.ocic.onerp.com.approve.dto.ApprovalCallbackDto">
+        /* com.ocic.onerp.com.approve.mapper.ApprovalCallbackMapper.selectHrVacationInfo : HR 휴가 신청 정보 조회 */
+        SELECT A.OFFICE_ID   AS OFFICE_ID
+             , A.EMPY_ID     AS EMPY_ID
+             , A.APPL_TYPE   AS APPL_TYPE
+             , TO_CHAR(A.START_DATE, 'YYYYMMDD') AS START_DATE
+             , TO_CHAR(A.END_DATE,   'YYYYMMDD') AS END_DATE
+        FROM   INSA.PAAPPLC A
+        WHERE  A.DOC_ID = #{docId}
+    </select>
+
+    <!-- HR 근무 일별 상태 휴가로 변경 -->
+    <update id="updateHrWorkStatus" parameterType="com.ocic.onerp.com.approve.dto.ApprovalCallbackDto">
+        /* com.ocic.onerp.com.approve.mapper.ApprovalCallbackMapper.updateHrWorkStatus : HR 근무 상태를 휴가로 변경 */
+        UPDATE INSA.PBWORK
+        SET    STATUS = '휴가'
+        WHERE  OFFICE_ID = #{officeId}
+        AND    EMPY_ID   = #{empyId}
+        AND    WORK_DATE = TO_DATE(#{workDate}, 'YYYYMMDD')
+    </update>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         회계 공통 - 승인 완료 플래그 등록
+         (지출결의: 8, 구매요청: 9, 매출전표: 16, 매출Interface: 7,
+          매출확정Credit: 58, 법인카드지출결의: 62/63, TR내용증명: 39,
+          LC협조전: 40)
+         향후 acct-service 로 분리 예정
+         ═══════════════════════════════════════════════════════════════════ -->
+
+    <!-- 승인 완료 플래그 임시 테이블 등록 -->
+    <insert id="insertApprovalFlag" parameterType="java.lang.Long">
+        /* com.ocic.onerp.com.approve.mapper.ApprovalCallbackMapper.insertApprovalFlag : 승인 완료 플래그 등록 */
+        INSERT INTO GRWARE.APPROVE_YN_TEMP
+            (DOC_ID, CREATE_DATE, STATUS)
+        VALUES
+            (#{docId}, SYSDATE, 'A')
+    </insert>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         지급 처리 공통 (formId: 43 건별, 61 일괄)
+         향후 acct-service 로 분리 예정
+         ═══════════════════════════════════════════════════════════════════ -->
+
+    <!-- 지급 처리 상태 승인(A) 변경 -->
+    <update id="updatePaymentStatus" parameterType="java.lang.Long">
+        /* com.ocic.onerp.com.approve.mapper.ApprovalCallbackMapper.updatePaymentStatus : 지급 처리 승인 상태 변경 */
+        UPDATE ACCT.ACPAYMENT
+        SET    STATUS = 'A'
+        WHERE  DOC_ID = #{docId}
+    </update>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         법인카드 거래처 공통 (formId: 31)
+         향후 acct-service 로 분리 예정
+         ═══════════════════════════════════════════════════════════════════ -->
+
+    <!-- 법인카드 거래처 사용 여부 Y 변경 -->
+    <update id="updateCreditCardCustYn" parameterType="java.lang.Long">
+        /* com.ocic.onerp.com.approve.mapper.ApprovalCallbackMapper.updateCreditCardCustYn : 법인카드 거래처 승인 */
+        UPDATE ACCT.ACCRDCRD
+        SET    USE_YN = 'Y'
+        WHERE  DOC_ID = #{docId}
+    </update>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         TR 업무
+         향후 tr-service 로 분리 예정
+         ═══════════════════════════════════════════════════════════════════ -->
+
+    <!-- TR 담보 승인 - 상태 "보관" 변경 (formId: 28) -->
+    <update id="updateTrCollateralApprove" parameterType="java.lang.Long">
+        /* com.ocic.onerp.com.approve.mapper.ApprovalCallbackMapper.updateTrCollateralApprove : TR 담보 승인 */
+        UPDATE ACCT.CTR_NOTE_COLLATERAL
+        SET    NOTE_COLLATERAL_STATUS = '보관'
+        WHERE  DOC_ID = #{docId}
+    </update>
+
+    <!-- TR 담보 반환 - 상태 "반환" 변경 (formId: 29) -->
+    <update id="updateTrCollateralReturn" parameterType="java.lang.Long">
+        /* com.ocic.onerp.com.approve.mapper.ApprovalCallbackMapper.updateTrCollateralReturn : TR 담보 반환 */
+        UPDATE ACCT.CTR_NOTE_COLLATERAL
+        SET    NOTE_COLLATERAL_STATUS = '반환'
+        WHERE  DOC_ID_2 = #{docId}
+    </update>
+
+    <!-- TR 투자계획 헤더 승인 Y 변경 (formId: 30) -->
+    <update id="updateTrInvestPlanHeaderApproval" parameterType="java.lang.Long">
+        /* com.ocic.onerp.com.approve.mapper.ApprovalCallbackMapper.updateTrInvestPlanHeaderApproval : TR 투자계획 헤더 승인 */
+        UPDATE ACCT.CTR_INVEST_PLAN_H
+        SET    ATTRIBUTE10 = 'Y'
+        WHERE  DOC_ID = #{docId}
+    </update>
+
+    <!-- TR 투자계획 디테일 승인 Y 변경 (formId: 30) -->
+    <update id="updateTrInvestPlanDetailApproval" parameterType="java.lang.Long">
+        /* com.ocic.onerp.com.approve.mapper.ApprovalCallbackMapper.updateTrInvestPlanDetailApproval : TR 투자계획 디테일 승인 */
+        UPDATE ACCT.CTR_INVEST_PLAN_D
+        SET    ATTRIBUTE10 = 'Y'
+        WHERE  DOC_ID = #{docId}
+    </update>
+
+    <!-- TR 계좌번호 변경 승인 Y 변경 (formId: 32) -->
+    <update id="updateTrCustAcctChg" parameterType="java.lang.Long">
+        /* com.ocic.onerp.com.approve.mapper.ApprovalCallbackMapper.updateTrCustAcctChg : TR 계좌번호 변경 승인 */
+        UPDATE ACCT.CD_CUSTOMER_ACCT_CHG
+        SET    APPROVED_YN = 'Y'
+        WHERE  DOC_ID = #{docId}
+    </update>
+
+    <!-- TR 슬립 승인 Y 변경 (formId: 35 출금, 37 입금, 38 대체) -->
+    <update id="updateTrSlipApproval" parameterType="java.lang.Long">
+        /* com.ocic.onerp.com.approve.mapper.ApprovalCallbackMapper.updateTrSlipApproval : TR 슬립 승인 */
+        UPDATE ACCT.TR_ACACKSLPH
+        SET    ATTRIBUTE10 = 'Y'
+        WHERE  DOC_ID = #{docId}
+    </update>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         권한신청 (formId: 42)
+         향후 system-service 로 분리 예정
+         ═══════════════════════════════════════════════════════════════════ -->
+
+    <!-- 권한신청 승인 Y 변경 -->
+    <update id="updateAuthApproval" parameterType="java.lang.Long">
+        /* com.ocic.onerp.com.approve.mapper.ApprovalCallbackMapper.updateAuthApproval : 권한신청 승인 */
+        UPDATE INV.APPL_ROLE_H
+        SET    APPLY_YN = 'Y'
+        WHERE  RCV_DOC_ID = #{docId}
+    </update>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         구매요청 (formId: 9) - 메일 발송용
+         appr-service ApprovalEmailMapper 와 동일한 쿼리
+         ═══════════════════════════════════════════════════════════════════ -->
+
+    <!-- 구매요청 정보 조회 (메일 본문용) -->
+    <select id="selectPurreqByDocId" parameterType="java.lang.Long" resultType="map">
+        /* com.ocic.onerp.com.approve.mapper.ApprovalCallbackMapper.selectPurreqByDocId : 구매요청 정보 조회 */
+        SELECT H.REQ_NO       AS REQ_NO
+             , E.EMP_NAME     AS REQUESTER
+             , D.MAT_NAME     AS MAT_NAME
+        FROM   INV.PURREQH H
+               JOIN INV.PURREQD    D ON H.REQ_NO = D.REQ_NO
+               JOIN APPS.BASE100T  E ON H.MK_EMP_ID = E.EMP_CODE
+        WHERE  H.DOC_ID = #{docId}
+        AND    ROWNUM = 1
+    </select>
+
+    <!-- 구매요청 수신자 조회 (구매담당자 + 입고담당자) -->
+    <select id="selectPurreqRecipients" parameterType="java.lang.Long" resultType="map">
+        /* com.ocic.onerp.com.approve.mapper.ApprovalCallbackMapper.selectPurreqRecipients : 구매요청 수신자 조회 */
+        SELECT E.EMAIL_ID  AS EMAIL_ID
+             , E.EMP_NAME  AS EMP_NAME
+        FROM   INV.PURREQH H
+               JOIN APPS.BASE100T E
+                 ON (H.PUR_EMP_ID = E.EMP_CODE OR H.RCV_EMP_ID = E.EMP_CODE)
+        WHERE  H.DOC_ID = #{docId}
+        AND    E.EMAIL_ID IS NOT NULL
+        GROUP BY E.EMAIL_ID, E.EMP_NAME
+    </select>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         매출전표 (formId: 16)
+         ═══════════════════════════════════════════════════════════════════ -->
+
+    <!-- 매출전표 doc_id → sls_mst_id 조회 -->
+    <select id="selectSlsMstIdByDocId" parameterType="java.lang.Long" resultType="java.lang.Long">
+        /* com.ocic.onerp.com.approve.mapper.ApprovalCallbackMapper.selectSlsMstIdByDocId : 매출전표 문서ID → 마스터ID */
+        SELECT SLS_MST_ID
+        FROM   SALE.SASLSMST
+        WHERE  DOC_ID = #{docId}
+    </select>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         매출확정 Credit (formId: 58)
+         ═══════════════════════════════════════════════════════════════════ -->
+
+    <!-- 매출확정 Credit 대상 목록 조회 (DOC_ID2 기준) -->
+    <select id="selectArCreditList" parameterType="java.lang.Long" resultType="map">
+        /* com.ocic.onerp.com.approve.mapper.ApprovalCallbackMapper.selectArCreditList : 매출확정 Credit 대상 조회 */
+        SELECT SLS_MST_ID   AS SLS_MST_ID
+             , CURR          AS CURR
+             , OFFICE_ID     AS OFFICE_ID
+        FROM   SALE.SASLSMST
+        WHERE  DOC_ID2 = #{docId}
+    </select>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         지급 처리 (formId: 43 건별, 61 일괄)
+         ═══════════════════════════════════════════════════════════════════ -->
+
+    <!-- 지급처리 건별: doc_id → payment_id (MAX 단건) -->
+    <select id="selectPaymentIdByDocId" parameterType="java.lang.Long" resultType="java.lang.Long">
+        /* com.ocic.onerp.com.approve.mapper.ApprovalCallbackMapper.selectPaymentIdByDocId : 건별 지급 payment_id 조회 */
+        SELECT MAX(PAYMENT_ID)
+        FROM   ACCT.ACPAYMENT
+        WHERE  DOC_ID = #{docId}
+    </select>
+
+    <!-- 지급처리 일괄: doc_id → payment_id 목록 -->
+    <select id="selectPaymentIdListByDocId" parameterType="java.lang.Long" resultType="java.lang.Long">
+        /* com.ocic.onerp.com.approve.mapper.ApprovalCallbackMapper.selectPaymentIdListByDocId : 일괄 지급 payment_id 목록 조회 */
+        SELECT PAYMENT_ID
+        FROM   ACCT.ACPAYMENT
+        WHERE  DOC_ID = #{docId}
+        ORDER BY PAYMENT_ID
+    </select>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         법인카드 거래처 (formId: 31)
+         ═══════════════════════════════════════════════════════════════════ -->
+
+    <!-- 법인카드 거래처 존재 여부 조회 -->
+    <select id="selectCardCustCount" parameterType="java.lang.Long" resultType="java.lang.Integer">
+        /* com.ocic.onerp.com.approve.mapper.ApprovalCallbackMapper.selectCardCustCount : 법인카드 거래처 존재 여부 */
+        SELECT COUNT(*)
+        FROM   APPS.CD_CUSTOMER C
+             , ACCT.ACCRDCRD    R
+        WHERE  R.DOC_ID = #{docId}
+        AND    REPLACE(C.REGTNO, '-', '') = REPLACE(R.CARD_NBR, '-', '')
+    </select>
+
+    <!-- 법인카드 거래처 use_yno = 'Y' 업데이트 -->
+    <update id="updateCardCustUseYno" parameterType="java.lang.Long">
+        /* com.ocic.onerp.com.approve.mapper.ApprovalCallbackMapper.updateCardCustUseYno : 법인카드 거래처 USE_YNO 활성화 */
+        UPDATE APPS.CD_CUSTOMER C
+        SET    C.USE_YNO = 'Y'
+        WHERE  REPLACE(C.REGTNO, '-', '') = (
+                   SELECT REPLACE(R.CARD_NBR, '-', '')
+                   FROM   ACCT.ACCRDCRD R
+                   WHERE  R.DOC_ID = #{docId}
+               )
+    </update>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         법인카드 지출결의 (formId: 62, 63)
+         ═══════════════════════════════════════════════════════════════════ -->
+
+    <!-- approve_yn_temp 등록 (STATUS = -2000) -->
+    <insert id="insertAccrdApproveTemp" parameterType="java.lang.Long">
+        /* com.ocic.onerp.com.approve.mapper.ApprovalCallbackMapper.insertAccrdApproveTemp : 법인카드 결의 승인 플래그 등록 */
+        INSERT INTO GRWARE.APPROVE_YN_TEMP
+            (DOC_ID, CREATE_DATE, STATUS)
+        VALUES
+            (#{docId}, SYSDATE, -2000)
+    </insert>
+
+    <!-- 법인코드 조회 -->
+    <select id="selectOfficeId" resultType="java.lang.String">
+        /* com.ocic.onerp.com.approve.mapper.ApprovalCallbackMapper.selectOfficeId : 법인코드 조회 */
+        SELECT MAX(OFFICE_ID)
+        FROM   APPS.PF_OFFICE
+    </select>
+
+    <!-- 법인카드 지출결의 전표 생성 프로시저 호출 -->
+    <select id="callAccrdApprove" statementType="CALLABLE">
+        /* com.ocic.onerp.com.approve.mapper.ApprovalCallbackMapper.callAccrdApprove : APPS.P_ACCRD_APPROVE 호출 */
+        { CALL APPS.P_ACCRD_APPROVE(#{docId}, #{officeId}, NULL, NULL) }
+    </select>
+
+</mapper>

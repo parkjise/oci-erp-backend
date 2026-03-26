@@ -1,0 +1,105 @@
+package com.ocic.onerp.tr.intrfc.dto.request;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class TrAcackslpdDto {
+  private String bltOfficeId;
+  private String bltDeptAckSlp;
+  private String bltDateAckSlp;
+  private BigDecimal serAckSlp;
+  private BigDecimal seqAckSlp;
+  private String drCrType;
+  private String makeDept;
+  private String slipType;
+  private String accCode;
+  private String bdgtCode;
+  private BigDecimal occurAmt;
+  private String rem;
+  private String dvs;
+  private String pssnDept;
+  private String exptnTgt;
+  private String slipExptnSrc;
+  private String accMgmtNbr1Type;
+  private String accMgmtNbr1;
+  private String accMgmtNbr2Type;
+  private String accMgmtNbr2;
+  private String accMgmtNbr3Type;
+  private String accMgmtNbr3;
+  private String fundIcmExpnCde;
+  private String occurDate;
+  private String maturDate;
+  private String unit;
+  private BigDecimal exchgRate;
+  private BigDecimal accRelAmt;
+  private String vatWthTaxType;
+  private String entExpnYn;
+  private String cstInclsYn;
+  private String costCode;
+  private String finGdsGrpCode;
+  private String cashFlowCode;
+  private String trReDept;
+  private String trReType;
+  private String sendYn;
+  private String bltOfficeIdTrr;
+  private String bltDeptTrrSlp;
+  private String bltDateTrrSlp;
+  private BigDecimal serTrrSlp;
+  private BigDecimal seqTrrSlp;
+  private String mkOfficeId;
+  private String mkDeptActCertf;
+  private String mkDateActCertf;
+  private BigDecimal serActCertf;
+  private BigDecimal seqActCertf;
+  private String fixAssRgstYn;
+  private String orgId;
+  private String userId;
+  private String wrkDate;
+  private BigDecimal ackSeq;
+  private BigDecimal slpHeaderId;
+  private BigDecimal paymentApplySeq;
+  private String fromSource;
+  private String curr;
+  private BigDecimal occurAmtFr;
+  private String exRateType;
+  private BigDecimal sourceId;
+  private String projectCode;
+  private String poGubun;
+  private BigDecimal inputSheetId;
+  private BigDecimal purkpoId;
+  private String channel1;
+  private String channel2;
+  private String channel3;
+  private String itemCode;
+  private BigDecimal quantity;
+  private String itemSegment1;
+  private String itemSegment2;
+  private String itemSegment3;
+  private String taxType;
+  private BigDecimal intRate;
+  private String attribute1;
+  private String attribute2;
+  private String attribute3;
+  private String attribute4;
+  private String attribute5;
+  private String attribute6;
+  private String attribute7;
+  private String attribute8;
+  private String attribute9;
+  private String attribute10;
+  private String createdBy;
+  private LocalDateTime creationDate;
+  private String lastUpdatedBy;
+  private LocalDateTime lastUpdateDate;
+  private String programId;
+  private String terminalId;
+}

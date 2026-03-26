@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : CompanyUserMapper.xml (system-service)
+  설명        : 회사사용자 관리 MyBatis 매퍼 XML 파일
+  변경이력    :
+  - 2025.11.24 : ckkim (최초작성)
+  - 2025.12.12 : ckkim (AS-IS 쿼리 반영, 테이블명 수정, resultMap 제거, 변수명 정리)
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.system.org.companyuser.mapper.CompanyUserMapper">
+
+  <!-- 회사사용자 헤더 목록 조회 (사용자 목록) -->
+  <select id="selectCompanyUserHeaderList" resultType="com.ocic.onerp.system.org.companyuser.dto.CompanyUserHeaderDto" parameterType="com.ocic.onerp.system.org.companyuser.dto.request.CompanyUserHeaderSearchRequest">
+    SELECT
+      e.OFFICE_ID AS officeId,
+      e.DEPT_CODE AS deptCode,
+      cd.DEPT_NME AS deptName,
+      e.EMP_CODE AS empCode,
+      e.EMP_NAME AS empName,
+      e.PASSWORD AS password,
+      e.ACPAY_ROLE AS acpayRole,
+      e.HANDLE AS handle,
+      e.YSALE AS ysale,
+      e.YSALE AS ysale,
+      e.USE_YN AS useYn
+    FROM PF_EMPLOYEE e
+    LEFT JOIN CMDEPTCD cd
+      ON e.OFFICE_ID = cd.OFFICE_ID
+      AND e.DEPT_CODE = cd.DEPT_CDE
+    <where>
+      AND e.OFFICE_ID = #{officeId}
+      <if test='type != null and type != "" and name != null and name != ""'>
+        <choose>
+          <when test='type == "1"'>
+            AND (UPPER(cd.DEPT_NME) LIKE '%' || UPPER(#{name}) || '%' OR UPPER(e.DEPT_CODE) LIKE '%' || UPPER(#{name}) || '%')
+          </when>
+          <when test='type == "2"'>
+            AND UPPER(e.EMP_NAME) LIKE '%' || UPPER(#{name}) || '%'
+          </when>
+          <when test='type == "3"'>
+            AND UPPER(e.EMP_CODE) LIKE '%' || UPPER(#{name}) || '%'
+          </when>
+        </choose>
+      </if>
+      <if test='useYn != null and useYn != ""'>
+        AND e.USE_YN LIKE #{useYn}
+      </if>
+    </where>
+    ORDER BY e.EMP_NAME
+  </select>
+
+  <!-- 회사사용자 상세 목록 조회 (사용자별 회사 목록) -->
+  <select id="selectCompanyUserDetailList" resultType="com.ocic.onerp.system.org.companyuser.dto.CompanyUserDetailDto" parameterType="com.ocic.onerp.system.org.companyuser.dto.request.CompanyUserDetailSearchRequest">
+    SELECT
+      OUD.OFFICE_ID AS officeId,
+      OUD.EMP_CODE AS empCode,
+      OUD.AUTH_OFFICE_ID AS authOfficeId,
+      OUD.AUTH_OFFICE_ID AS oriOrgId, 
+      OUD.PRIME_YN AS primeYn,
+      OUD.CREATED_BY AS createdBy,
+      OUD.CREATION_DATE AS creationDate,
+      OUD.LAST_UPDATED_BY AS lastUpdatedBy,
+      OUD.LAST_UPDATE_DATE AS lastUpdateDate,
+      OUD.PROGRAM_ID AS programId,
+      OUD.TERMINAL_ID AS terminalId
+    FROM PF_USER_OFFICE OUD
+    WHERE OUD.OFFICE_ID = #{officeId}
+      AND OUD.EMP_CODE = #{empCode}
+    ORDER BY OUD.PRIME_YN DESC, OUD.AUTH_OFFICE_ID
+  </select>
+
+  <!-- 회사사용자 상세 등록 -->
+  <insert id="insertCompanyUserDetail" parameterType="com.ocic.onerp.system.org.companyuser.dto.CompanyUserDetailDto">
+    INSERT INTO PF_USER_OFFICE (
+      OFFICE_ID,
+      EMP_CODE,
+      AUTH_OFFICE_ID,
+      PRIME_YN,
+      CREATED_BY,
+      CREATION_DATE,
+      LAST_UPDATED_BY,
+      LAST_UPDATE_DATE,
+      PROGRAM_ID,
+      TERMINAL_ID
+    ) VALUES (
+      #{officeId},
+      #{empCode},
+      #{authOfficeId},
+      #{primeYn},
+      #{createdBy},
+      CURRENT_TIMESTAMP,
+      #{lastUpdatedBy},
+      CURRENT_TIMESTAMP,
+      #{programId},
+      #{terminalId}
+    )
+  </insert>
+
+  <!-- 회사사용자 상세 수정 -->
+  <update id="updateCompanyUserDetail" parameterType="com.ocic.onerp.system.org.companyuser.dto.CompanyUserDetailDto">
+    UPDATE PF_USER_OFFICE
+    SET
+      AUTH_OFFICE_ID = #{authOfficeId},
+      PRIME_YN = #{primeYn},
+      LAST_UPDATED_BY = #{lastUpdatedBy},
+      LAST_UPDATE_DATE = CURRENT_TIMESTAMP,
+      PROGRAM_ID = #{programId},
+      TERMINAL_ID = #{terminalId}
+    WHERE OFFICE_ID = #{officeId}
+      AND EMP_CODE = #{empCode}
+      AND AUTH_OFFICE_ID = #{oriOrgId}
+  </update>
+
+  <!-- 회사사용자 상세 삭제 -->
+  <delete id="deleteCompanyUserDetail">
+    DELETE FROM PF_USER_OFFICE
+    WHERE OFFICE_ID = #{officeId}
+      AND EMP_CODE = #{empCode}
+      AND AUTH_OFFICE_ID = #{authOfficeId}
+  </delete>
+
+</mapper>

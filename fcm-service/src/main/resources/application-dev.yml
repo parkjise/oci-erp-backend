@@ -1,0 +1,33 @@
+spring:
+  data:
+    redis:
+      host: 222.106.252.150
+      port: 6379 # 로컬 Redis 포트
+      database: 1 # <<--- 로컬 환경에서는 DB Index 0 사용
+      # password: # 로컬 Redis에 비밀번호가 없다면 주석 처리 또는 제거
+# 개발 서버 환경 로깅 설정 (INFO 레벨 - 운영 환경과 유사)
+# LOG_PATH 환경변수로 로그 경로 설정 (Docker Compose에서 설정)
+logging:
+  level:
+    root: INFO
+    com.ocic.onerp: INFO
+    # 필요한 경우에만 특정 패키지 DEBUG 레벨 설정
+    # org.mybatis.spring: DEBUG
+    # java.sql: DEBUG
+  logback:
+    config-file: classpath:logback-spring.xml
+
+gateway:
+  url: http://222.106.252.150:8081
+
+springdoc:
+  swagger-ui:
+    enabled: false
+  api-docs:
+    path: /v3/api-docs # (system-service 자체 OpenAPI 문서 경로 - 참고용)
+
+# 주소 조회 API 설정
+juso:
+  api:
+    url: https://business.juso.go.kr/addrlink/addrLinkApi.do
+    key: U01TX0FVVEgyMDI0MDcwOTE4MDI0NjExNDkwNjU=

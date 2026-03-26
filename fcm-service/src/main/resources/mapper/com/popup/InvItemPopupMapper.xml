@@ -1,0 +1,43 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : InvItemPopupMapper.xml (fcm-service)
+  설명        : 품목 조회 팝업 MyBatis 매퍼 XML 파일
+  변경이력    :
+  - 2026.02.23 : 윤동수 (최초 작성)
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.com.popup.mapper.InvItemPopupMapper">
+
+    <select
+            id="selectInvItemList"
+            resultType="com.ocic.onerp.com.popup.dto.response.InvItemPopupListResponse"
+            parameterType="com.ocic.onerp.com.popup.dto.request.InvItemPopupSrchRequest"
+    >
+        SELECT
+            A.CATEGORY_ID
+            ,A.MATCLASS
+            ,A.ENABLED_FLAG
+            ,A.SEGMENT2 ITEM_PART_CD
+            ,F_GET_INV_CODE_NAME(A.OFFICE_ID, A.ORG_ID, 'ITMGRP2', A.SEGMENT2) AS ITEM_PART_NAME
+            ,A.SEGMENT1 ITEM_GROUP_CD
+            ,F_GET_INV_CODE_NAME(A.OFFICE_ID, A.ORG_ID, 'ITMGRP1', A.SEGMENT1) AS ITEM_GROUP_NAME
+        FROM  MTL_CATEGORIES A
+        <if test="asOrgId != null">
+            INNER JOIN CD_MATCODE B ON A.CATEGORY_ID = B.INV_CATEGORY_ID
+            INNER JOIN CD_MATCODE_ORG C ON B.MATCODE = C.MATCODE AND C.ORG_ID = #{asOrgId}
+        </if>
+        WHERE A.MATCLASS IN ('FG', 'GD')
+            AND A.OFFICE_ID = #{asOfficeId}
+        <if test="asLikeKeyword != null">
+            AND (
+                A.SEGMENT2 LIKE #{asLikeKeyword}
+                OR
+                F_GET_INV_CODE_NAME(A.OFFICE_ID, A.ORG_ID, 'ITMGRP2', A.SEGMENT2) LIKE #{asLikeKeyword}
+            )
+        </if>
+
+        ORDER BY ITEM_GROUP_CD, ITEM_PART_CD
+    </select>
+
+</mapper>

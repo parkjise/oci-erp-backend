@@ -1,0 +1,258 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+ * 프로젝트 명  : ONERP
+ * 파일 명     : ExpenseVatPopupMapper.xml (fcm-service)
+ * 설명        : 지출결의 부가세 팝업 Mapper XML
+ * 변경이력    :
+ * - 2026.02.09 : LeeSangChan (최초 작성)
+ -->
+<mapper namespace="com.ocic.onerp.fcm.ap.expense.popup.mapper.ExpenseVatPopupMapper">
+
+  <!-- 부가세 데이터 조회 -->
+  <select id="selectExpenseVatPopup" parameterType="com.ocic.onerp.fcm.ap.expense.popup.dto.request.ExpenseVatPopupSrchRequest" resultType="com.ocic.onerp.fcm.ap.expense.popup.dto.ExpenseVatPopupDto">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.ExpenseVatPopupMapper.selectExpenseVatPopup : 부가세 데이터 조회 */
+        SELECT V.MK_OFFICE_ID        AS mkOfficeId
+             , V.MK_DEPT_PAY_CERTF   AS mkDeptPayCertf
+             , V.MK_DATE_PAY_CERTF   AS mkDatePayCertf
+             , V.SER_PAY_CERTF       AS serPayCertf
+             , V.SEQ_PAY_CERTF       AS seqPayCertf
+             , V.DR_CR_TYPE          AS drCrType
+             , V.REL_ACC_CODE        AS relAccCode
+             , V.REL_ACC_SUB_CODE    AS relAccSubCode
+             , (SELECT A.ACC_NAME
+                  FROM ACCT.ACACCCDE A
+                 WHERE A.ACC_CODE = V.REL_ACC_SUB_CODE
+                   AND A.OFFICE_ID = V.MK_OFFICE_ID) AS relAccSubNme
+             , V.REL_VALUE           AS relValue
+             , V.VAT                 AS vat
+             , V.BILL_PSSN_DEPT      AS billPssnDept
+             , V.CUSTNO              AS custno
+             , V.CO_ID               AS coId
+             , V.FIRM_NAME           AS firmName
+             , V.PRST_NAME           AS prstName
+             , V.CO_ADDR             AS coAddr
+             , V.CNT_BIL_ISSUE_DATE  AS cntBilIssueDate
+             , V.CNT_BIL_TYPE        AS cntBilType
+             , V.VAT_TYPE            AS vatType
+             , V.PRC                 AS prc
+             , V.QTY                 AS qty
+             , V.AMT                 AS amt
+             , V.BLT_OFFICE_ID       AS bltOfficeId
+             , V.BLT_DEPT_ACK_SLP    AS bltDeptAckSlp
+             , V.BLT_DATE_ACK_SLP    AS bltDateAckSlp
+             , V.SER_ACK_SLP         AS serAckSlp
+             , V.SEQ_ACK_SLP         AS seqAckSlp
+             , V.ORG_ID              AS orgId
+             , V.USER_ID             AS userId
+             , V.WRK_DATE            AS wrkDate
+             , V.VAT_NUMBER          AS vatNumber
+             , V.ELEC_YN             AS elecYn
+             , C.REL_CUS_YN          AS relCusYn
+             , C.NON_DEDUCT          AS nonDeduct
+             , V.EX_DEDUCT_REASON    AS exDeductReason
+             , V.ASSET_YN            AS assetYn
+             , V.ASSET_REASON        AS assetReason
+             , V.DTLETC_REASON       AS dtletcReason
+             , V.INVOICE_ID          AS invoiceId
+             , V.INVOICE_LINE_ID     AS invoiceLineId
+          FROM ACVAT V
+          LEFT JOIN CD_TAXCODE C ON V.VAT_TYPE = C.TAX_CODE
+         WHERE V.MK_OFFICE_ID      = #{mkOfficeId}
+           AND V.MK_DEPT_PAY_CERTF = #{mkDeptPayCertf}
+           AND V.MK_DATE_PAY_CERTF = #{mkDatePayCertf}
+           AND V.SER_PAY_CERTF     = #{serPayCertf}
+  </select>
+
+  <!-- 부가세 데이터 등록 -->
+  <insert id="insertExpenseVatPopup" parameterType="com.ocic.onerp.fcm.ap.expense.popup.dto.ExpenseVatPopupDto">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.ExpenseVatPopupMapper.insertExpenseVatPopup : 부가세 데이터 등록 */
+        INSERT INTO ACVAT (
+            MK_OFFICE_ID
+          , MK_DEPT_PAY_CERTF
+          , MK_DATE_PAY_CERTF
+          , SER_PAY_CERTF
+          , SEQ_PAY_CERTF
+          , DR_CR_TYPE
+          , REL_ACC_CODE
+          , REL_ACC_SUB_CODE
+          , REL_VALUE
+          , VAT
+          , BILL_PSSN_DEPT
+          , CUSTNO
+          , CO_ID
+          , FIRM_NAME
+          , PRST_NAME
+          , CO_ADDR
+          , CNT_BIL_ISSUE_DATE
+          , CNT_BIL_TYPE
+          , VAT_TYPE
+          , PRC
+          , QTY
+          , AMT
+          , BLT_OFFICE_ID
+          , BLT_DEPT_ACK_SLP
+          , BLT_DATE_ACK_SLP
+          , SER_ACK_SLP
+          , SEQ_ACK_SLP
+          , ORG_ID
+          , USER_ID
+          , WRK_DATE
+          , VAT_NUMBER
+          , ELEC_YN
+          , EX_DEDUCT_REASON
+          , ASSET_YN
+          , ASSET_REASON
+          , DTLETC_REASON
+          , INVOICE_ID
+          , INVOICE_LINE_ID
+          , CREATED_BY
+          , CREATION_DATE
+          , LAST_UPDATED_BY
+          , LAST_UPDATE_DATE
+        ) VALUES (
+            #{data.mkOfficeId}
+          , #{data.mkDeptPayCertf}
+          , #{data.mkDatePayCertf}
+          , #{data.serPayCertf}
+          , #{data.seqPayCertf}
+          , #{data.drCrType}
+          , #{data.relAccCode}
+          , #{data.relAccSubCode}
+          , #{data.relValue}
+          , #{data.vat}
+          , #{data.billPssnDept}
+          , #{data.custno}
+          , REPLACE(#{data.coId}, '-', '')
+          , #{data.firmName}
+          , #{data.prstName}
+          , #{data.coAddr}
+          , #{data.cntBilIssueDate}
+          , #{data.cntBilType}
+          , #{data.vatType}
+          , #{data.prc}
+          , #{data.qty}
+          , #{data.amt}
+          , #{data.bltOfficeId}
+          , #{data.bltDeptAckSlp}
+          , #{data.bltDateAckSlp}
+          , #{data.serAckSlp}
+          , #{data.seqAckSlp}
+          , #{data.orgId}
+          , #{data.userId}
+          , CURRENT_TIMESTAMP
+          , #{data.vatNumber}
+          , #{data.elecYn}
+          , #{data.exDeductReason}
+          , #{data.assetYn}
+          , #{data.assetReason}
+          , #{data.dtletcReason}
+          , #{data.invoiceId}
+          , #{data.invoiceLineId}
+          , #{data.userId}
+          , CURRENT_TIMESTAMP
+          , #{data.userId}
+          , CURRENT_TIMESTAMP
+        )
+  </insert>
+
+  <!-- 부가세 데이터 수정 -->
+  <update id="updateExpenseVatPopup" parameterType="com.ocic.onerp.fcm.ap.expense.popup.dto.ExpenseVatPopupDto">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.ExpenseVatPopupMapper.updateExpenseVatPopup : 부가세 데이터 수정 */
+        UPDATE ACVAT
+           SET DR_CR_TYPE         = #{data.drCrType}
+             , REL_ACC_CODE       = #{data.relAccCode}
+             , REL_ACC_SUB_CODE   = #{data.relAccSubCode}
+             , REL_VALUE          = #{data.relValue}
+             , VAT                = #{data.vat}
+             , BILL_PSSN_DEPT     = #{data.billPssnDept}
+             , CUSTNO             = #{data.custno}
+             , CO_ID              = REPLACE(#{data.coId}, '-', '')
+             , FIRM_NAME          = #{data.firmName}
+             , PRST_NAME          = #{data.prstName}
+             , CO_ADDR            = #{data.coAddr}
+             , CNT_BIL_ISSUE_DATE = #{data.cntBilIssueDate}
+             , CNT_BIL_TYPE       = #{data.cntBilType}
+             , VAT_TYPE           = #{data.vatType}
+             , PRC                = #{data.prc}
+             , QTY                = #{data.qty}
+             , AMT                = #{data.amt}
+             , ORG_ID             = #{data.orgId}
+             , USER_ID            = #{data.userId}
+             , WRK_DATE           = CURRENT_TIMESTAMP
+             , VAT_NUMBER         = #{data.vatNumber}
+             , ELEC_YN            = #{data.elecYn}
+             , EX_DEDUCT_REASON   = #{data.exDeductReason}
+             , ASSET_YN           = #{data.assetYn}
+             , ASSET_REASON       = #{data.assetReason}
+             , DTLETC_REASON      = #{data.dtletcReason}
+             , LAST_UPDATED_BY    = #{data.userId}
+             , LAST_UPDATE_DATE   = CURRENT_TIMESTAMP
+         WHERE MK_OFFICE_ID      = #{data.mkOfficeId}
+           AND MK_DEPT_PAY_CERTF = #{data.mkDeptPayCertf}
+           AND MK_DATE_PAY_CERTF = #{data.mkDatePayCertf}
+           AND SER_PAY_CERTF     = #{data.serPayCertf}
+           AND SEQ_PAY_CERTF     = #{data.seqPayCertf}
+  </update>
+
+  <!-- 부가세 데이터 삭제 -->
+  <delete id="deleteExpenseVatPopup" parameterType="com.ocic.onerp.fcm.ap.expense.popup.dto.ExpenseVatPopupDto">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.ExpenseVatPopupMapper.deleteExpenseVatPopup : 부가세 데이터 삭제 */
+        DELETE FROM ACVAT
+         WHERE MK_OFFICE_ID      = #{data.mkOfficeId}
+           AND MK_DEPT_PAY_CERTF = #{data.mkDeptPayCertf}
+           AND MK_DATE_PAY_CERTF = #{data.mkDatePayCertf}
+           AND SER_PAY_CERTF     = #{data.serPayCertf}
+           AND SEQ_PAY_CERTF     = #{data.seqPayCertf}
+  </delete>
+
+  <!-- 부가세 데이터 취소 -->
+  <update id="cancelExpenseVatPopup" parameterType="com.ocic.onerp.fcm.ap.expense.popup.dto.ExpenseVatPopupDto">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.ExpenseVatPopupMapper.cancelExpenseVatPopup : 부가세 데이터 취소 */
+        UPDATE ACVAT
+           SET VAT_NUMBER = NULL
+             , ELEC_YN    = 'N'
+         WHERE MK_OFFICE_ID      = #{data.mkOfficeId}
+           AND MK_DEPT_PAY_CERTF = #{data.mkDeptPayCertf}
+           AND MK_DATE_PAY_CERTF = #{data.mkDatePayCertf}
+           AND SER_PAY_CERTF     = #{data.serPayCertf}
+           AND SEQ_PAY_CERTF     = #{data.seqPayCertf}
+  </update>
+
+  <!-- 부가세 데이터 전표화 -->
+  <update id="slipExpenseVatPopup" parameterType="com.ocic.onerp.fcm.ap.expense.popup.dto.ExpenseVatPopupDto">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.ExpenseVatPopupMapper.slipExpenseVatPopup : 부가세 데이터 전표화 */
+        UPDATE ACVAT
+           SET BLT_DATE_ACK_SLP = #{data.bltDateAckSlp}
+             , SER_ACK_SLP      = #{data.serAckSlp}
+             , SEQ_ACK_SLP      = #{data.seqAckSlp}
+         WHERE MK_OFFICE_ID      = #{data.mkOfficeId}
+           AND MK_DEPT_PAY_CERTF = #{data.mkDeptPayCertf}
+           AND MK_DATE_PAY_CERTF = #{data.mkDatePayCertf}
+           AND SER_PAY_CERTF     = #{data.serPayCertf}
+           AND SEQ_PAY_CERTF     = #{data.seqPayCertf}
+  </update>
+
+  <!-- 부가세 데이터 역분개 -->
+  <insert id="reverseExpenseVatPopup" parameterType="com.ocic.onerp.fcm.ap.expense.popup.dto.ExpenseVatPopupDto">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.ExpenseVatPopupMapper.reverseExpenseVatPopup : 부가세 데이터 역분개 */
+        INSERT INTO ACVAT (
+            MK_OFFICE_ID, MK_DEPT_PAY_CERTF, MK_DATE_PAY_CERTF, SER_PAY_CERTF, SEQ_PAY_CERTF
+          , DR_CR_TYPE, REL_ACC_CODE, REL_ACC_SUB_CODE, REL_VALUE, VAT, BILL_PSSN_DEPT, CUSTNO
+          , CO_ID, FIRM_NAME, PRST_NAME, CO_ADDR, CNT_BIL_ISSUE_DATE, CNT_BIL_TYPE, VAT_TYPE
+          , PRC, QTY, AMT, ORG_ID, USER_ID, WRK_DATE, ELEC_YN, CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE
+        )
+        SELECT MK_OFFICE_ID, MK_DEPT_PAY_CERTF, MK_DATE_PAY_CERTF, SER_PAY_CERTF, SEQ_PAY_CERTF + 100
+             , CASE WHEN DR_CR_TYPE = 'D' THEN 'C' ELSE 'D' END
+             , REL_ACC_CODE, REL_ACC_SUB_CODE, -REL_VALUE, -VAT, BILL_PSSN_DEPT, CUSTNO
+             , CO_ID, FIRM_NAME, PRST_NAME, CO_ADDR, CNT_BIL_ISSUE_DATE, CNT_BIL_TYPE, VAT_TYPE
+             , PRC, QTY, -AMT, ORG_ID, #{data.userId}, CURRENT_TIMESTAMP, ELEC_YN, #{data.userId}, CURRENT_TIMESTAMP, #{data.userId}, CURRENT_TIMESTAMP
+          FROM ACVAT
+         WHERE MK_OFFICE_ID      = #{data.mkOfficeId}
+           AND MK_DEPT_PAY_CERTF = #{data.mkDeptPayCertf}
+           AND MK_DATE_PAY_CERTF = #{data.mkDatePayCertf}
+           AND SER_PAY_CERTF     = #{data.serPayCertf}
+           AND SEQ_PAY_CERTF     = #{data.seqPayCertf}
+  </insert>
+
+</mapper>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : DashboardRegionAllowedWidgetMapper.xml (system-service)
+  설명        : DASHBOARD_REGION_WIDGET 매퍼 (pgm.access.dashboard 통합)
+  변경이력    :
+  - 2026.03.10 : 김민수 (최초작성)
+  - 2026.03.10 : namespace → pgm.access.dashboard
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.system.pgm.access.dashboard.mapper.DashboardRegionAllowedWidgetMapper">
+
+  <select id="selectWidgetIdsByRegionId" resultType="java.lang.String">
+    SELECT WIDGET_ID
+    FROM DASHBOARD_REGION_WIDGET
+    WHERE REGION_ID = #{regionId}
+    ORDER BY WIDGET_ID
+  </select>
+
+  <delete id="deleteByLayoutId">
+    DELETE FROM DASHBOARD_REGION_WIDGET
+    WHERE REGION_ID IN (
+      SELECT REGION_ID FROM DASHBOARD_LAYOUT_REGION WHERE LAYOUT_ID = #{layoutId}
+    )
+  </delete>
+
+  <insert id="insert">
+    INSERT INTO DASHBOARD_REGION_WIDGET (REGION_ID, WIDGET_ID)
+    VALUES (#{regionId}, #{widgetId})
+  </insert>
+
+</mapper>

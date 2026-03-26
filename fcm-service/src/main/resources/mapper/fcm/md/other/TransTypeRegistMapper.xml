@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.fcm.md.other.mapper.TransTypeRegistMapper">
+
+    <!-- ================================================= -->
+    <!-- 거래유형 등록 목록 조회 -->
+    <!-- AS-IS: ARAA101E0Mapper.selectListHeader -->
+    <!-- ================================================= -->
+    <select id="selectListHeader" 
+            parameterType="com.ocic.onerp.fcm.md.other.dto.request.TransTypeRegistSrchRequest"
+            resultType="com.ocic.onerp.fcm.md.other.dto.response.TransTypeRegistResponse">
+        /* com.ocic.onerp.fcm.md.other.mapper.TransTypeRegistMapper.selectListHeader : 거래유형 등록 목록 조회 */
+        SELECT  A.TRANSACTION_ID,
+                A.OFFICE_ID,
+                A.TYPE_NAME,
+                A.TYPE_NAME_ENG,
+                A.SEQ,
+                A.SALE_TYPE_CODE,
+                A.SALE_TYPE_NAME,
+                A.ORD_TYPE_CODE,
+                A.ORD_TYPE_NAME,
+                A.ORD_KIND_CODE,
+                A.ORD_KIND_NAME,
+                A.SUB_TYPE,
+                A.SUB_TYPE_NAME,
+                A.ACC_CODE,
+                (SELECT X.ACC_NAME
+                 FROM   ACCT.ACACCCDE X
+                 WHERE  X.OFFICE_ID = A.OFFICE_ID
+                 AND    X.ACC_CODE = A.ACC_CODE) AS ACC_NAME,
+                A.ACC_CODE_FOR,
+                (SELECT X.ACC_NAME
+                 FROM   ACCT.ACACCCDE X
+                 WHERE  X.OFFICE_ID = A.OFFICE_ID
+                 AND    X.ACC_CODE = A.ACC_CODE_FOR) AS ACC_FR_NAME,
+                A.REC_ACC_CODE,
+                (SELECT X.ACC_NAME
+                 FROM   ACCT.ACACCCDE X
+                 WHERE  X.OFFICE_ID = A.OFFICE_ID
+                 AND    X.ACC_CODE = A.REC_ACC_CODE) AS REC_ACC_NAME,
+                A.TAX_CODE,
+                A.TAX_TYPE,
+                A.ASSET_DIV_NO,
+                A.CREDIT_TYPE,
+                A.SALE_INTERFACE_YN,
+                A.CUR_UNIT,
+                A.ORD_TYPE_GRP,
+                A.T_CODE,
+                A.TYPE_CODE,
+                A.TYPE_GROUP,
+                A.CREATION_DATE,
+                A.CREATED_BY,
+                A.LAST_UPDATED_BY,
+                A.LAST_UPDATE_DATE,
+                A.PROGRAM_ID,
+                A.TERMINAL_ID,
+                A.USE_YN
+        FROM    TRANSACTION_TYPE A
+        WHERE   A.OFFICE_ID = #{asOfficeId}
+        ORDER BY A.USE_YN DESC, A.SEQ
+    </select>
+
+    <!-- ================================================= -->
+    <!-- 거래유형 등록 신규 등록 -->
+    <!-- AS-IS: ARAA101E0Mapper.insertHeader -->
+    <!-- ================================================= -->
+    <insert id="insertHeader" 
+            parameterType="com.ocic.onerp.fcm.md.other.dto.request.TransTypeRegistData">
+        /* com.ocic.onerp.fcm.md.other.mapper.TransTypeRegistMapper.insertHeader : 거래유형 등록 신규 등록 */
+        DECLARE
+            ll_trx_id        NUMBER;
+        BEGIN
+            SELECT TRANSACTION_TYPE_S.NEXTVAL
+            INTO   ll_trx_id
+            FROM   DUAL;
+            
+            INSERT INTO TRANSACTION_TYPE (
+                TRANSACTION_ID,
+                OFFICE_ID,
+                TYPE_NAME,
+                TYPE_NAME_ENG,
+                SEQ,
+                SALE_TYPE_CODE,
+                SALE_TYPE_NAME,
+                ORD_TYPE_CODE,
+                ORD_TYPE_NAME,
+                ORD_KIND_CODE,
+                ORD_KIND_NAME,
+                SUB_TYPE,
+                SUB_TYPE_NAME,
+                ACC_CODE,
+                ACC_CODE_FOR,
+                REC_ACC_CODE,
+                TAX_CODE,
+                TAX_TYPE,
+                ASSET_DIV_NO,
+                CREDIT_TYPE,
+                SALE_INTERFACE_YN,
+                CUR_UNIT,
+                ORD_TYPE_GRP,
+                T_CODE,
+                TYPE_CODE,
+                TYPE_GROUP,
+                USE_YN,
+                CREATED_BY,
+                CREATION_DATE,
+                LAST_UPDATED_BY,
+                LAST_UPDATE_DATE,
+                PROGRAM_ID,
+                TERMINAL_ID
+            )
+            VALUES (
+                ll_trx_id,
+                #{officeId},
+                #{typeName},
+                #{typeNameEng},
+                #{seq},
+                #{saleTypeCode},
+                #{saleTypeName},
+                #{ordTypeCode},
+                #{ordTypeName},
+                #{ordKindCode},
+                #{ordKindName},
+                #{subType},
+                #{subTypeName},
+                #{accCode},
+                #{accCodeFor},
+                #{recAccCode},
+                #{taxCode},
+                #{taxType},
+                #{assetDivNo},
+                #{creditType},
+                #{saleInterfaceYn},
+                #{curUnit},
+                #{ordTypeGrp},
+                #{tCode},
+                #{typeCode},
+                #{typeGroup},
+                #{useYn},
+                #{lastUpdatedBy},
+                SYSDATE,
+                #{lastUpdatedBy},
+                SYSDATE,
+                #{programId},
+                #{terminalId}
+            );
+        END;
+    </insert>
+
+    <!-- ================================================= -->
+    <!-- 거래유형 등록 수정 -->
+    <!-- AS-IS: ARAA101E0Mapper.updateHeader -->
+    <!-- ================================================= -->
+    <update id="updateHeader" 
+            parameterType="com.ocic.onerp.fcm.md.other.dto.request.TransTypeRegistData">
+        /* com.ocic.onerp.fcm.md.other.mapper.TransTypeRegistMapper.updateHeader : 거래유형 등록 수정 */
+        UPDATE TRANSACTION_TYPE
+        SET    OFFICE_ID           = #{officeId},
+               TYPE_NAME           = #{typeName},
+               TYPE_NAME_ENG       = #{typeNameEng},
+               SEQ                 = #{seq},
+               SALE_TYPE_CODE      = #{saleTypeCode},
+               SALE_TYPE_NAME      = #{saleTypeName},
+               ORD_TYPE_CODE       = #{ordTypeCode},
+               ORD_TYPE_NAME       = #{ordTypeName},
+               ORD_KIND_CODE       = #{ordKindCode},
+               ORD_KIND_NAME       = #{ordKindName},
+               SUB_TYPE            = #{subType},
+               SUB_TYPE_NAME       = #{subTypeName},
+               ACC_CODE            = #{accCode},
+               ACC_CODE_FOR        = #{accCodeFor},
+               REC_ACC_CODE        = #{recAccCode},
+               TAX_CODE            = #{taxCode},
+               TAX_TYPE            = #{taxType},
+               ASSET_DIV_NO        = #{assetDivNo},
+               CREDIT_TYPE         = #{creditType},
+               SALE_INTERFACE_YN   = #{saleInterfaceYn},
+               CUR_UNIT            = #{curUnit},
+               ORD_TYPE_GRP        = #{ordTypeGrp},
+               T_CODE              = #{tCode},
+               TYPE_CODE           = #{typeCode},
+               TYPE_GROUP          = #{typeGroup},
+               USE_YN              = #{useYn},
+               LAST_UPDATED_BY     = #{lastUpdatedBy},
+               LAST_UPDATE_DATE    = SYSDATE,
+               PROGRAM_ID          = #{programId},
+               TERMINAL_ID         = #{terminalId}
+        WHERE  TRANSACTION_ID = #{transactionId}
+    </update>
+
+    <!-- ================================================= -->
+    <!-- 거래유형 등록 삭제 -->
+    <!-- AS-IS: ARAA101E0Mapper.deleteHeader -->
+    <!-- ================================================= -->
+    <delete id="deleteHeader" 
+            parameterType="com.ocic.onerp.fcm.md.other.dto.request.TransTypeRegistData">
+        /* com.ocic.onerp.fcm.md.other.mapper.TransTypeRegistMapper.deleteHeader : 거래유형 등록 삭제 */
+        DELETE 
+        FROM    TRANSACTION_TYPE
+        WHERE   TRANSACTION_ID = #{transactionId}
+    </delete>
+
+</mapper>
+

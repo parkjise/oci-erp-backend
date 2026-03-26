@@ -1,0 +1,307 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+    프로젝트 명  : ONERP
+    파일 명     : ArReceiptsMapper.xml (fcm-service)
+    설명        : AR 수금 전표 처리 SQL 매퍼
+    변경이력    :
+    - 2026.01.07 : LeeSangChan (최초 작성)
+-->
+<mapper namespace="com.ocic.onerp.fcm.ar.receipt.mapper.ArReceiptsMapper">
+
+    <resultMap id="ReceiptHeaderMap" type="map">
+        <result column="RECEIPT_ID" property="receiptId"/>
+        <result column="OFFICE_ID" property="officeId"/>
+        <result column="RECEIPT_NO" property="receiptNo"/>
+        <result column="SALES_MAN" property="salesMan"/>
+        <result column="RECEIPT_DEPT" property="receiptDept"/>
+        <result column="RECEIPT_DATE" property="receiptDate"/>
+        <result column="GL_DATE" property="glDate"/>
+        <result column="CUSTNO" property="custno"/>
+        <result column="RECEIPT_TYPE" property="receiptType"/>
+        <result column="MISC_TYPE" property="miscType"/>
+        <result column="BANK_CODE" property="bankCode"/>
+        <result column="ACCT_NBR" property="acctNbr"/>
+        <result column="NOTE_NBR" property="noteNbr"/>
+        <result column="CURR" property="curr"/>
+        <result column="EX_TYPE" property="exType"/>
+        <result column="EX_RATE" property="exRate"/>
+        <result column="RECEIPT_AMT" property="receiptAmt"/>
+        <result column="RECEIPT_AMT_KR" property="receiptAmtKr"/>
+        <result column="REMARK" property="remark"/>
+        <result column="ACC_SLP_ID" property="accSlpId"/>
+        <result column="ACC_CODE_DR" property="accCodeDr"/>
+        <result column="ACC_CODE_CR" property="accCodeCr"/>
+        <result column="ORG_ID" property="orgId"/>
+        <result column="DVS" property="dvs"/>
+        <result column="USER_ID" property="userId"/>
+        <result column="ATTRIBUTE1" property="attribute1"/>
+        <result column="ATTRIBUTE2" property="attribute2"/>
+        <result column="ATTRIBUTE3" property="attribute3"/>
+        <result column="ATTRIBUTE4" property="attribute4"/>
+        <result column="ATTRIBUTE5" property="attribute5"/>
+        <result column="ATTRIBUTE6" property="attribute6"/>
+        <result column="ATTRIBUTE7" property="attribute7"/>
+        <result column="ATTRIBUTE8" property="attribute8"/>
+        <result column="ATTRIBUTE9" property="attribute9"/>
+        <result column="ATTRIBUTE10" property="attribute10"/>
+    </resultMap>
+
+    <resultMap id="ReceiptDetailMap" type="map">
+        <result column="APPLY_ID" property="applyId"/>
+        <result column="SLS_MST_ID" property="slsMstId"/>
+        <result column="RECEIPT_ID" property="receiptId"/>
+        <result column="APPLY_TYPE" property="applyType"/>
+        <result column="APPLY_AMT" property="applyAmt"/>
+        <result column="APPLY_AMT_KR" property="applyAmtKr"/>
+        <result column="GAIN_LOSS_AMT" property="gainLossAmt"/>
+        <result column="SLP_HEADER_ID" property="slpHeaderId"/>
+        <result column="GL_DATE" property="glDate"/>
+        <result column="RECEIPT_DATE" property="receiptDate"/>
+        <result column="SALES_NO" property="salesNo"/>
+        <result column="BILL_CUSTNO" property="billCustno"/>
+        <result column="ATTRIBUTE1" property="attribute1"/>
+        <result column="ATTRIBUTE4" property="attribute4"/>
+        <result column="ATTRIBUTE6" property="attribute6"/>
+        <result column="SALES_APPLY_AMT_KR" property="salesApplyAmtKr"/>
+        <result column="SALE_CURR" property="saleCurr"/>
+        <result column="SALE_EX_RATE" property="saleExRate"/>
+        <result column="SALE_EX_TYPE" property="saleExType"/>
+        <!-- SASLSMST Join fields -->
+        <result column="M_OFFICE_ID" property="mOfficeId"/>
+        <result column="M_SALES_DEPT" property="mSalesDept"/>
+        <result column="M_DVS" property="mDvs"/>
+        <result column="M_DESCRIPTION" property="mDescription"/>
+        <result column="M_REC_ACC_CODE" property="mRecAccCode"/>
+        <result column="M_SALES_NO" property="mSalesNo"/>
+    </resultMap>
+
+    <!-- 수금 헤더 조회 (전표생성용) -->
+    <!-- 수금ID(seq) 조회 -->
+    <select id="selectReceiptID" resultType="long">
+        /* com.ocic.onerp.fcm.ar.receipt.mapper.ArReceiptsMapper.selectReceiptID : 수금ID(seq) 조회 */
+        SELECT SACOLMST_S.NEXTVAL FROM DUAL
+    </select>
+
+    <select id="selectReceiptHeader" parameterType="long" resultMap="ReceiptHeaderMap">
+        /* com.ocic.onerp.fcm.ar.receipt.mapper.ArReceiptsMapper.selectReceiptHeader : 수금 헤더 조회 (전표생성용) */
+        SELECT * FROM SACOLMST WHERE RECEIPT_ID = #{receiptId}
+    </select>
+
+    <!-- 전표ID로 수금 헤더 조회 -->
+    <select id="selectReceiptHeaderBySlipId" parameterType="long" resultMap="ReceiptHeaderMap">
+        /* com.ocic.onerp.fcm.ar.receipt.mapper.ArReceiptsMapper.selectReceiptHeaderBySlipId : 전표ID로 수금 헤더 조회 */
+        SELECT * FROM SACOLMST WHERE ACC_SLP_ID = #{accSlpId}
+    </select>
+
+    <!-- 수금 상세 목록 조회 (전표생성용) -->
+    <select id="selectReceiptDetails" parameterType="long" resultMap="ReceiptDetailMap">
+        /* com.ocic.onerp.fcm.ar.receipt.mapper.ArReceiptsMapper.selectReceiptDetails : 수금 상세 목록 조회 (전표생성용) */
+        SELECT SA.*,
+               M.OFFICE_ID AS M_OFFICE_ID,
+               M.SALES_DEPT AS M_SALES_DEPT,
+               M.DVS AS M_DVS,
+               M.DESCRIPTION AS M_DESCRIPTION,
+               M.REC_ACC_CODE AS M_REC_ACC_CODE,
+               M.SALES_NO AS M_SALES_NO
+        FROM   SASLSMST_APPLY SA
+               LEFT OUTER JOIN SASLSMST M ON SA.SLS_MST_ID = M.SLS_MST_ID
+        WHERE  SA.RECEIPT_ID = #{receiptId}
+        AND    NVL(SA.SLP_HEADER_ID, -1) = -1
+        ORDER BY SA.APPLY_ID
+    </select>
+
+    <!-- 수금 헤더 전표ID 업데이트 -->
+    <update id="updateReceiptSlipId">
+        /* com.ocic.onerp.fcm.ar.receipt.mapper.ArReceiptsMapper.updateReceiptSlipId : 수금 헤더 전표ID 업데이트 */
+        UPDATE SACOLMST
+        SET    ACC_SLP_ID = #{slpHeaderId}
+        WHERE  RECEIPT_ID = #{receiptId}
+    </update>
+
+    <!-- 수금 상세 전표ID 업데이트 -->
+    <update id="updateReceiptDetailSlipId">
+        /* com.ocic.onerp.fcm.ar.receipt.mapper.ArReceiptsMapper.updateReceiptDetailSlipId : 수금 상세 전표ID 업데이트 */
+        UPDATE SASLSMST_APPLY
+        SET    SLP_HEADER_ID = #{slpHeaderId}
+        WHERE  RECEIPT_ID = #{receiptId}
+        AND    SLP_HEADER_ID IS NULL
+        AND    GL_DATE = #{glDate}
+    </update>
+    
+    <!-- 수금 상세 전표ID 초기화 (삭제용) -->
+    <update id="clearReceiptDetailSlipId">
+        /* com.ocic.onerp.fcm.ar.receipt.mapper.ArReceiptsMapper.clearReceiptDetailSlipId : 수금 상세 전표ID 초기화 (삭제용) */
+        UPDATE SASLSMST_APPLY
+        SET    SLP_HEADER_ID = NULL
+        WHERE  SLP_HEADER_ID = #{slpHeaderId}
+    </update>
+
+    <!-- 수금 헤더 전표ID 초기화 (삭제용) -->
+    <update id="clearReceiptSlipId">
+        /* com.ocic.onerp.fcm.ar.receipt.mapper.ArReceiptsMapper.clearReceiptSlipId : 수금 헤더 전표ID 초기화 (삭제용) */
+        UPDATE SACOLMST
+        SET    ACC_SLP_ID = NULL
+        WHERE  ACC_SLP_ID = #{slpHeaderId}
+    </update>
+
+    <!-- DB 함수 Wrapper -->
+    <select id="selectAutoAccCde" resultType="string">
+        /* com.ocic.onerp.fcm.ar.receipt.mapper.ArReceiptsMapper.selectAutoAccCde : 자동 계정코드 조회 */
+        SELECT F_GET_AUTO_ACC_CDE(#{officeId}, #{module}, #{type}, #{div}, #{cls}) FROM DUAL
+    </select>
+
+    <select id="selectRspnOffice" resultType="string">
+        /* com.ocic.onerp.fcm.ar.receipt.mapper.ArReceiptsMapper.selectRspnOffice : 책임사업장 조회 */
+        SELECT F_GET_RSPN_OFFICE(#{officeId}) FROM DUAL
+    </select>
+
+    <select id="selectCmetcName" resultType="string">
+        /* com.ocic.onerp.fcm.ar.receipt.mapper.ArReceiptsMapper.selectCmetcName : CMETC 명칭 조회 */
+        SELECT F_GET_CMETC_NAME(#{officeId}, #{mainCode}, #{subCode}) FROM DUAL
+    </select>
+
+    <select id="selectSaetcName" resultType="string">
+        /* com.ocic.onerp.fcm.ar.receipt.mapper.ArReceiptsMapper.selectSaetcName : SAETC 명칭 조회 */
+        SELECT F_GET_SAETC_NAME(#{officeId}, #{mainCode}, #{subCode}) FROM DUAL
+    </select>
+    
+    <select id="selectSaetcAbbrv" resultType="string">
+        /* com.ocic.onerp.fcm.ar.receipt.mapper.ArReceiptsMapper.selectSaetcAbbrv : SAETC 약어 조회 */
+        SELECT F_GET_SAETC_ABBRV(#{officeId}, #{mainCode}, #{subCode}) FROM DUAL
+    </select>
+
+    <select id="selectDvsCde" resultType="string">
+        /* com.ocic.onerp.fcm.ar.receipt.mapper.ArReceiptsMapper.selectDvsCde : 사업부코드 조회 */
+        SELECT F_GET_DVS_CDE(#{officeId}, #{deptCode}) FROM DUAL
+    </select>
+
+    <select id="selectExchangeRate" resultType="java.math.BigDecimal">
+        /* com.ocic.onerp.fcm.ar.receipt.mapper.ArReceiptsMapper.selectExchangeRate : 환율 조회 */
+        SELECT F_GET_EXCHANGE_RATE(#{glDate}, #{curr}) FROM DUAL
+    </select>
+
+    <insert id="insertReceiptHeaderCopy" parameterType="map">
+        /* com.ocic.onerp.fcm.ar.receipt.mapper.ArReceiptsMapper.insertReceiptHeaderCopy : 수금 헤더 복사 삽입 */
+        INSERT INTO SACOLMST (
+            RECEIPT_ID, OFFICE_ID, RECEIPT_NO, SALES_MAN, RECEIPT_DEPT, RECEIPT_DATE, GL_DATE, CUSTNO, 
+            RECEIPT_TYPE, MISC_TYPE, BANK_CODE, ACCT_NBR, NOTE_NBR, CURR, EX_TYPE, EX_RATE, RECEIPT_AMT, RECEIPT_AMT_KR, 
+            REMARK, ACC_SLP_ID, ACC_CODE_DR, ACC_CODE_CR, ORG_ID, DVS, USER_ID, WRK_DATE,
+            ATTRIBUTE1, ATTRIBUTE2, ATTRIBUTE3, ATTRIBUTE4, ATTRIBUTE5, 
+            ATTRIBUTE6, ATTRIBUTE7, ATTRIBUTE8, ATTRIBUTE9, ATTRIBUTE10,
+            NOTE_RECEIVABLE_ID, CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE, PROGRAM_ID, TERMINAL_ID,
+            AUTO_YN, EAT_KEY, DOC_ID
+        ) VALUES (
+            #{RECEIPT_ID}, #{OFFICE_ID}, LPAD(#{RECEIPT_ID}, 10, '0'), #{SALES_MAN}, #{RECEIPT_DEPT}, TO_DATE(#{GL_DATE}, 'YYYYMMDD'), TO_DATE(#{GL_DATE}, 'YYYYMMDD'), #{CUSTNO}, 
+            #{RECEIPT_TYPE}, #{MISC_TYPE}, #{BANK_CODE}, #{ACCT_NBR}, #{NOTE_NBR}, #{CURR}, #{EX_TYPE}, #{EX_RATE}, #{RECEIPT_AMT}, #{RECEIPT_AMT_KR}, 
+            #{REMARK}, NULL, #{ACC_CODE_DR}, #{ACC_CODE_CR}, #{ORG_ID}, #{DVS}, #{USER_ID}, CURRENT_TIMESTAMP,
+            #{ATTRIBUTE1}, #{ATTRIBUTE2}, #{ATTRIBUTE3}, #{ATTRIBUTE4}, #{ATTRIBUTE5},
+            #{ATTRIBUTE6}, #{ATTRIBUTE7}, #{ATTRIBUTE8}, #{ATTRIBUTE9}, #{ATTRIBUTE10},
+            NULL, #{USER_ID}, CURRENT_TIMESTAMP, #{USER_ID}, CURRENT_TIMESTAMP, #{PROGRAM_ID}, #{TERMINAL_ID},
+            #{AUTO_YN}, NULL, NULL
+        )
+    </insert>
+
+    <!-- ONERP_CODES 데이터에 대한 계정코드 및 계정명 가져오기 -->
+    <!-- 수금등록에서 수금타입 선택 시 계정코드 및 계정명  -->
+    <select id="selectOnERPCodesAccData" resultType="Map" parameterType="Map">
+        /* com.ocic.onerp.fcm.ar.receipt.mapper.ArReceiptsMapper.selectOnERPCodesAccData : ONERP_CODES 계정코드 조회 */
+        SELECT  SEGMENT1 AS ACC_CDE_DR
+             ,  F_GET_ACC_NAME( #{AS_OFFICE_ID}, SEGMENT1 ) AS ACC_NME_DR
+             ,  F_GET_AUTO_ACC_CDE( #{AS_OFFICE_ID},#{AS_MODULE},'PAYMENT','UNAPPLY', '*DEFAULT') AS ACC_CDE_CR
+          FROM  ONERP_CODES
+         WHERE  OFFICE_ID  = #{AS_OFFICE_ID}
+           AND  MODULE     = #{AS_MODULE}
+           AND  TYPE       = #{AS_TYPE}
+           AND  CODE       = #{AS_CODE}
+    </select>
+
+    <!-- Auto Apply Candidates (matches cur1) -->
+    <select id="selectAutoApplyCandidates" resultType="map">
+        /* com.ocic.onerp.fcm.ar.receipt.mapper.ArReceiptsMapper.selectAutoApplyCandidates : 자동 Apply 대상 조회 */
+        SELECT   SLS_MST_ID
+                ,SALES_DATE
+                ,SALES_NO
+                ,NVL(RECEIVABLE_AMT,0)         AS RECEIVABLE_AMT
+                ,NVL(RECEIVABLE_AMT_KR,0)      AS RECEIVABLE_AMT_KR
+                ,NVL(RECEIPT_AMT,0)            AS RECEIPT_AMT
+                ,NVL(RECEIPT_AMT_KR,0)         AS RECEIPT_AMT_KR
+                ,REC_ACC_CODE
+                ,NVL(RECEIVABLE_AMT_KR,0) - NVL(RECEIPT_AMT_KR,0)   AS REMAIN_AMT_KR
+                ,NVL(RECEIVABLE_AMT,0) - NVL(RECEIPT_AMT,0)         AS REMAIN_AMT
+                ,DECODE(NVL(EX_RATE,1) , 0 , 1 ,NVL(EX_RATE,1) )    AS EX_RATE
+                ,SALES_DEPT
+        FROM     SASLSMST
+        WHERE    OFFICE_ID                =        #{officeId}
+          AND    CURR                     =        #{curr}
+          AND    CUSTNO                   =        #{custno}
+          AND    SALES_DATE               <![CDATA[ <= ]]>      LAST_DAY(TO_DATE(#{glDate}, 'YYYYMMDD'))
+          AND    ACC_SLP_ID               IS NOT   NULL
+          AND    DECODE ( CURR , 'KRW' , NVL(RECEIVABLE_AMT_KR,0) - NVL(RECEIPT_AMT_KR,0) , NVL(RECEIVABLE_AMT,0) - NVL(RECEIPT_AMT,0) ) <![CDATA[ <> ]]> 0
+        ORDER BY SALES_DATE, DUE_DATE
+    </select>
+
+    <!-- Update Sales Master Amount -->
+    <update id="updateSalesMasterAmt">
+        /* com.ocic.onerp.fcm.ar.receipt.mapper.ArReceiptsMapper.updateSalesMasterAmt : 매출 마스터 수금액 업데이트 */
+        UPDATE SASLSMST
+        SET    RECEIPT_AMT     = NVL(RECEIPT_AMT,0)    + #{receiptAmt}
+              ,RECEIPT_AMT_KR  = NVL(RECEIPT_AMT_KR,0) + #{receiptAmtKr}
+        WHERE  SLS_MST_ID      = #{slsMstId}
+    </update>
+
+    <!-- Select Last Item Gun from Sales Details -->
+    <select id="selectLastItemGun" resultType="string">
+        /* com.ocic.onerp.fcm.ar.receipt.mapper.ArReceiptsMapper.selectLastItemGun : 최근 매출 품목군 조회 */
+        SELECT  MAX(ATTRIBUTE4)
+        FROM    SASLSDTL
+        WHERE   SLS_MST_ID = ( SELECT  MAX(SLS_MST_ID)
+                               FROM    SASLSMST
+                               WHERE   OFFICE_ID   =    #{officeId}
+                                  AND  CUSTNO      =    #{custno}
+                                  AND  ACC_SLP_ID  IS NOT   NULL)
+    </select>
+
+    <!-- Select Last Item Gun from Inventory Categories (Fallback) -->
+    <select id="selectInvItemGun" resultType="string">
+        /* com.ocic.onerp.fcm.ar.receipt.mapper.ArReceiptsMapper.selectInvItemGun : 재고 카테고리 품목군 조회 */
+        SELECT  MAX(A.SEGMENT2)
+        FROM    mtl_categories A,
+                CD_MATCODE B
+        WHERE   A.OFFICE_ID    = #{officeId}
+          AND   A.CATEGORY_ID  = B.INV_CATEGORY_ID
+          AND   A.OFFICE_ID    = B.OFFICE_ID
+          AND   B.MATCODE      = ( SELECT  MAX(B.MATCODE)
+                                   FROM    SASLSMST A
+                                          ,SASLSDTL B
+                                   WHERE  A.SLS_MST_ID  =  B.SLS_MST_ID
+                                      AND  A.OFFICE_ID   =  #{officeId}
+                                      AND  A.CUSTNO      =  #{custno}
+                                      AND  A.ACC_SLP_ID  IS NOT   NULL)
+    </select>
+
+    <!-- Apply ID Sequence -->
+    <select id="selectReceiptApplyIdSequence" resultType="long">
+        /* com.ocic.onerp.fcm.ar.receipt.mapper.ArReceiptsMapper.selectReceiptApplyIdSequence : Apply ID 시퀀스 채번 */
+        SELECT SASLSMST_APPLY_S.NEXTVAL FROM DUAL
+    </select>
+
+    <!-- Update Receipt Header Attribute4 -->
+    <update id="updateReceiptAttribute4">
+        /* com.ocic.onerp.fcm.ar.receipt.mapper.ArReceiptsMapper.updateReceiptAttribute4 : 수금 헤더 품목군 업데이트 */
+        UPDATE SACOLMST
+        SET    ATTRIBUTE4 = #{attribute4}
+        WHERE  OFFICE_ID  = #{officeId}
+          AND  RECEIPT_ID = #{receiptId}
+    </update>
+
+    <!-- Update Sales Apply Amount (Rounding Diff) -->
+    <update id="updateSalesApplyAmtKr">
+        /* com.ocic.onerp.fcm.ar.receipt.mapper.ArReceiptsMapper.updateSalesApplyAmtKr : 수금 상세 환차손익 보정 */
+        UPDATE SASLSMST_APPLY
+        SET    ALLOCATED_RECEIPT_AMT_KR = ALLOCATED_RECEIPT_AMT_KR + #{diffAmt}
+              ,GAIN_LOSS_AMT            = GAIN_LOSS_AMT + #{diffAmt}
+        WHERE  APPLY_ID = #{applyId}
+    </update>
+
+</mapper>

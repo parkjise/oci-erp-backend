@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.ma.budget.allocation.mapper.InvestBudgetRegistMapper">
+
+    <select id="init"
+            parameterType="com.ocic.onerp.ma.budget.allocation.dto.request.InvestBudgetRegistInitRequest"
+            resultType="com.ocic.onerp.ma.budget.allocation.dto.response.InvestBudgetRegistInitResponse">
+        SELECT BG_CODE_ID AS bgCodeId
+             , BG_CODE    AS bgCode
+          FROM BG_CODE
+         WHERE OFFICE_ID   = #{asOfficeId}
+           AND INVEST_YN   = 'Y'
+           AND PRIMARY_CHK = 'Y'
+           AND BG_CODE = (
+               SELECT MAX(BG_CODE)
+                 FROM BG_CODE
+                WHERE OFFICE_ID   = #{asOfficeId}
+                  AND INVEST_YN   = 'Y'
+                  AND PRIMARY_CHK = 'Y'
+           )
+    </select>
+
+    <select id="selectBgCodeId"
+            parameterType="com.ocic.onerp.ma.budget.allocation.dto.request.InvestBudgetRegistBgCodeIdRequest"
+            resultType="com.ocic.onerp.ma.budget.allocation.dto.response.InvestBudgetRegistBgCodeIdResponse">
+        SELECT BG_CODE_ID AS bgCodeId
+             , #{asBgCode} AS bgCode
+          FROM BG_CODE
+         WHERE OFFICE_ID = #{asOfficeId}
+           AND BG_CODE   = #{asBgCode}
+    </select>
+
+    <select id="selectListHeader"
+            parameterType="com.ocic.onerp.ma.budget.allocation.dto.request.InvestBudgetRegistSrchRequest"
+            resultType="com.ocic.onerp.ma.budget.allocation.dto.response.InvestBudgetRegistListResponse">
+        SELECT A.OFFICE_ID                                            AS officeId
+             , A.BG_YEAR                                              AS bgYear
+             , A.BG_CODE                                              AS bgCode
+             , A.DEPT_CODE                                            AS deptCode
+             , D.DEPT_NME                                             AS deptName
+             , A.ACCT_CODE                                            AS acctCode
+             , AA.ACC_NAME                                            AS accountName
+             , A.PROJECT_CODE                                         AS projectCode
+             , P.PROJECT_NAME                                         AS projectName
+             , A.MTH_01                                               AS mth01
+             , A.MTH_02                                               AS mth02
+             , A.MTH_03                                               AS mth03
+             , A.MTH_04                                               AS mth04
+             , A.MTH_05                                               AS mth05
+             , A.MTH_06                                               AS mth06
+             , A.MTH_07                                               AS mth07
+             , A.MTH_08                                               AS mth08
+             , A.MTH_09                                               AS mth09
+             , A.MTH_10                                               AS mth10
+             , A.MTH_11                                               AS mth11
+             , A.MTH_12                                               AS mth12
+             , A.CREATED_BY                                           AS createdBy
+             , TO_CHAR(A.CREATION_DATE, 'YYYY-MM-DD HH24:MI:SS')      AS creationDate
+             , A.LAST_UPDATED_BY                                      AS lastUpdatedBy
+             , TO_CHAR(A.LAST_UPDATE_DATE, 'YYYY-MM-DD HH24:MI:SS')   AS lastUpdateDate
+             , A.PROGRAM_ID                                           AS programId
+             , A.TERMINAL_ID                                          AS terminalId
+             , A.BG_CODE_ID                                           AS bgCodeId
+             , A.ATTRIBUTE10                                          AS attribute10
+             , A.PROJECT_CODE                                         AS oriProjectCode
+             , A.DEPT_CODE                                            AS oriDeptCode
+             , A.ACCT_CODE                                            AS oriAcctCode
+          FROM BG_DETAIL A
+             , CMDEPTCD D
+             , ACACCCDE AA
+             , CD_PROJECT P
+         WHERE A.OFFICE_ID = #{asOfficeId}
+           AND A.BG_YEAR   = #{asBgYear}
+           AND A.BG_CODE   = #{asBgCode}
+        <if test="asDeptCode != null and asDeptCode != ''">
+           AND A.DEPT_CODE = #{asDeptCode}
+        </if>
+        <if test="asAcctCode != null and asAcctCode != ''">
+           AND A.ACCT_CODE = #{asAcctCode}
+        </if>
+        <if test="asProjectCode != null and asProjectCode != ''">
+           AND A.PROJECT_CODE = #{asProjectCode}
+        </if>
+           AND A.OFFICE_ID = D.OFFICE_ID(+)
+           AND A.DEPT_CODE = D.DEPT_CDE(+)
+           AND A.OFFICE_ID = AA.OFFICE_ID(+)
+           AND A.ACCT_CODE = AA.ACC_CODE(+)
+           AND A.OFFICE_ID = P.OFFICE_ID(+)
+           AND A.PROJECT_CODE = P.PROJECT_ID(+)
+         ORDER BY A.PROJECT_CODE
+    </select>
+
+    <select id="selectControlCodeList"
+            parameterType="com.ocic.onerp.ma.budget.allocation.dto.request.InvestBudgetRegistControlCodeRequest"
+            resultType="com.ocic.onerp.ma.budget.allocation.dto.response.InvestBudgetRegistControlCodeResponse">
+        SELECT DISTINCT(BG_CODE) AS bgCode
+          FROM BG_CODE
+         WHERE OFFICE_ID = #{officeId}
+           AND (#{asType} = '%'
+             OR #{asType} = 'E' AND EXPENSE_YN = 'Y'
+             OR #{asType} = 'I' AND INVEST_YN  = 'Y')
+    </select>
+
+    <insert id="insertHeader"
+            parameterType="com.ocic.onerp.ma.budget.allocation.dto.request.InvestBudgetRegistData">
+        INSERT INTO BG_DETAIL (
+            OFFICE_ID, BG_YEAR, BG_CODE, DEPT_CODE, ACCT_CODE, PROJECT_CODE,
+            MTH_01, MTH_02, MTH_03, MTH_04, MTH_05, MTH_06, MTH_07, MTH_08, MTH_09, MTH_10, MTH_11, MTH_12,
+            BG_CODE_ID, ATTRIBUTE10,
+            CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE, PROGRAM_ID, TERMINAL_ID
+        ) VALUES (
+            #{data.officeId}, #{data.bgYear}, #{data.bgCode}, #{data.deptCode}, #{data.acctCode}, #{data.projectCode},
+            #{data.mth01}, #{data.mth02}, #{data.mth03}, #{data.mth04}, #{data.mth05}, #{data.mth06},
+            #{data.mth07}, #{data.mth08}, #{data.mth09}, #{data.mth10}, #{data.mth11}, #{data.mth12},
+            #{data.bgCodeId}, #{data.attribute10},
+            #{data.lastUpdatedBy}, SYSDATE, #{data.lastUpdatedBy}, SYSDATE, #{data.programId}, #{data.terminalId}
+        )
+    </insert>
+
+    <update id="updateHeader"
+            parameterType="com.ocic.onerp.ma.budget.allocation.dto.request.InvestBudgetRegistData">
+        UPDATE BG_DETAIL
+           SET OFFICE_ID        = #{data.officeId}
+             , BG_YEAR          = #{data.bgYear}
+             , BG_CODE          = #{data.bgCode}
+             , DEPT_CODE        = #{data.deptCode}
+             , ACCT_CODE        = #{data.acctCode}
+             , PROJECT_CODE     = #{data.projectCode}
+             , MTH_01           = #{data.mth01}
+             , MTH_02           = #{data.mth02}
+             , MTH_03           = #{data.mth03}
+             , MTH_04           = #{data.mth04}
+             , MTH_05           = #{data.mth05}
+             , MTH_06           = #{data.mth06}
+             , MTH_07           = #{data.mth07}
+             , MTH_08           = #{data.mth08}
+             , MTH_09           = #{data.mth09}
+             , MTH_10           = #{data.mth10}
+             , MTH_11           = #{data.mth11}
+             , MTH_12           = #{data.mth12}
+             , BG_CODE_ID       = #{data.bgCodeId}
+             , ATTRIBUTE10      = #{data.attribute10}
+             , LAST_UPDATED_BY  = #{data.lastUpdatedBy}
+             , LAST_UPDATE_DATE = SYSDATE
+             , PROGRAM_ID       = #{data.programId}
+             , TERMINAL_ID      = #{data.terminalId}
+         WHERE OFFICE_ID     = #{data.officeId}
+           AND BG_CODE       = #{data.bgCode}
+           AND DEPT_CODE     = #{data.oriDeptCode}
+           AND ACCT_CODE     = #{data.oriAcctCode}
+           AND PROJECT_CODE  = #{data.oriProjectCode}
+           AND BG_YEAR       = #{data.bgYear}
+    </update>
+
+    <insert id="backupBeforeDelete"
+            parameterType="com.ocic.onerp.ma.budget.allocation.dto.request.InvestBudgetRegistData">
+        INSERT INTO BG_DETAIL_DELETE
+            (OFFICE_ID, BG_YEAR, BG_CODE, DEPT_CODE, ACCT_CODE, PROJECT_CODE
+            ,MTH_01, MTH_02, MTH_03, MTH_04, MTH_05, MTH_06
+            ,MTH_07, MTH_08, MTH_09, MTH_10, MTH_11, MTH_12
+            ,ATTRIBUTE1, ATTRIBUTE2, ATTRIBUTE3, ATTRIBUTE4, ATTRIBUTE5
+            ,ATTRIBUTE6, ATTRIBUTE7, ATTRIBUTE8, ATTRIBUTE9, ATTRIBUTE10
+            ,CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE
+            ,PROGRAM_ID, TERMINAL_ID, BASIC_UPLOAD, BG_CODE_ID)
+        SELECT OFFICE_ID, BG_YEAR, BG_CODE, DEPT_CODE, ACCT_CODE, PROJECT_CODE
+             , MTH_01, MTH_02, MTH_03, MTH_04, MTH_05, MTH_06
+             , MTH_07, MTH_08, MTH_09, MTH_10, MTH_11, MTH_12
+             , ATTRIBUTE1, ATTRIBUTE2, ATTRIBUTE3, ATTRIBUTE4, ATTRIBUTE5
+             , ATTRIBUTE6, ATTRIBUTE7, ATTRIBUTE8, ATTRIBUTE9, #{data.attribute10}
+             , CREATED_BY, CREATION_DATE, #{data.lastUpdatedBy}, SYSDATE
+             , #{data.programId}, #{data.terminalId}, BASIC_UPLOAD, BG_CODE_ID
+          FROM BG_DETAIL
+         WHERE BG_YEAR      = #{data.bgYear}
+           AND BG_CODE      = #{data.bgCode}
+           AND DEPT_CODE    = #{data.oriDeptCode}
+           AND ACCT_CODE    = #{data.oriAcctCode}
+           AND PROJECT_CODE = #{data.oriProjectCode}
+    </insert>
+
+    <delete id="deleteHeader"
+            parameterType="com.ocic.onerp.ma.budget.allocation.dto.request.InvestBudgetRegistData">
+        DELETE FROM BG_DETAIL
+         WHERE OFFICE_ID     = #{data.officeId}
+           AND BG_CODE       = #{data.bgCode}
+           AND DEPT_CODE     = #{data.oriDeptCode}
+           AND ACCT_CODE     = #{data.oriAcctCode}
+           AND PROJECT_CODE  = #{data.oriProjectCode}
+           AND BG_YEAR       = #{data.bgYear}
+    </delete>
+
+</mapper>

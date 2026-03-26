@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : SlipDetailsMapper.xml (fcm-service)
+  설명        : 전표 조회를 위한 MyBatis 매퍼 XML 파일
+  변경이력    :
+  - 2026.01.19 : 최초 작성
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.fcm.gl.slip.mapper.SlipDetailsMapper">
+
+    <!-- 전표요약조회 -->
+    <select id="selectDetailList"
+            resultType="com.ocic.onerp.fcm.gl.slip.dto.response.SlipDetailsResponse"
+            parameterType="com.ocic.onerp.fcm.gl.slip.dto.request.SlipDetailsRequest"
+            fetchSize="1000">
+        SELECT  	 A.BLT_DATE_ACK_SLP || '-' || TRIM(A.SER_ACK_SLP) || '-' || A.SEQ_ACK_SLP AS glNumber
+                    , A.BLT_DATE_ACK_SLP || '-' || TRIM(A.SER_ACK_SLP)                     AS glNumber2
+                    , F_GET_DEPT_NAME(#{AS_OFFICE_ID}, A.MAKE_DEPT)                         AS deptName
+                    , A.ACC_CODE                                                           AS accCode
+                    , A.ACC_NAME                                                           AS accName
+                    , A.CURR                                                               AS curr
+                    , A.EX_RATE_TYPE                                                       AS exRateType
+                    , A.EXCHG_RATE                                                         AS exchgRate
+                    , A.DR_AMT                                                            AS drAmt
+                    , A.CR_AMT                                                            AS crAmt
+                    , A.DR_AMT_FR                                                         AS drAmtFr
+                    , A.CR_AMT_FR                                                         AS crAmtFr
+                    , A.REM                                                               AS rem
+                    , (SELECT H.DESCRIPTION
+                    FROM ACPAYCTFH H
+                    WHERE H.INVOICE_ID = A.SOURCE_ID
+                    AND A.SLIP_EXPTN_SRC = 'P01')                                         AS crDesc
+                    , A.ACC_MGMT_NBR1                                                     AS accMgmtNbr1
+                    , A.ACC_MGMT_NBR1_NME                                                 AS accMgmtNbr1Name
+                    , A.ACC_MGMT_NBR2                                                     AS accMgmtNbr2
+                    , A.ACC_MGMT_NBR2_NME                                                 AS accMgmtNbr2Name
+                    , A.UNIT                                                              AS unit
+                    , A.ACC_REL_AMT                                                       AS accRelAmt
+                    , A.CST_INCLS_YN                                                      AS cstInclsYn
+                    , A.COST_CODE                                                         AS cstCode
+                    , A.CST_CDE_NAME                                                      AS cstCodeName
+                    , A.OCCUR_DATE                                                        AS occurDate
+                    , A.MATUR_DATE                                                        AS maturDate
+                    , A.SLIP_TYPE                                                         AS slipType
+                    , A.SLIP_EXPTN_SRC                                                    AS slipExptnSrc
+                    , A.SOURCE_KEY_NAME                                                   AS sourceKeyName
+                    , A.SOURCE_KEY                                                        AS sourceKey
+                    , A.SLP_HEADER_ID                                                     AS slpHeaderId
+                    , A.BLT_DATE_ACK_SLP                                                  AS bltDateAckSlp
+                    , A.SER_ACK_SLP                                                       AS serAckSlp
+                    , A.SEQ_ACK_SLP                                                       AS seqAckSlp
+                    , F_GET_DEPT_NAME(#{AS_OFFICE_ID}, A.PSSN_DEPT)                        AS pssnDeptName
+                    , A.ACC_MGMT_NBR3                                                     AS accMgmtNbr3
+                    , A.REGTNO                                                            AS regtNo
+                    , A.CUST_NAME                                                         AS custName
+                    , A.SLIP_TYPE_NAME                                                    AS slipTypeName
+                    , A.SLIP_EXPTN_SRC_NAME                                               AS slipExptnSrcName
+                    , NVL(A.EXPTN_TGT, 'N')                                                AS exptnTgt
+                    , A.FIN_GDS_GRP_CODE                                                  AS finGdsGrpCode
+                    , A.FIN_GDS_GRP_NME                                                   AS finGdsGrpName
+                    , A.DVS_NME                                                          AS dvsName
+                    , A.ITEM_CODE                                                         AS itemCode
+                    , A.ITEM_NAME                                                         AS itemName
+                    , A.PROJECT_CODE                                                      AS projectCode
+                    , A.PROJECT_NAME                                                      AS projectName
+                    , F_GET_CURR_FORMAT(#{AS_OFFICE_ID}, A.CURR)                           AS eCurrFormat
+                    , F_GET_CURR_PRECISION(#{AS_OFFICE_ID}, A.CURR)                        AS eCurrDeci
+                    , LPAD(#{AS_G_CURR}, 3, ' ')                                           AS gCurr
+                    , #{AS_G_CURR_DECI}                                                    AS gCurrDeci
+                    , LPAD(#{AS_G_CURR_FORMAT}, 10, ' ')                                   AS gCurrFormat
+                    , A.ATTRIBUTE8                                                        AS attribute8
+                    , A.ATTRIBUTE10                                                       AS attribute10
+                    , A.REFERENCE2                                                        AS reference2
+                    , A.ICONS_CODE                                                        AS iconsCode
+                    , A.INT_RATE                                                          AS intRate
+                    , A.CREATION_DATE                                                     AS creationDate
+                    , A.CREATED_BY_NAME                                                   AS createdByName
+                    , A.LAST_UPDATE_DATE                                                  AS lastUpdateDate
+                    , A.LAST_UPDATED_BY_NAME                                              AS lastUpdatedByName
+                    , DECODE(
+                    A.FIN_GDS_GRP_CODE,
+                    NULL, F_GET_ITEM_ITEMGRP2_CODE(A.BLT_OFFICE_ID, A.ORG_ID, A.ACC_MGMT_NBR2),
+                    A.FIN_GDS_GRP_CODE
+                    )                                                                   AS itemItemgrpCode
+                    , DECODE(
+                    A.FIN_GDS_GRP_CODE,
+                    NULL, F_GET_ITEM_ITEMGRP2_NAME(A.BLT_OFFICE_ID, A.ORG_ID, A.ACC_MGMT_NBR2),
+                    A.FIN_GDS_GRP_NME
+                    )                                                                   AS itemItemgrpName
+                    , A.TAX_TYPE                                                          AS taxType
+                    , A.TAX_DESC                                                          AS taxDesc
+
+
+        FROM    ACACKSLPD_V 	A
+
+        WHERE	A.BLT_OFFICE_ID			= #{AS_OFFICE_ID}
+        AND		A.BLT_DATE_ACK_SLP				BETWEEN	#{AS_DATE_FR}	 AND  #{AS_DATE_TO}
+
+        <if test='AS_DVS != null and AS_DVS != "" and AS_DVS != "%"'>
+            AND		NVL(A.DVS,' ')          = #{AS_DVS}
+        </if>
+        <if test='AS_SLIP_TYPE != null and AS_SLIP_TYPE != "" and AS_SLIP_TYPE != "%"'>
+            AND		A.SLIP_TYPE			    = #{AS_SLIP_TYPE}
+        </if>
+        <if test='AS_SLIP_EXPTN_SRC != null and AS_SLIP_EXPTN_SRC != "" and AS_SLIP_EXPTN_SRC != "%"'>
+            AND		A.SLIP_EXPTN_SRC	    = #{AS_SLIP_EXPTN_SRC}
+        </if>
+        <if test="AS_CURRENCY != null and AS_CURRENCY != ''">
+            AND		A.CURR				    = #{AS_CURRENCY}
+        </if>
+        <if test='AS_POSTED != null and AS_POSTED != "" and AS_POSTED != "%"'>
+            AND		A.EXPTN_TGT		        = #{AS_POSTED}
+        </if>
+        <if test="AS_DESCRIPTION != null and AS_DESCRIPTION != ''">
+            AND		UPPER(NVL(A.REM, '%'))	LIKE '%'||UPPER(#{AS_DESCRIPTION})||'%'
+        </if>
+        <if test="AS_ICONS != null and AS_ICONS != '' and AS_ICONS != 'all'">
+            AND		DECODE(NVL(A.ICONS_CODE, 'N'),'N','N','Y')	LIKE #{AS_ICONS}
+        </if>
+        <if test="AS_DEPT_FR != null and AS_DEPT_FR != '' and AS_DEPT_TO != null and AS_DEPT_TO != ''">
+            AND		NVL(A.PSSN_DEPT, ' ')			BETWEEN	#{AS_DEPT_FR} 			AND	#{AS_DEPT_TO}
+        </if>
+        <if test="AS_ACC_MGMT3_FR != null and AS_ACC_MGMT3_FR != '' and AS_ACC_MGMT3_TO != null and AS_ACC_MGMT3_TO != ''">
+            AND		NVL(A.ACC_MGMT_NBR3, ' ')	    BETWEEN	#{AS_ACC_MGMT3_FR}		AND	#{AS_ACC_MGMT3_TO}
+        </if>
+        <if test="AS_ACC_CDE_FR != null and AS_ACC_CDE_FR != '' and AS_ACC_CDE_TO != null and AS_ACC_CDE_TO != ''">
+            AND		A.ACC_CODE						BETWEEN	#{AS_ACC_CDE_FR}			AND	#{AS_ACC_CDE_TO}
+        </if>
+        <if test="AS_MAKE_DEPT != null and AS_MAKE_DEPT != ''">
+            AND		NVL(F_GET_INTNL_DEPT_CODE(#{AS_OFFICE_ID},A.MAKE_DEPT, 'AC'), ' ')	LIKE	F_GET_INTNL_DEPT_CODE(#{AS_OFFICE_ID}, #{AS_MAKE_DEPT}, 'AC')||'%'
+        </if>
+        ORDER BY A.BLT_DATE_ACK_SLP, A.SER_ACK_SLP, A.SEQ_ACK_SLP
+    </select>
+
+</mapper>

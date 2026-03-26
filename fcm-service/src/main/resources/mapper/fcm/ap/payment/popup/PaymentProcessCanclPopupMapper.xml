@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : PaymentProcessCanclPopupMapper.xml (fcm-service)
+  설명        : 지급처리 취소 팝업 MyBatis 매퍼 XML 파일
+  변경이력    :
+  - 2026.02.23 : LeeSangChan (최초 작성)
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.fcm.ap.payment.popup.mapper.PaymentProcessCanclPopupMapper">
+
+    <!-- 지급 마스터 조회 -->
+    <select id="selectPaymentHeader" parameterType="long" resultType="map">
+        SELECT * 
+        FROM   acpayment  
+        WHERE  payment_id = #{paymentId}
+    </select>
+
+    <!-- 회계전표 마스터 조회 -->
+    <select id="selectGlSlipHeader" parameterType="long" resultType="map">
+        SELECT * 
+        FROM   acackslph 
+        WHERE  slp_header_id = #{slpHeaderId}
+    </select>
+
+    <!-- 지급어음 조회 -->
+    <select id="selectPayableNote" parameterType="map" resultType="map">
+        SELECT nvl(confirm_flag, 'N') as confirm_flag
+        FROM   ctr_note_payable
+        WHERE  office_id           = #{officeId}
+        AND    note_payable_number = #{payNoteNo}
+        AND    ROWNUM = 1
+    </select>
+
+    <!-- 지급어음 삭제 -->
+    <delete id="deletePayableNote" parameterType="map">
+        DELETE FROM ctr_note_payable
+        WHERE  office_id           = #{officeId}
+        AND    note_payable_number = #{payNoteNo}
+    </delete>
+
+    <!-- 지급 시퀀스 조회 -->
+    <select id="selectPaymentSequence" resultType="long">
+        SELECT acpayment_s.nextval FROM DUAL
+    </select>
+
+    <!-- 마이너스 지급 내역 생성 -->
+    <insert id="insertMinusPayment" parameterType="map">
+        INSERT INTO acpayment (
+            payment_id, office_id, pay_date, ack_date, curr, ex_type, ex_rate,
+            entered_amt, accounted_amt, acc_slp_id, created_by, creation_date,
+            last_updated_by, last_update_date, program_id, terminal_id,
+            description, cst_pay_mthd, pay_note_no, BANK_CODE, ACCT_NBR,
+            ATTRIBUTE8, MK_DEPT, ORG_ID, DVS, CUSTNO
+        )
+        SELECT 
+            #{newPaymentId}, office_id, TO_DATE(#{glDate}, 'YYYYMMDD'), TO_DATE(#{glDate}, 'YYYYMMDD'), #{curr}, #{exType}, #{exRate},
+            nvl(entered_amt, 0) * -1, nvl(accounted_amt, 0) * -1, NULL, #{userId}, SYSDATE,
+            #{userId}, SYSDATE, #{programId}, #{terminalId},
+            'Cancel No.' || payment_id || ' ' || nvl(description, ' '), cst_pay_mthd, pay_note_no, BANK_CODE, ACCT_NBR,
+            ATTRIBUTE8, MK_DEPT, ORG_ID, DVS, CUSTNO
+        FROM acpayment
+        WHERE payment_id = #{paymentId}
+    </insert>
+
+    <!-- 인보이스 지급 내역 조회 -->
+    <select id="selectInvoicePayments" parameterType="long" resultType="map">
+        SELECT *
+        FROM   acinvpayment
+        WHERE  payment_id = #{paymentId}
+    </select>
+
+    <!-- 마이너스 인보이스 지급 내역 생성 -->
+    <insert id="insertMinusInvoicePayment" parameterType="map">
+        INSERT INTO acinvpayment (
+            payment_id, mk_office_id, mk_dept, mk_date, mk_ser, inv_custno, 
+            inv_curr, inv_ex_type, inv_ex_rate, inv_ent_amt, inv_acct_amt, 
+            gain_loss_amt, inv_acc_code, description, pssn_dept, user_id, wrk_date, 
+            evalu_inv_acct_amt, evalu_ex_rate, evalu_gain_loss_amt, 
+            created_by, creation_date, last_updated_by, last_update_date, 
+            program_id, terminal_id
+        )
+        SELECT 
+            #{newPaymentId}, mk_office_id, mk_dept, mk_date, mk_ser, inv_custno, 
+            inv_curr, inv_ex_type, inv_ex_rate, nvl(inv_ent_amt, 0) * -1, nvl(inv_acct_amt, 0) * -1, 
+            nvl(gain_loss_amt, 0) * -1, inv_acc_code, description, pssn_dept, #{userId}, SYSDATE, 
+            nvl(evalu_inv_acct_amt, 0) * -1, evalu_ex_rate, nvl(evalu_gain_loss_amt, 0) * -1, 
+            #{userId}, SYSDATE, #{userId}, SYSDATE, 
+            #{programId}, #{terminalId}
+        FROM acinvpayment
+        WHERE payment_id = #{paymentId}
+    </insert>
+
+    <!-- 인보이스 헤더 금액 업데이트 -->
+    <update id="updateInvoiceHeaderPaidAmount" parameterType="map">
+        UPDATE acpayctfh h 
+        SET h.paid_amount      = nvl(h.paid_amount, 0)      + nvl(#{invAcctAmt}, 0),
+            h.paid_frgn_amount = nvl(h.paid_frgn_amount, 0) + CASE WHEN #{invCurr} = #{funcCurr} THEN 0 ELSE nvl(#{invEntAmt}, 0) END,
+            h.paid_date        = #{maxPaidDate}
+        WHERE h.mk_office_id      = #{mkOfficeId}
+        AND   h.mk_dept_pay_certf = #{mkDept}
+        AND   h.mk_date_pay_certf = #{mkDate}
+        AND   h.ser_pay_certf     = #{mkSer}
+    </update>
+
+    <!-- 보정된 지급일자 조회 (최대 지급일) -->
+    <select id="selectMaxPaidDate" parameterType="map" resultType="date">
+        SELECT max(pm.pay_date)
+        FROM   acinvpayment pp,
+               acpayment pm
+        WHERE  pp.mk_office_id     = #{mkOfficeId}
+        AND    pp.mk_dept          = #{mkDept}
+        AND    pp.mk_date          = #{mkDate}
+        AND    pp.mk_ser           = #{mkSer}
+        AND    pp.payment_id       NOT IN (#{paymentId}, #{newPaymentId})
+        AND    pp.payment_id       = pm.payment_id
+    </select>
+
+    <!-- 원본 지급 내역 취소 정보 업데이트 -->
+    <update id="updateOriginalPaymentVoid" parameterType="map">
+        UPDATE acpayment 
+        SET void_date       = TO_DATE(#{glDate}, 'YYYYMMDD'),
+            void_ex_date    = TO_DATE(#{glDate}, 'YYYYMMDD'),
+            void_ex_type    = #{exType},
+            void_ex_rate    = #{exRate},
+            void_payment_id = #{newPaymentId},
+            description     = 'Canceled by No.' || #{newPaymentId} || ' ' || nvl(description, ' ')
+        WHERE payment_id = #{paymentId}
+    </update>
+
+    <!-- 환율 조회 -->
+    <select id="selectExchangeRateInqire" parameterType="map" resultType="java.math.BigDecimal">
+        /* com.ocic.onerp.fcm.ap.payment.popup.mapper.PaymentProcessCanclPopupMapper.selectExchangeRateInqire */
+        SELECT F_GET_EXCHANGE_RATE(#{date}, #{curr}) FROM DUAL
+    </select>
+
+</mapper>

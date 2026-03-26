@@ -1,0 +1,61 @@
+# 프로젝트 명  : ONERP
+# 파일 명     : loki-config.yaml
+# 설명        : Loki 설정 파일
+# 변경이력    :
+# - 2025.11.04 : ckkim (최초 작성)
+# - 2025.11.20 : compactor.delete_request_store 추가 (retention 활성화 시 필수)
+# - 2025.11.20 : delete_request_store_path 제거 (최신 Loki 버전에서 지원되지 않음)
+
+auth_enabled: false
+
+server:
+  http_listen_port: 3100
+  grpc_listen_port: 9096
+
+common:
+  instance_addr: 127.0.0.1
+  path_prefix: /loki
+  storage:
+    filesystem:
+      chunks_directory: /loki/chunks
+      rules_directory: /loki/rules
+  replication_factor: 1
+  ring:
+    kvstore:
+      store: inmemory
+
+schema_config:
+  configs:
+    - from: 2020-10-24
+      store: tsdb
+      object_store: filesystem
+      schema: v13
+      index:
+        prefix: index_
+        period: 24h
+
+ruler:
+  alertmanager_url: http://localhost:9093
+
+# Limits configuration
+limits_config:
+  reject_old_samples: true
+  reject_old_samples_max_age: 168h  # 7일
+  ingestion_rate_mb: 16
+  ingestion_burst_size_mb: 32
+  max_query_length: 721h  # 30일
+  max_query_parallelism: 32
+  max_streams_per_user: 10000
+  max_line_size: 256KB
+
+# Retention policy (2년)
+# 주의: 최신 Loki 버전에서는 compactor.shared_store 필드가 제거되었습니다
+# retention_enabled가 true일 때는 delete_request_store가 필수입니다
+# delete_request_store_path는 최신 버전에서 지원되지 않으며, working_directory를 기반으로 자동 설정됩니다
+compactor:
+  working_directory: /loki/compactor
+  retention_enabled: true
+  retention_delete_delay: 2h
+  retention_delete_worker_count: 150
+  delete_request_store: filesystem
+

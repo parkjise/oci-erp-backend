@@ -1,0 +1,460 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : YyCyfdPopupMapper.xml (fcm-service)
+  설명        : 연이월 팝업 Mapper XML 파일
+  변경이력    :
+  - 2025.12.12 : LeeSangChan (최초 작성)
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.fcm.gl.closing.popup.mapper.YyCyfdPopupMapper">
+
+    <!-- 연이월 처리 (프로시저 호출용 - 호환성 유지) -->
+    <!-- 프로시저가 Java Service로 변환되어 사용하지 않으므로 주석처리 -->
+    <!--
+    <select id="processYyCyfd" statementType="CALLABLE" parameterType="com.ocic.onerp.fcm.gl.closing.popup.dto.request.YyCyfdPopupSrchRequest" resultType="com.ocic.onerp.fcm.gl.closing.popup.dto.response.YyCyfdPopupProcResponse">
+    	/* com.ocic.onerp.fcm.gl.closing.popup.mapper.YyCyfdPopupMapper.processYyCyfd : 연이월 처리 */
+    	{call P_ACCT_YEAR_MOVE_NEW (
+    		#{asRpsnOfficeId, mode=IN, jdbcType=VARCHAR},
+    		#{asOfficeId, mode=IN, jdbcType=VARCHAR},
+    		#{asYearFr, mode=IN, jdbcType=VARCHAR},
+    		#{asYearTo, mode=IN, jdbcType=VARCHAR},
+    		#{asUserId, mode=IN, jdbcType=VARCHAR},
+    		#{asProgramId, mode=IN, jdbcType=VARCHAR},
+    		#{asTerminalId, mode=IN, jdbcType=VARCHAR},
+    		#{pResult, mode=OUT, jdbcType=VARCHAR}
+    	)}
+    </select>
+    -->
+
+    <!-- 기간 선정 (최소/최대 실제연월 조회) -->
+    <select id="selectYearPeriodRange" resultType="java.util.HashMap">
+    	/* com.ocic.onerp.fcm.gl.closing.popup.mapper.YyCyfdPopupMapper.selectYearPeriodRange : 기간 선정 */
+    	SELECT MIN(GP.REAL_YEAR || GP.REAL_MTH) AS YEAR_FR_F
+    	      ,MAX(GP.REAL_YEAR || GP.REAL_MTH) AS YEAR_FR_T
+    	FROM GL_PERIODS GP
+    	WHERE GP.OFFICE_ID = #{officeId}
+    	  AND GP.ACC_YEAR = #{yearFr}
+    	  AND COALESCE(GP.ADJUST_FLAG, 'N') = 'N'
+    </select>
+
+    <!-- 자동계정코드 조회 (당기순이익/미처분이익잉여금) -->
+    <select id="selectAutoAccCode" resultType="java.util.HashMap">
+    	/* com.ocic.onerp.fcm.gl.closing.popup.mapper.YyCyfdPopupMapper.selectAutoAccCode : 자동계정코드 조회 */
+    	SELECT F_GET_AUTO_ACC_CDE(#{rspnOfficeId}, 'GL', 'JOURNAL', 'ACCOUNT', #{codeType1}) AS CODE1
+    	      ,F_GET_AUTO_ACC_CDE(#{rspnOfficeId}, 'GL', 'JOURNAL', 'ACCOUNT', #{codeType2}) AS CODE2
+    	FROM DUAL
+    </select>
+
+    <!-- DVS 목록 조회 -->
+    <select id="selectDvsList" resultType="java.lang.String">
+    	/* com.ocic.onerp.fcm.gl.closing.popup.mapper.YyCyfdPopupMapper.selectDvsList : DVS 목록 조회 */
+    	SELECT DISTINCT HIGH_LVL_EXPTN_DEPT AS DVS
+    	FROM CM_DEPT_CD D
+    	WHERE D.OFFICE_ID = #{officeId}
+    	  AND HIGH_LVL_EXPTN_DEPT IS NOT NULL
+    </select>
+
+    <!-- 계정 코드 목록 조회 (cur1 커서) -->
+    <select id="selectAccountCodeList" resultType="java.util.HashMap">
+    	/* com.ocic.onerp.fcm.gl.closing.popup.mapper.YyCyfdPopupMapper.selectAccountCodeList : 계정 코드 목록 조회 */
+    	SELECT ACC_CODE AS accCode
+    	      ,ACC_NAME AS accName
+    	      ,COALESCE(ACC_MGMT_LVL, '0') AS accMgmtLvl
+    	      ,COALESCE(TB_BLNC_OUT_VNDR, SUBSTR(ACC_CODE, 1, 1)) AS tbBlncOutVndr
+    	FROM ACACCCDE
+    	WHERE OFFICE_ID = #{rspnOfficeId}
+    	  AND ACC_CODE &lt; '4'
+    	  AND ACT_ACC_YN = 'Y'
+    </select>
+
+    <!-- acmthglg 존재 여부 확인 -->
+    <select id="countAcmthglgByYear" resultType="int">
+    	/* com.ocic.onerp.fcm.gl.closing.popup.mapper.YyCyfdPopupMapper.countAcmthglgByYear : acmthglg 존재 여부 확인 */
+    	SELECT COUNT(*)
+    	FROM ACMTHGLG S
+    	WHERE S.OFFICE_ID = #{officeId}
+    	  AND S.YEAR = #{year}
+    	  AND S.DVS = #{dvs}
+    	  AND S.ACC_CODE = #{accCode}
+    	FETCH FIRST 1 ROW ONLY
+    </select>
+
+    <!-- acmthslg 삭제 (연이월 대상년도 00월도 데이터 삭제) -->
+    <delete id="deleteAcmthslgByYearMove">
+    	/* com.ocic.onerp.fcm.gl.closing.popup.mapper.YyCyfdPopupMapper.deleteAcmthslgByYearMove : acmthslg 삭제 */
+    	DELETE FROM ACMTHSLG A
+    	WHERE A.OFFICE_ID = #{officeId}
+    	  AND A.YEAR = #{year}
+    	  AND A.MTH = '00'
+    	  AND EXISTS (
+    	    SELECT 1
+    	    FROM ACMTHSLG
+    	    WHERE OFFICE_ID = #{officeId}
+    	      AND YEAR = #{year}
+    	      AND MTH = '00'
+    	  )
+    </delete>
+
+    <!-- acmthslg 데이터 조회 (연이월용 - 관리레벨별) -->
+    <select id="selectAcmthslgForYearMove" resultType="java.util.HashMap">
+    	/* com.ocic.onerp.fcm.gl.closing.popup.mapper.YyCyfdPopupMapper.selectAcmthslgForYearMove : acmthslg 데이터 조회 */
+    	SELECT DVS
+    	      ,ACC_CODE AS accCode
+    	      <if test="accMgmtLvl == '0' or accMgmtLvl == ' '">
+    	      ,' ' AS accMgmtNbr1
+    	      ,' ' AS accMgmtNbr2
+    	      </if>
+    	      <if test="accMgmtLvl == '1'">
+    	      ,ACC_MGMT_NBR1 AS accMgmtNbr1
+    	      ,' ' AS accMgmtNbr2
+    	      </if>
+    	      <if test="accMgmtLvl == '2'">
+    	      ,ACC_MGMT_NBR1 AS accMgmtNbr1
+    	      ,ACC_MGMT_NBR2 AS accMgmtNbr2
+    	      </if>
+    	      <if test="accMgmtLvl == '3'">
+    	      ,ACC_MGMT_NBR1 AS accMgmtNbr1
+    	      ,ACC_MGMT_NBR2 AS accMgmtNbr2
+    	      </if>
+    	      ,CASE WHEN #{tbBlncOutVndr} = '1' THEN SUM(COALESCE(DR_QTY, 0) - COALESCE(CR_QTY, 0)) ELSE 0 END AS drQty
+    	      ,CASE WHEN #{tbBlncOutVndr} = '1' THEN SUM(COALESCE(DR_AMT, 0) - COALESCE(CR_AMT, 0)) ELSE 0 END AS drAmt
+    	      ,CASE WHEN #{tbBlncOutVndr} = '1' THEN 0 ELSE SUM(COALESCE(CR_QTY, 0) - COALESCE(DR_QTY, 0)) END AS crQty
+    	      ,CASE WHEN #{tbBlncOutVndr} = '1' THEN 0 ELSE SUM(COALESCE(CR_AMT, 0) - COALESCE(DR_AMT, 0)) END AS crAmt
+    	FROM ACMTHSLG_V
+    	WHERE OFFICE_ID = #{officeId}
+    	  AND ACC_YEAR = #{yearFr}
+    	  AND DVS = #{dvs}
+    	  AND ACC_CODE = #{accCode}
+    	GROUP BY DVS, ACC_CODE
+    	<if test="accMgmtLvl == '1'">
+    	, ACC_MGMT_NBR1
+    	</if>
+    	<if test="accMgmtLvl == '2'">
+    	, ACC_MGMT_NBR1, ACC_MGMT_NBR2
+    	</if>
+    	<if test="accMgmtLvl == '3'">
+    	, ACC_MGMT_NBR1, ACC_MGMT_NBR2
+    	</if>
+    </select>
+
+    <!-- acmthslg INSERT (연이월용) -->
+    <insert id="insertAcmthslgForYearMove">
+    	/* com.ocic.onerp.fcm.gl.closing.popup.mapper.YyCyfdPopupMapper.insertAcmthslgForYearMove : acmthslg INSERT */
+    	INSERT INTO ACMTHSLG (
+    	  OFFICE_ID, YEAR, MTH, DVS, ACC_CODE, ACC_MGMT_NBR1, ACC_MGMT_NBR2,
+    	  UNIT, DR_QTY, DR_AMT, CR_QTY, CR_AMT, ORG_ID,
+    	  CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE, PROGRAM_ID, TERMINAL_ID
+    	) VALUES (
+    	  #{data.officeId}, #{data.year}, #{data.mth}, #{data.dvs}, #{data.accCode}, #{data.accMgmtNbr1}, #{data.accMgmtNbr2},
+    	  #{data.unit}, #{data.drQty}, #{data.drAmt}, #{data.crQty}, #{data.crAmt}, #{data.orgId},
+    	  #{data.userId}, SYSDATE, #{data.userId}, SYSDATE, #{data.programId}, #{data.terminalId}
+    	)
+    </insert>
+
+    <!-- 전기이월미처분이익잉여금 존재 여부 확인 -->
+    <select id="countUndivProfitRetainedEarnings" resultType="int">
+    	/* com.ocic.onerp.fcm.gl.closing.popup.mapper.YyCyfdPopupMapper.countUndivProfitRetainedEarnings : 전기이월미처분이익잉여금 존재 여부 확인 */
+    	SELECT COUNT(*)
+    	FROM ACMTHSLG_V M
+    	WHERE M.OFFICE_ID = #{officeId}
+    	  AND M.ACC_YEAR = #{year}
+    	  AND M.MTH = '00'
+    	  AND M.ACC_CODE = #{accCode}
+    	  AND M.DVS = #{dvs}
+    </select>
+
+    <!-- 전기이월미처분이익잉여금 INSERT -->
+    <insert id="insertUndivProfitRetainedEarnings">
+    	/* com.ocic.onerp.fcm.gl.closing.popup.mapper.YyCyfdPopupMapper.insertUndivProfitRetainedEarnings : 전기이월미처분이익잉여금 INSERT */
+    	INSERT INTO ACMTHSLG (
+    	  OFFICE_ID, YEAR, MTH, DVS, ACC_CODE, ACC_MGMT_NBR1, ACC_MGMT_NBR2,
+    	  UNIT, DR_QTY, DR_AMT, CR_QTY, CR_AMT, ORG_ID,
+    	  CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE, PROGRAM_ID, TERMINAL_ID
+    	) VALUES (
+    	  #{data.officeId}, #{data.year}, #{data.mth}, #{data.dvs}, #{data.accCode}, #{data.accMgmtNbr1}, #{data.accMgmtNbr2},
+    	  #{data.unit}, #{data.drQty}, #{data.drAmt}, #{data.crQty}, #{data.crAmt}, #{data.orgId},
+    	  #{data.userId}, SYSDATE, #{data.userId}, SYSDATE, #{data.programId}, #{data.terminalId}
+    	)
+    </insert>
+
+    <!-- 기본일자 조회 -->
+    <select id="selectBasicDate" resultType="java.lang.String">
+    	/* com.ocic.onerp.fcm.gl.closing.popup.mapper.YyCyfdPopupMapper.selectBasicDate : 기본일자 조회 */
+    	SELECT F_GET_BASIC_DATE(#{rspnOfficeId}, #{officeId}) AS BASIC_DATE
+    	FROM DUAL
+    </select>
+
+    <!-- 전기이월금액 조회 -->
+    <select id="selectPrevYearCarryAmount" resultType="java.util.HashMap">
+    	/* com.ocic.onerp.fcm.gl.closing.popup.mapper.YyCyfdPopupMapper.selectPrevYearCarryAmount : 전기이월금액 조회 */
+    	SELECT SUM(DR_AMT) AS drAmtPre
+    	      ,SUM(CR_AMT) AS crAmtPre
+    	FROM ACMTHSLG_V
+    	WHERE OFFICE_ID = #{officeId}
+    	  AND ACC_YEAR = #{yearFr}
+    	  AND MTH = #{basicMth}
+    	  AND ACC_CODE = #{accCode}
+    	  AND DVS = #{dvs}
+    </select>
+
+    <!-- 당기순이익(손실) 조회 -->
+    <select id="selectGainLoss" resultType="java.math.BigDecimal">
+    	/* com.ocic.onerp.fcm.gl.closing.popup.mapper.YyCyfdPopupMapper.selectGainLoss : 당기순이익(손실) 조회 */
+    	SELECT F_GET_GAIN_LOSS(#{rspnOfficeId}, #{officeId}, #{dvs}, #{yearFrStart}, #{yearFrEnd}, #{currency}) AS GAIN_LOSS
+    	FROM DUAL
+    </select>
+
+    <!-- 전기이월미처분이익잉여금 UPDATE -->
+    <update id="updateUndivProfitRetainedEarnings">
+    	/* com.ocic.onerp.fcm.gl.closing.popup.mapper.YyCyfdPopupMapper.updateUndivProfitRetainedEarnings : 전기이월미처분이익잉여금 UPDATE */
+    	UPDATE ACMTHSLG
+    	SET DR_AMT = COALESCE(#{data.drAmtPre}, 0) + DR_AMT
+    	   ,CR_AMT = #{data.profitLoss}
+    	   ,LAST_UPDATED_BY = #{data.userId}
+    	   ,LAST_UPDATE_DATE = SYSDATE
+    	WHERE OFFICE_ID = #{data.officeId}
+    	  AND YEAR = #{data.year}
+    	  AND MTH = #{data.mth}
+    	  AND ACC_CODE = #{data.accCode}
+    	  AND DVS = #{data.dvs}
+    	  AND EXISTS (
+    	    SELECT 1
+    	    FROM ACMTHSLG
+    	    WHERE OFFICE_ID = #{data.officeId}
+    	      AND YEAR = #{data.year}
+    	      AND MTH = #{data.mth}
+    	      AND ACC_CODE = #{data.accCode}
+    	      AND DVS = #{data.dvs}
+    	    FETCH FIRST 1 ROW ONLY
+    	  )
+    </update>
+
+    <!-- 차변=대변=0인 자료 삭제 -->
+    <delete id="deleteAcmthslgZeroAmount">
+    	/* com.ocic.onerp.fcm.gl.closing.popup.mapper.YyCyfdPopupMapper.deleteAcmthslgZeroAmount : 차변=대변=0인 자료 삭제 */
+    	DELETE FROM ACMTHSLG
+    	WHERE OFFICE_ID = #{officeId}
+    	  AND YEAR = #{year}
+    	  AND MTH = '00'
+    	  AND COALESCE(DR_AMT, 0) = 0
+    	  AND COALESCE(CR_AMT, 0) = 0
+    	  AND DVS = #{dvs}
+    	  AND EXISTS (
+    	    SELECT 1
+    	    FROM ACMTHSLG
+    	    WHERE OFFICE_ID = #{officeId}
+    	      AND YEAR = #{year}
+    	      AND MTH = '00'
+    	      AND COALESCE(DR_AMT, 0) = 0
+    	      AND COALESCE(CR_AMT, 0) = 0
+    	      AND DVS = #{dvs}
+    	    FETCH FIRST 1 ROW ONLY
+    	  )
+    </delete>
+
+    <!-- ==================== P_ACCT_YEAR_MOVE_GLG 관련 쿼리 ==================== -->
+
+    <!-- acmthslg에서 계정별 데이터 조회 (GLG 집계용) -->
+    <select id="selectAcmthslgForGlg" resultType="java.util.HashMap">
+    	/* com.ocic.onerp.fcm.gl.closing.popup.mapper.YyCyfdPopupMapper.selectAcmthslgForGlg : acmthslg에서 계정별 데이터 조회 */
+    	SELECT ACC_CODE AS accCode
+    	      ,COALESCE(ACC_MGMT_NBR1, ' ') AS mgmtNbr1
+    	      ,COALESCE(ACC_MGMT_NBR2, ' ') AS mgmtNbr2
+    	      ,COALESCE(UNIT, ' ') AS unit
+    	      ,COALESCE(DR_AMT, 0) AS drAmt
+    	      ,COALESCE(CR_AMT, 0) AS crAmt
+    	      ,COALESCE(DR_QTY, 0) AS drQty
+    	      ,COALESCE(CR_QTY, 0) AS crQty
+    	FROM ACMTHSLG
+    	WHERE OFFICE_ID = #{officeId}
+    	  AND YEAR = #{year}
+    	  AND MTH = '00'
+    	  AND DVS = #{dvs}
+    	  AND ACC_CODE IN (
+    	    SELECT ACC_CODE
+    	    FROM ACACCCDE
+    	    WHERE OFFICE_ID = #{rspnOfficeId}
+    	      AND YEAR = #{year}
+    	      AND ACT_ACC_YN = 'Y'
+    	  )
+    </select>
+
+    <!-- acmthslg UPDATE (활성계정이 아닌 계정의 금액을 0으로 설정) -->
+    <update id="updateAcmthslgZeroForInactiveAcc">
+    	/* com.ocic.onerp.fcm.gl.closing.popup.mapper.YyCyfdPopupMapper.updateAcmthslgZeroForInactiveAcc : acmthslg UPDATE */
+    	UPDATE ACMTHSLG
+    	SET DR_QTY = 0
+    	   ,DR_AMT = 0
+    	   ,CR_QTY = 0
+    	   ,CR_AMT = 0
+    	WHERE OFFICE_ID = #{officeId}
+    	  AND YEAR = #{year}
+    	  AND MTH = '00'
+    	  AND DVS = #{dvs}
+    	  AND ACC_CODE NOT IN (
+    	    SELECT ACC_CODE
+    	    FROM ACACCCDE
+    	    WHERE OFFICE_ID = #{rspnOfficeId}
+    	      AND YEAR = #{yearParam}
+    	      AND ACT_ACC_YN = 'Y'
+    	  )
+    </update>
+
+    <!-- acmthglg DELETE (연이월용) -->
+    <delete id="deleteAcmthglgByYearMove">
+    	/* com.ocic.onerp.fcm.gl.closing.popup.mapper.YyCyfdPopupMapper.deleteAcmthglgByYearMove : acmthglg DELETE */
+    	DELETE FROM ACMTHGLG
+    	WHERE OFFICE_ID = #{officeId}
+    	  AND YEAR = #{year}
+    	  AND MTH = '00'
+    	  AND DVS = #{dvs}
+    </delete>
+
+    <!-- acmthglg INSERT (집계 데이터) -->
+    <insert id="insertAcmthglgFromSlg">
+    	/* com.ocic.onerp.fcm.gl.closing.popup.mapper.YyCyfdPopupMapper.insertAcmthglgFromSlg : acmthglg INSERT */
+    	INSERT INTO ACMTHGLG (
+    	  OFFICE_ID, YEAR, MTH, DVS, ACC_CODE,
+    	  DR_AMT, CR_AMT, DR_AMT_CASH, CR_AMT_CASH, DR_AMT_OTHER, CR_AMT_OTHER, ORG_ID,
+    	  CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE, PROGRAM_ID, TERMINAL_ID
+    	)
+    	SELECT #{officeId}
+    	      ,#{year}
+    	      ,'00'
+    	      ,#{dvs}
+    	      ,ACC_CODE
+    	      ,SUM(COALESCE(DR_AMT, 0))
+    	      ,SUM(COALESCE(CR_AMT, 0))
+    	      ,0
+    	      ,0
+    	      ,SUM(COALESCE(DR_AMT, 0))
+    	      ,SUM(COALESCE(CR_AMT, 0))
+    	      ,#{dvs}
+    	      ,#{userId}
+    	      ,SYSDATE
+    	      ,#{userId}
+    	      ,SYSDATE
+    	      ,#{programId}
+    	      ,#{terminalId}
+    	FROM ACMTHSLG
+    	WHERE OFFICE_ID = #{officeId}
+    	  AND YEAR = #{year}
+    	  AND MTH = '00'
+    	  AND DVS = #{dvs}
+    	  AND ACC_CODE IN (
+    	    SELECT ACC_CODE
+    	    FROM ACACCCDE
+    	    WHERE OFFICE_ID = #{rspnOfficeId}
+    	      AND YEAR = #{year}
+    	      AND ACT_ACC_YN = 'Y'
+    	  )
+    	GROUP BY ACC_CODE
+    </insert>
+
+    <!-- 상위 계정 코드 조회 (5단계) -->
+    <select id="selectHighAccCodes" resultType="java.util.HashMap">
+    	/* com.ocic.onerp.fcm.gl.closing.popup.mapper.YyCyfdPopupMapper.selectHighAccCodes : 상위 계정 코드 조회 */
+    	SELECT COALESCE(HIGH_ACC_CODE1, ' ') AS highAccCode1
+    	      ,COALESCE(HIGH_ACC_CODE2, ' ') AS highAccCode2
+    	      ,COALESCE(HIGH_ACC_CODE3, ' ') AS highAccCode3
+    	      ,COALESCE(HIGH_ACC_CODE4, ' ') AS highAccCode4
+    	      ,COALESCE(HIGH_ACC_CODE5, ' ') AS highAccCode5
+    	FROM ACACCCDE
+    	WHERE OFFICE_ID = #{rspnOfficeId}
+    	  AND ACC_CODE = #{accCode}
+    </select>
+
+    <!-- acmthslg 존재 여부 확인 (상위 계정용) -->
+    <select id="countAcmthslgForHigh" resultType="int">
+    	/* com.ocic.onerp.fcm.gl.closing.popup.mapper.YyCyfdPopupMapper.countAcmthslgForHigh : acmthslg 존재 여부 확인 */
+    	SELECT COUNT(*)
+    	FROM ACMTHSLG
+    	WHERE OFFICE_ID = #{officeId}
+    	  AND YEAR = #{year}
+    	  AND MTH = #{mth}
+    	  AND DVS = #{dvs}
+    	  AND ACC_CODE = #{accCode}
+    	  AND ACC_MGMT_NBR1 = #{accMgmtNbr1}
+    	  AND ACC_MGMT_NBR2 = #{accMgmtNbr2}
+    	  AND UNIT = #{unit}
+    </select>
+
+    <!-- acmthslg INSERT (상위 계정용) -->
+    <insert id="insertAcmthslgForHigh">
+    	/* com.ocic.onerp.fcm.gl.closing.popup.mapper.YyCyfdPopupMapper.insertAcmthslgForHigh : acmthslg INSERT */
+    	INSERT INTO ACMTHSLG (
+    	  OFFICE_ID, YEAR, MTH, DVS, ACC_CODE, ACC_MGMT_NBR1, ACC_MGMT_NBR2,
+    	  UNIT, DR_QTY, DR_AMT, CR_QTY, CR_AMT, ORG_ID,
+    	  CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE, PROGRAM_ID, TERMINAL_ID
+    	) VALUES (
+    	  #{data.officeId}, #{data.year}, #{data.mth}, #{data.dvs}, #{data.accCode}, #{data.accMgmtNbr1}, #{data.accMgmtNbr2},
+    	  #{data.unit}, #{data.drQty}, #{data.drAmt}, #{data.crQty}, #{data.crAmt}, #{data.orgId},
+    	  #{data.userId}, SYSDATE, #{data.userId}, SYSDATE, #{data.programId}, #{data.terminalId}
+    	)
+    </insert>
+
+    <!-- acmthslg UPDATE (상위 계정용) -->
+    <update id="updateAcmthslgForHigh">
+    	/* com.ocic.onerp.fcm.gl.closing.popup.mapper.YyCyfdPopupMapper.updateAcmthslgForHigh : acmthslg UPDATE */
+    	UPDATE ACMTHSLG
+    	SET DR_QTY = COALESCE(DR_QTY, 0) + #{data.drQty}
+    	   ,DR_AMT = COALESCE(DR_AMT, 0) + #{data.drAmt}
+    	   ,CR_QTY = COALESCE(CR_QTY, 0) + #{data.crQty}
+    	   ,CR_AMT = COALESCE(CR_AMT, 0) + #{data.crAmt}
+    	   ,LAST_UPDATED_BY = #{data.userId}
+    	   ,LAST_UPDATE_DATE = SYSDATE
+    	WHERE OFFICE_ID = #{data.officeId}
+    	  AND YEAR = #{data.year}
+    	  AND MTH = #{data.mth}
+    	  AND DVS = #{data.dvs}
+    	  AND ACC_CODE = #{data.accCode}
+    	  AND ACC_MGMT_NBR1 = #{data.accMgmtNbr1}
+    	  AND ACC_MGMT_NBR2 = #{data.accMgmtNbr2}
+    	  AND UNIT = #{data.unit}
+    </update>
+
+    <!-- acmthglg 존재 여부 확인 (상위 계정용) -->
+    <select id="countAcmthglgForHigh" resultType="int">
+    	/* com.ocic.onerp.fcm.gl.closing.popup.mapper.YyCyfdPopupMapper.countAcmthglgForHigh : acmthglg 존재 여부 확인 */
+    	SELECT COUNT(*)
+    	FROM ACMTHGLG
+    	WHERE OFFICE_ID = #{officeId}
+    	  AND YEAR = #{year}
+    	  AND MTH = #{mth}
+    	  AND DVS = #{dvs}
+    	  AND ACC_CODE = #{accCode}
+    </select>
+
+    <!-- acmthglg INSERT (상위 계정용) -->
+    <insert id="insertAcmthglgForHigh">
+    	/* com.ocic.onerp.fcm.gl.closing.popup.mapper.YyCyfdPopupMapper.insertAcmthglgForHigh : acmthglg INSERT */
+    	INSERT INTO ACMTHGLG (
+    	  OFFICE_ID, YEAR, MTH, DVS, ACC_CODE,
+    	  DR_AMT, CR_AMT, DR_AMT_CASH, CR_AMT_CASH, DR_AMT_OTHER, CR_AMT_OTHER, ORG_ID,
+    	  CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE, PROGRAM_ID, TERMINAL_ID
+    	) VALUES (
+    	  #{data.officeId}, #{data.year}, #{data.mth}, #{data.dvs}, #{data.accCode},
+    	  #{data.drAmt}, #{data.crAmt}, #{data.drAmtCash}, #{data.crAmtCash}, #{data.drAmtOther}, #{data.crAmtOther}, #{data.orgId},
+    	  #{data.userId}, SYSDATE, #{data.userId}, SYSDATE, #{data.programId}, #{data.terminalId}
+    	)
+    </insert>
+
+    <!-- acmthglg UPDATE (상위 계정용) -->
+    <update id="updateAcmthglgForHigh">
+    	/* com.ocic.onerp.fcm.gl.closing.popup.mapper.YyCyfdPopupMapper.updateAcmthglgForHigh : acmthglg UPDATE */
+    	UPDATE ACMTHGLG
+    	SET DR_AMT = COALESCE(DR_AMT, 0) + #{data.drAmt}
+    	   ,CR_AMT = COALESCE(CR_AMT, 0) + #{data.crAmt}
+    	   ,DR_AMT_OTHER = COALESCE(DR_AMT_OTHER, 0) + #{data.drAmtOther}
+    	   ,CR_AMT_OTHER = COALESCE(CR_AMT_OTHER, 0) + #{data.crAmtOther}
+    	   ,LAST_UPDATED_BY = #{data.userId}
+    	   ,LAST_UPDATE_DATE = SYSDATE
+    	WHERE OFFICE_ID = #{data.officeId}
+    	  AND YEAR = #{data.year}
+    	  AND MTH = #{data.mth}
+    	  AND DVS = #{data.dvs}
+    	  AND ACC_CODE = #{data.accCode}
+    </update>
+</mapper>
+

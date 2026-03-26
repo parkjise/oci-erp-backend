@@ -1,0 +1,251 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.fcm.ap.expense.popup.mapper.PoReceiptCnncPopupMapper">
+
+  <!-- 입고연결 목록 조회 (Type 1) -->
+  <select id="selectRcptCnncList" parameterType="com.ocic.onerp.fcm.ap.expense.popup.dto.request.PoReceiptCnncPopupSearchRequest" resultType="com.ocic.onerp.fcm.ap.expense.popup.dto.response.PoReceiptCnncPopupResponse">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.PoReceiptCnncPopupMapper.selectRcptCnncList */
+        SELECT  'N'                                                                     AS chk
+              , A.OFFICE_ID                                                             AS officeId
+              , A.ORG_ID                                                                AS orgId
+              , 'RC MATCH'                                                              AS inCode
+              , TO_CHAR(A.INPUT_DATE,'YYYYMMDD')                                        AS inputDate
+              , A.INPUT_NO                                                              AS inputNo
+              , AD.SEQ                                                                  AS seq
+              , AD.MATCODE                                                              AS matCode
+              , NVL(AD.QTY,0)                                                           AS oriQty
+              , NVL(AD.QTY,0) - NVL(AD.MATCH_QTY,0)                                     AS qty
+              , AD.PRICE                                                                AS price
+              , NVL(AD.EXCHG_AMT, ROUND(ROUND((NVL(AD.QTY,0) - NVL(AD.MATCH_QTY,0)), F_GET_CURR_PRECISION(A.OFFICE_ID, A.CURRENCY)) * AD.PRICE)) AS amt
+              , NVL(AD.EXCHG_AMT / 10, ROUND((ROUND((NVL(AD.QTY,0) - NVL(AD.MATCH_QTY,0)), F_GET_CURR_PRECISION(A.OFFICE_ID, A.CURRENCY)) * AD.PRICE) / 10, 0)) AS vat
+              , AD.AMOUNT                                                               AS amount
+              , AD.TAX_AMT                                                              AS taxAmt
+              , A.REMARK                                                                AS remark
+              , A.CURRENCY                                                              AS currency
+              , A.CUSTNO                                                                AS custNo
+              , AD.MAT_GB                                                               AS matGb
+              , P.KPO_NO                                                                AS kpoNo
+              , PD.KPO_SEQ                                                              AS kpoSeq
+              , PD.PURKPO_D_ID                                                          AS kpoOseq
+              , AD.COST_CODE                                                            AS cstCde
+              , AD.EXCHG_AMT                                                            AS usdAmt
+              , P.KPO_NO                                                                AS poNo
+              , A.CREATED_BY                                                            AS createdBy
+              , A.CREATION_DATE                                                         AS wrkDate
+              , NVL(AD.DEPT_CODE, A.DEPT_CODE)                                          AS rapDept
+              , CASE WHEN AD.MAT_GB = 'EXP' THEN AD.ACC_CODE ELSE B1.TO_ACC_CODE END    AS accCode
+              , F_GET_ACC_NAME(A.OFFICE_ID, CASE WHEN AD.MAT_GB = 'EXP' THEN AD.ACC_CODE ELSE B1.TO_ACC_CODE END) AS accName
+              , B.MATNAME                                                               AS matName
+              , B.MATSPEC1                                                              AS matSpec1
+              , B.MATUNIT                                                               AS matUnit
+              , C.CUSTNAME                                                              AS custName
+              , C.REGTNO                                                                AS regtNo
+              , C.PNAME                                                                 AS pname
+              , AD.LOT_NO                                                               AS lotNo
+              , AD.MK_DEPT_PAY_CERTF                                                    AS mkDeptPayCertf
+              , AD.MK_DATE_PAY_CERTF                                                    AS mkDatePayCertf
+              , AD.SER_PAY_CERTF                                                        AS serPayCertf
+              , AD.PRICE                                                                AS origPrice
+              , AD.AMOUNT                                                               AS origAmt
+              , AD.COST_CODE                                                            AS costCode
+              , CASE WHEN AD.MAT_GB = 'EXP' THEN NVL(B.MATNAME, P.REMARK) ELSE B.MATNAME END AS matNme
+              , NVL(AD.DEPT_CODE, A.DEPT_CODE)                                          AS dept
+              , F_GET_DEPT_NAME(A.OFFICE_ID, NVL(AD.DEPT_CODE, A.DEPT_CODE))            AS deptName
+              , A.INPUT_SHEET_H_ID                                                      AS inputSheetHId
+              , P.PURKPO_H_ID                                                           AS purkpoHId
+              , F_GET_DVS_CDE(A.OFFICE_ID, NVL(AD.DEPT_CODE, A.DEPT_CODE))              AS dvs
+              , PD.PROJECT_CODE                                                         AS projectCode
+              , A.BL_NO                                                                 AS blNo
+              , AD.INPUT_SHEET_D_ID                                                     AS inputSheetDId
+              , PD.PURKPO_D_ID                                                          AS purkpoDId
+              , P.VAT_TYPE                                                              AS vatType
+              , PD.EXP_EVIDENCE                                                         AS expEvidence
+              , P.KPO_NAME                                                              AS kpoName
+              , P.PAY_TERMS                                                             AS payTerms
+              , NULL                                                                    AS loadShipNo
+              , P.RELEASE_NO                                                            AS releaseNo
+              , P.IN_ORG_ID                                                             AS inOrgId
+              , F_GET_ORG_NAME(#{officeId}, P.IN_ORG_ID)                                AS inOrgName
+        FROM INPUT_SHEET_H A
+        INNER JOIN INPUT_SHEET_D AD ON A.INPUT_SHEET_H_ID = AD.INPUT_SHEET_H_ID
+        INNER JOIN PURKPO_D PD ON AD.PURKPO_D_ID = PD.PURKPO_D_ID
+        INNER JOIN PURKPO_H P ON PD.PURKPO_H_ID = P.PURKPO_H_ID
+        LEFT OUTER JOIN CD_MATCODE B ON A.OFFICE_ID = B.OFFICE_ID AND AD.MATCODE = B.MATCODE
+        LEFT OUTER JOIN CD_MATCODE_ORG B1 ON A.OFFICE_ID = B1.OFFICE_ID AND A.ORG_ID = B1.ORG_ID AND AD.MATCODE = B1.MATCODE AND B1.ENABLED_FLAG = 'Y'
+        LEFT OUTER JOIN CD_CUSTOMER C ON A.OFFICE_ID = C.OFFICE_ID AND A.CUSTNO = C.CUSTNO
+        WHERE A.OFFICE_ID = #{officeId}
+          AND A.ORG_ID LIKE #{orgId}
+          AND A.INPUT_DATE BETWEEN TO_DATE(#{dateFr}, 'YYYYMMDD') AND TO_DATE(#{dateTo}, 'YYYYMMDD')
+          AND A.CUSTNO = #{custNo}
+          AND NVL(P.MATCH_OPTION, 'R') = 'R'
+    <if test="poNo != null and poNo != ''">
+          AND P.KPO_NO LIKE #{poNo}
+    </if>
+          AND NVL(AD.QTY,0) - NVL(AD.MATCH_QTY,0)                     <![CDATA[<>]]> 0
+    <if test="userId != null and userId != ''">
+          AND A.CREATED_BY LIKE #{userId}
+    </if>
+  </select>
+
+  <!-- PO연결 목록 조회 (Type 2) -->
+  <select id="selectPoCnncList" parameterType="com.ocic.onerp.fcm.ap.expense.popup.dto.request.PoReceiptCnncPopupSearchRequest" resultType="com.ocic.onerp.fcm.ap.expense.popup.dto.response.PoReceiptCnncPopupResponse">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.PoReceiptCnncPopupMapper.selectPoCnncList */
+        SELECT  'N'                                                                     AS chk
+              , A.OFFICE_ID                                                             AS officeId
+              , P.ORG_ID                                                                AS orgId
+              , 'PO MATCH'                                                              AS inCode
+              , TO_CHAR(A.LOAD_DATE,'YYYYMMDD')                                         AS inputDate
+              , A.LOAD_SHIP_NO                                                          AS inputNo
+              , AD.SEQ                                                                  AS seq
+              , AD.MATCODE                                                              AS matCode
+              , NVL(AD.QTY,0)                                                           AS oriQty
+              , NVL(AD.QTY,0) - NVL(AD.MATCH_QTY,0)                                     AS qty
+              , AD.PRICE                                                                AS price
+              , ROUND(AD.EXCHG_AMT, F_GET_CURR_PRECISION(A.OFFICE_ID, A.CURRENCY))      AS amt
+              , ROUND(AD.EXCHG_AMT / 10, F_GET_CURR_PRECISION(A.OFFICE_ID, A.CURRENCY)) AS vat
+              , AD.AMOUNT                                                               AS amount
+              , AD.TAX_AMT                                                              AS taxAmt
+              , A.REMARK                                                                AS remark
+              , A.CURRENCY                                                              AS currency
+              , A.EXCHG_RATE                                                            AS exchgRate
+              , A.CUSTNO                                                                AS custNo
+              , AD.MAT_GB                                                               AS matGb
+              , P.KPO_NO                                                                AS kpoNo
+              , PD.PURKPO_D_ID                                                          AS kpoOseq
+              , AD.EXCHG_AMT                                                            AS usdAmt
+              , AD.COST_CODE                                                            AS costCode
+              , P.KPO_NO                                                                AS poNo
+              , PD.KPO_SEQ                                                              AS kpoSeq
+              , P.VAT_TYPE                                                              AS vatType
+              , A.CREATED_BY                                                            AS createdBy
+              , A.CREATION_DATE                                                         AS wrkDate
+              , NVL(AD.DEPT_CODE, A.DEPT_CODE)                                          AS rapDept
+              , CASE WHEN NVL(AD.MAT_GB,'EXP') = 'EXP' THEN AD.ACC_CODE ELSE F_GET_ACC_NOT_YET_RECEIVED(P.OFFICE_ID, PD.MATCODE) END AS accCode
+              , F_GET_ACC_NAME(A.OFFICE_ID, CASE WHEN NVL(AD.MAT_GB,'EXP') = 'EXP' THEN AD.ACC_CODE ELSE F_GET_ACC_NOT_YET_RECEIVED(P.OFFICE_ID, PD.MATCODE) END) AS accName
+              , B.MATNAME                                                               AS matName
+              , B.MATSPEC1                                                              AS matSpec1
+              , B.MATUNIT                                                               AS matUnit
+              , C.CUSTNAME                                                              AS custName
+              , C.REGTNO                                                                AS regtNo
+              , C.PNAME                                                                 AS pname
+              , ''                                                                      AS lotNo
+              , AD.MK_DEPT_PAY_CERTF                                                    AS mkDeptPayCertf
+              , AD.MK_DATE_PAY_CERTF                                                    AS mkDatePayCertf
+              , AD.SER_PAY_CERTF                                                        AS serPayCertf
+              , AD.PRICE                                                                AS origPrice
+              , AD.AMOUNT                                                               AS origAmt
+              , CASE WHEN AD.MAT_GB = 'EXP' THEN NVL(F_GET_ITEM_NAME(A.OFFICE_ID, P.ORG_ID, AD.MATCODE), P.REMARK) ELSE F_GET_ITEM_NAME(A.OFFICE_ID, P.ORG_ID, AD.MATCODE) END AS matNme
+              , NVL(AD.DEPT_CODE, A.DEPT_CODE)                                          AS dept
+              , F_GET_DEPT_NAME(A.OFFICE_ID, NVL(AD.DEPT_CODE, A.DEPT_CODE))            AS deptName
+              , A.LOAD_SHIP_H_ID                                                        AS inputSheetHId
+              , AD.LOAD_SHIP_D_ID                                                       AS loadShipDId
+              , P.PURKPO_H_ID                                                           AS purkpoHId
+              , PD.PURKPO_D_ID                                                          AS purkpoDId
+              , F_GET_DVS_CDE(A.OFFICE_ID, CASE WHEN AD.MAT_GB = 'INV' THEN P.ORG_ID ELSE NVL(AD.DEPT_CODE, A.DEPT_CODE) END) AS dvs
+              , PD.PROJECT_CODE                                                         AS projectCode
+              , A.BL_NO                                                                 AS blNo
+              , PD.EXP_EVIDENCE                                                         AS expEvidence
+              , P.KPO_NAME                                                              AS kpoName
+              , P.PAY_TERMS                                                             AS payTerms
+              , A.LOAD_SHIP_NO                                                          AS loadShipNo
+              , P.RELEASE_NO                                                            AS releaseNo
+              , P.IN_ORG_ID                                                             AS inOrgId
+              , F_GET_ORG_NAME(#{officeId}, P.IN_ORG_ID)                                AS inOrgName
+        FROM LOAD_SHIP_H A
+        INNER JOIN LOAD_SHIP_D AD ON A.LOAD_SHIP_H_ID = AD.LOAD_SHIP_H_ID
+        LEFT OUTER JOIN PURKPO_D PD ON AD.PURKPO_D_ID = PD.PURKPO_D_ID
+        LEFT OUTER JOIN PURKPO_H P ON PD.PURKPO_H_ID = P.PURKPO_H_ID
+        LEFT OUTER JOIN CD_MATCODE B ON A.OFFICE_ID = B.OFFICE_ID AND AD.MATCODE = B.MATCODE
+        LEFT OUTER JOIN CD_CUSTOMER C ON A.OFFICE_ID = C.OFFICE_ID AND A.CUSTNO = C.CUSTNO
+        LEFT OUTER JOIN CMDEPTCD D ON P.OFFICE_ID = D.OFFICE_ID AND P.DEPT_CODE = D.DEPT_CDE
+        WHERE A.OFFICE_ID = #{officeId}
+          AND A.LOAD_DATE BETWEEN TO_DATE(#{dateFr}, 'YYYYMMDD') AND TO_DATE(#{dateTo}, 'YYYYMMDD')
+          AND A.CUSTNO = #{custNo}
+          AND NVL(AD.QTY,0) - NVL(AD.MATCH_QTY,0)                     <![CDATA[<>]]> 0
+  </select>
+
+  <!-- 공사연결 목록 조회 (Type 3) -->
+  <select id="selectCnstrcCnncList" parameterType="com.ocic.onerp.fcm.ap.expense.popup.dto.request.PoReceiptCnncPopupSearchRequest" resultType="com.ocic.onerp.fcm.ap.expense.popup.dto.response.PoReceiptCnncPopupResponse">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.PoReceiptCnncPopupMapper.selectCnstrcCnncList */
+        SELECT  'N'                                                                     AS chk
+              , P.OFFICE_ID                                                             AS officeId
+              , P.ORG_ID                                                                AS orgId
+              , 'CN MATCH'                                                              AS inCode
+              , TO_CHAR(P.KPO_DATE,'YYYYMMDD')                                          AS inputDate
+              , P.KPO_NO                                                                AS inputNo
+              , PD.KPO_SEQ                                                              AS kpoSeq
+              , PD.MATCODE                                                              AS matCode
+              , NVL(PD.QTY,0)                                                           AS oriQty
+              , NVL(PD.QTY,0) - NVL(PD.MATCH_QTY,0)                                     AS qty
+              , NVL(PD.QTY,0) - NVL(PD.MATCH_QTY,0)                                     AS realQty
+              , PD.PRICE                                                                AS price
+              , PD.PRICE - (NVL(PD.MATCH_QTY,0) * PD.PRICE)                             AS ableAmt
+              , PD.AMOUNT * (NVL(PD.QTY,0) - NVL(PD.MATCH_QTY,0))                       AS amt
+              , CASE WHEN PD.TAX_AMT = 0 THEN PD.AMOUNT * (NVL(PD.QTY,0) - NVL(PD.MATCH_QTY,0)) ELSE PD.TAX_AMT END / 10 AS vat
+              , PD.AMOUNT * (NVL(PD.QTY,0) - NVL(PD.MATCH_QTY,0)) * P.EXCHG_RATE        AS amount
+              , CASE WHEN PD.TAX_AMT = 0 THEN PD.AMOUNT * (NVL(PD.QTY,0) - NVL(PD.MATCH_QTY,0)) ELSE PD.TAX_AMT END / 10 * P.EXCHG_RATE AS taxAmt
+              , P.REMARK                                                                AS remark
+              , P.CURRENCY                                                              AS currency
+              , P.EXCHG_RATE                                                            AS exchgRate
+              , P.CUSTNO                                                                AS custNo
+              , PD.MAT_GB                                                               AS matGb
+              , P.KPO_NO                                                                AS kpoNo
+              , PD.PURKPO_D_ID                                                          AS kpoOseq
+              , PD.EXCHG_AMT                                                            AS usdAmt
+              , PD.COST_CODE                                                            AS costCode
+              , P.KPO_NO                                                                AS poNo
+              , P.VAT_TYPE                                                              AS vatType
+              , F_GET_ACC_NAME(P.OFFICE_ID, PD.ACC_CODE)                                AS accName
+              , PD.ACC_CODE                                                             AS accCode
+              , F_GET_MAT_NAME(P.OFFICE_ID, PD.MATCODE)                                 AS matName
+              , PD.MAT_UNIT                                                             AS matUnit
+              , PD.MAT_SPEC                                                             AS matSpec1
+              , C.CUSTNAME                                                              AS custName
+              , C.REGTNO                                                                AS regtNo
+              , P.KPO_NAME                                                              AS pname
+              , P.DEPT_CODE                                                             AS dept
+              , F_GET_DEPT_NAME(P.OFFICE_ID, P.DEPT_CODE)                               AS deptName
+              , F_GET_DVS_CDE(P.OFFICE_ID, P.DEPT_CODE)                                 AS dvs
+              , PD.PROJECT_CODE                                                         AS projectCode
+              , P.PURKPO_H_ID                                                           AS purkpoHId
+              , PD.PURKPO_D_ID                                                          AS purkpoDId
+              , P.RELEASE_NO                                                            AS releaseNo
+              , P.IN_ORG_ID                                                             AS inOrgId
+              , F_GET_ORG_NAME(#{officeId}, P.IN_ORG_ID)                                AS inOrgName
+              , P.KPO_NAME                                                              AS kpoName
+              , P.PAY_TERMS                                                             AS payTerms
+              , PD.EXP_EVIDENCE                                                         AS expEvidence
+              , NVL(P.MATCH_OPTION, 'R')                                                AS matchOption
+              , F_GET_ITEM_NAME(P.OFFICE_ID, P.ORG_ID, PD.MATCODE)                      AS matNme
+        FROM PURKPO_H P
+        INNER JOIN PURKPO_D PD ON P.PURKPO_H_ID = PD.PURKPO_H_ID
+        LEFT OUTER JOIN CD_CUSTOMER C ON P.OFFICE_ID = C.OFFICE_ID AND P.CUSTNO = C.CUSTNO
+        WHERE P.OFFICE_ID = #{officeId}
+          AND P.KPO_DATE BETWEEN TO_DATE(#{dateFr}, 'YYYYMMDD') AND TO_DATE(#{dateTo}, 'YYYYMMDD')
+          AND P.CUSTNO = #{custNo}
+          AND NVL(PD.QTY,0) - NVL(PD.MATCH_QTY,0)                     <![CDATA[<>]]> 0
+          AND NVL(P.MATCH_OPTION, 'R') = 'C'
+    <if test="poNo != null and poNo != ''">
+          AND P.KPO_NO LIKE #{poNo}
+    </if>
+    <if test="userId != null and userId != ''">
+          AND P.CREATED_BY LIKE #{userId}
+    </if>
+  </select>
+
+  <!-- 외주 여부 조회 -->
+  <select id="selectOutsourcingYn" parameterType="com.ocic.onerp.fcm.ap.expense.popup.dto.request.PoReceiptCnncPopupSearchRequest" resultType="String">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.PoReceiptCnncPopupMapper.selectOutsourcingYn */
+        SELECT C.OUTSOURCING_YN
+        FROM CD_CUSTOMER C
+        WHERE C.OFFICE_ID = #{officeId}
+          AND C.CUSTNO = #{custNo}
+  </select>
+
+  <!-- PO Match Type 조회 -->
+  <select id="selectPoType" parameterType="com.ocic.onerp.fcm.ap.expense.popup.dto.request.PoReceiptCnncPopupSearchRequest" resultType="String">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.PoReceiptCnncPopupMapper.selectPoType */
+        SELECT F_GET_PO_MATCH_TYPE(#{officeId}, #{poNo}) FROM DUAL
+  </select>
+
+</mapper>

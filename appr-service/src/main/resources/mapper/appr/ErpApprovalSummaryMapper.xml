@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.appr.main.mapper.ErpApprovalSummaryMapper">
+
+    <resultMap id="ErpApprovalStatRowMap" type="com.ocic.onerp.appr.main.dto.ErpApprovalStatRow">
+        <result property="code" column="CODE"/>
+        <result property="name" column="NAME"/>
+        <result property="cnt" column="CNT"/>
+    </resultMap>
+
+    <select id="selectErpApprovalSummary" resultMap="ErpApprovalStatRowMap">
+        WITH MAPPED AS (
+            SELECT
+                CASE
+                    WHEN GW.STATUS_CODE IN ('0','1','9') THEN 'P'
+                    WHEN GW.STATUS_CODE IN ('7') THEN 'H'
+                    WHEN GW.STATUS_CODE IN ('4','8') THEN 'R'
+                    WHEN GW.STATUS_CODE IN ('3','A1') THEN 'C'
+                    WHEN GW.STATUS_CODE IN ('2','5','6') THEN 'W'
+                    ELSE ''
+                END AS STATUS
+            FROM ONERP_APP_DOCUMENT GW
+            WHERE 1 = 1
+                AND GW.DOC_NO LIKE #{officeId} || '%'
+                AND GW.CREATED_AT >= TO_DATE(TO_CHAR(SYSDATE, 'YYYYMM') || '01', 'yyyymmdd')
+                AND GW.CREATED_AT &lt;= SYSDATE
+                AND GW.WRITER_GUID = #{writerGuid}
+        ),
+        CNT_BY_STATUS AS (
+            SELECT STATUS, COUNT(*) AS CNT
+            FROM MAPPED
+            WHERE STATUS IN ('P','H','R','C','W')
+            GROUP BY STATUS
+        )
+        SELECT Q.CODE, Q.NAME, Q.CNT
+        FROM (
+            SELECT 'T' AS CODE, '전체' AS NAME, NVL(SUM(CNT), 0) AS CNT
+            FROM CNT_BY_STATUS
+            UNION ALL
+            SELECT X.CODE, X.NAME, NVL(C.CNT, 0) AS CNT
+            FROM (
+                SELECT 'P' AS CODE, '진행중' AS NAME FROM DUAL
+                UNION ALL SELECT 'H' AS CODE, '보류' AS NAME FROM DUAL
+                UNION ALL SELECT 'R' AS CODE, '반려' AS NAME FROM DUAL
+                UNION ALL SELECT 'C' AS CODE, '완료' AS NAME FROM DUAL
+                UNION ALL SELECT 'W' AS CODE, '결재대기' AS NAME FROM DUAL
+            ) X
+            LEFT OUTER JOIN CNT_BY_STATUS C ON X.CODE = C.STATUS
+        ) Q
+        ORDER BY Q.CODE
+    </select>
+
+</mapper>

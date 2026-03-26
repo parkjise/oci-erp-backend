@@ -1,0 +1,250 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.ma.budget.master.mapper.ProjectRegistMapper">
+
+    <!-- ================================================= -->
+    <!-- 프로젝트 트리 조회 -->
+    <!-- AS-IS: ACAC108E0Dao.selectListTree -->
+    <!-- ================================================= -->
+    <select id="selectListTree"
+            parameterType="com.ocic.onerp.ma.budget.master.dto.request.ProjectRegistSrchRequest"
+            resultType="com.ocic.onerp.ma.budget.master.dto.response.ProjectRegistTreeResponse">
+        /* com.ocic.onerp.ma.budget.master.mapper.ProjectRegistMapper.selectListTree : 프로젝트 트리 조회 */
+        SELECT OFFICE_ID
+              ,PROJECT_ID
+              ,PROJECT_NAME
+              ,PARENT_PJ_ID
+              ,LEVEL AS "level"
+        FROM   CD_PROJECT
+        WHERE  OFFICE_ID = #{asOfficeId}
+        START WITH PARENT_PJ_ID IS NULL
+        CONNECT BY PRIOR PROJECT_ID = PARENT_PJ_ID
+        ORDER SIBLINGS BY PROJECT_NAME
+    </select>
+
+    <!-- ================================================= -->
+    <!-- 프로젝트 목록 조회 -->
+    <!-- AS-IS: ACAC108E0Dao.selectListHeader -->
+    <!-- ================================================= -->
+    <select id="selectListHeader"
+            parameterType="com.ocic.onerp.ma.budget.master.dto.request.ProjectRegistSrchRequest"
+            resultType="com.ocic.onerp.ma.budget.master.dto.response.ProjectRegistListResponse">
+        /* com.ocic.onerp.ma.budget.master.mapper.ProjectRegistMapper.selectListHeader : 프로젝트 목록 조회 */
+        SELECT OFFICE_ID
+              ,ORG_ID
+              ,ORG_ID           AS ORI_ORG_ID
+              ,PROJECT_ID
+              ,PROJECT_ID       AS ORI_PROJECT_ID
+              ,PROJECT_NAME
+              ,ACT_PJ_YN
+              ,PARENT_PJ_ID
+              ,SUMMARY_YN
+              ,BUDGET_CONTROL_YN
+              ,USE_YN
+              ,REM
+              ,APAMT
+              ,ARAMT
+              ,COST_CODE
+              ,TO_CHAR(START_DATE, 'YYYY-MM-DD') AS START_DATE
+              ,TO_CHAR(END_DATE, 'YYYY-MM-DD')   AS END_DATE
+              ,TO_CHAR(EFFECTIVE, 'YYYY-MM-DD')   AS EFFECTIVE
+              ,PROJECT_GUBUN
+              ,REGEXP_REPLACE(PROJECT_TYPE, '^[0-9]+\.', '')       AS PROJECT_TYPE
+              ,REGEXP_REPLACE(PROJECT_PURPOSE, '^[0-9]+\.', '')    AS PROJECT_PURPOSE
+              ,'' AS USER_NAME
+              ,ATTRIBUTE1
+              ,ATTRIBUTE2
+              ,ATTRIBUTE3
+              ,ATTRIBUTE4
+              ,ATTRIBUTE5
+              ,ATTRIBUTE6
+              ,ATTRIBUTE7
+              ,ATTRIBUTE8
+              ,ATTRIBUTE9
+              ,ATTRIBUTE10
+              ,CREATED_BY
+              ,CREATION_DATE
+              ,LAST_UPDATED_BY
+              ,LAST_UPDATE_DATE
+              ,PROGRAM_ID
+              ,TERMINAL_ID
+              ,EAT_KEY
+              ,DOC_ID
+        FROM   CD_PROJECT
+        WHERE  OFFICE_ID = #{asOfficeId}
+        AND    ORG_ID LIKE '%' || #{asOrgId} || '%'
+        AND    PROJECT_ID LIKE '%' || #{asPjId} || '%'
+        AND    PROJECT_NAME LIKE '%' || #{asPjName} || '%'
+        ORDER BY PARENT_PJ_ID
+    </select>
+
+    <!-- ================================================= -->
+    <!-- 공정코드 목록 조회 -->
+    <!-- AS-IS: ACAC108E0Dao.selectCostCodeList -->
+    <!-- ================================================= -->
+    <select id="selectCostCodeList"
+            parameterType="com.ocic.onerp.ma.budget.master.dto.request.ProjectRegistCostCodeSrchRequest"
+            resultType="com.ocic.onerp.ma.budget.master.dto.response.ProjectRegistCostCodeListResponse">
+        /* com.ocic.onerp.ma.budget.master.mapper.ProjectRegistMapper.selectCostCodeList : 공정코드 목록 조회 */
+        SELECT COST_CODE
+              ,COST_CODE_NAME
+              ,COST_LEVEL
+        FROM   COST.CD_COSTCODE
+        WHERE  OFFICE_ID    = #{asOfficeId}
+        AND    ORG_ID       = #{asOrgId}
+        AND    DECODE(#{asCostLevel}, '%', '%', COST_LEVEL)       = #{asCostLevel}
+        AND    DECODE(#{asCostPart}, '%', '%', COST_PART)         = #{asCostPart}
+        AND    DECODE(#{asEnabledFlag}, '%', '%', ENABLED_FLAG)   = #{asEnabledFlag}
+    </select>
+
+    <!-- ================================================= -->
+    <!-- 프로젝트 신규 등록 -->
+    <!-- AS-IS: ACAC108E0Dao.insertHeader -->
+    <!-- ================================================= -->
+    <insert id="insertHeader"
+            parameterType="com.ocic.onerp.ma.budget.master.dto.request.ProjectRegistData">
+        /* com.ocic.onerp.ma.budget.master.mapper.ProjectRegistMapper.insertHeader : 프로젝트 신규 등록 */
+        INSERT INTO CD_PROJECT (
+            OFFICE_ID
+           ,ORG_ID
+           ,PROJECT_ID
+           ,PROJECT_NAME
+           ,ACT_PJ_YN
+           ,PARENT_PJ_ID
+           ,SUMMARY_YN
+           ,BUDGET_CONTROL_YN
+           ,USE_YN
+           ,REM
+           ,APAMT
+           ,ARAMT
+           ,COST_CODE
+           ,START_DATE
+           ,END_DATE
+           ,EFFECTIVE
+           ,PROJECT_GUBUN
+           ,PROJECT_TYPE
+           ,PROJECT_PURPOSE
+           ,ATTRIBUTE1
+           ,ATTRIBUTE2
+           ,ATTRIBUTE3
+           ,ATTRIBUTE4
+           ,ATTRIBUTE5
+           ,ATTRIBUTE6
+           ,ATTRIBUTE7
+           ,ATTRIBUTE8
+           ,ATTRIBUTE9
+           ,ATTRIBUTE10
+           ,EAT_KEY
+           ,DOC_ID
+           ,CREATED_BY
+           ,CREATION_DATE
+           ,LAST_UPDATED_BY
+           ,LAST_UPDATE_DATE
+           ,PROGRAM_ID
+           ,TERMINAL_ID
+        )
+        VALUES (
+            #{data.officeId}
+           ,#{data.orgId}
+           ,#{data.projectId}
+           ,#{data.projectName}
+           ,#{data.actPjYn}
+           ,NVL(#{data.parentPjId}, 'T')
+           ,#{data.summaryYn}
+           ,#{data.budgetControlYn}
+           ,#{data.useYn}
+           ,#{data.rem}
+           ,#{data.apamt}
+           ,#{data.aramt}
+           ,#{data.costCode}
+           ,#{data.startDate}
+           ,#{data.endDate}
+           ,#{data.effective}
+           ,#{data.projectGubun}
+           ,#{data.projectType}
+           ,#{data.projectPurpose}
+           ,#{data.attribute1}
+           ,#{data.attribute2}
+           ,#{data.attribute3}
+           ,#{data.attribute4}
+           ,#{data.attribute5}
+           ,#{data.attribute6}
+           ,#{data.attribute7}
+           ,#{data.attribute8}
+           ,#{data.attribute9}
+           ,#{data.attribute10}
+           ,#{data.eatKey}
+           ,#{data.docId}
+           ,#{data.lastUpdatedBy}
+           ,SYSDATE
+           ,#{data.lastUpdatedBy}
+           ,SYSDATE
+           ,#{data.programId}
+           ,#{data.terminalId}
+        )
+    </insert>
+
+    <!-- ================================================= -->
+    <!-- 프로젝트 수정 -->
+    <!-- AS-IS: ACAC108E0Dao.updateHeader -->
+    <!-- ================================================= -->
+    <update id="updateHeader"
+            parameterType="com.ocic.onerp.ma.budget.master.dto.request.ProjectRegistData">
+        /* com.ocic.onerp.ma.budget.master.mapper.ProjectRegistMapper.updateHeader : 프로젝트 수정 */
+        UPDATE CD_PROJECT
+        SET    OFFICE_ID          = #{data.officeId}
+              ,ORG_ID             = #{data.orgId}
+              ,PROJECT_ID         = #{data.projectId}
+              ,PROJECT_NAME       = #{data.projectName}
+              ,ACT_PJ_YN          = #{data.actPjYn}
+              ,PARENT_PJ_ID       = NVL(#{data.parentPjId}, 'T')
+              ,SUMMARY_YN         = #{data.summaryYn}
+              ,BUDGET_CONTROL_YN  = #{data.budgetControlYn}
+              ,USE_YN             = #{data.useYn}
+              ,REM                = #{data.rem}
+              ,APAMT              = #{data.apamt}
+              ,ARAMT              = #{data.aramt}
+              ,COST_CODE          = #{data.costCode}
+              ,START_DATE         = #{data.startDate}
+              ,END_DATE           = #{data.endDate}
+              ,EFFECTIVE          = #{data.effective}
+              ,PROJECT_GUBUN      = #{data.projectGubun}
+              ,PROJECT_TYPE       = #{data.projectType}
+              ,PROJECT_PURPOSE    = #{data.projectPurpose}
+              ,ATTRIBUTE1         = #{data.attribute1}
+              ,ATTRIBUTE2         = #{data.attribute2}
+              ,ATTRIBUTE3         = #{data.attribute3}
+              ,ATTRIBUTE4         = #{data.attribute4}
+              ,ATTRIBUTE5         = #{data.attribute5}
+              ,ATTRIBUTE6         = #{data.attribute6}
+              ,ATTRIBUTE7         = #{data.attribute7}
+              ,ATTRIBUTE8         = #{data.attribute8}
+              ,ATTRIBUTE9         = #{data.attribute9}
+              ,ATTRIBUTE10        = #{data.attribute10}
+              ,EAT_KEY            = #{data.eatKey}
+              ,DOC_ID             = #{data.docId}
+              ,LAST_UPDATED_BY    = #{data.lastUpdatedBy}
+              ,LAST_UPDATE_DATE   = SYSDATE
+              ,PROGRAM_ID         = #{data.programId}
+              ,TERMINAL_ID        = #{data.terminalId}
+        WHERE  OFFICE_ID   = #{data.officeId}
+        AND    ORG_ID      = #{data.oriOrgId}
+        AND    PROJECT_ID  = #{data.oriProjectId}
+    </update>
+
+    <!-- ================================================= -->
+    <!-- 프로젝트 삭제 -->
+    <!-- AS-IS: ACAC108E0Dao.deleteHeader -->
+    <!-- ================================================= -->
+    <delete id="deleteHeader"
+            parameterType="com.ocic.onerp.ma.budget.master.dto.request.ProjectRegistData">
+        /* com.ocic.onerp.ma.budget.master.mapper.ProjectRegistMapper.deleteHeader : 프로젝트 삭제 */
+        DELETE
+        FROM   CD_PROJECT
+        WHERE  OFFICE_ID   = #{data.officeId}
+        AND    ORG_ID      = #{data.oriOrgId}
+        AND    PROJECT_ID  = #{data.projectId}
+    </delete>
+
+</mapper>
+

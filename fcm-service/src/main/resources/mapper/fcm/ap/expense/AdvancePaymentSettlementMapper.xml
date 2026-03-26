@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : AdvancePaymentSettlementMapper.xml (fcm-service)
+  설명        : 선급정산내역 조회를 위한 MyBatis 매퍼 XML 파일
+  변경이력    :
+  - 2026.02.09 : 최초 작성
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.fcm.ap.expense.mapper.AdvancePaymentSettlementMapper">
+    <select id="selectHeaderList" 
+            resultType="com.ocic.onerp.fcm.ap.expense.dto.response.AdvancePaymentSettlementResponse"
+            parameterType="com.ocic.onerp.fcm.ap.expense.dto.request.AdvancePaymentSettlementRequest"
+            fetchSize="1000">
+        SELECT
+        H.INV_APPROVE_YN                        AS appYn,
+        H.MK_DEPT_NAME                          AS mkDeptName,
+        TO_CHAR(H.GL_DATE, 'YYYYMMDD')          AS glDate,
+        H.INVOICE_NO                            AS invoiceNo,
+        V.SEQ_PAY_CERTF                         AS invSeq,
+        H.FH_PAY_HOPE_MTHD                      AS invoiceType,
+        H.REQ_PER                               AS reqPer,
+        H.REQ_PER_NME                           AS reqPerName,
+        H.CST_PAY_MTHD                          AS cstPayMthd,
+        H.PAYMENT_TERMS                         AS paymentTerms,
+        H.PAY_HOPE_DATE                         AS payHopeDate,
+        H.CURR_UNIT                             AS currUnit,
+        H.EXCHANGE_RATE_TYPE                    AS exRateType,
+        H.EXCHANGE_RATE                         AS exRate,
+        DECODE(V.CURRENCY, #{AS_G_CURR}, NVL(V.OCCUR_AMT, 0), NVL(V.FRGN_CURR_AMT, 0)) AS reqAmt,
+        H.VNDR_DEPT             AS matchOption,
+        H.CUSTNO                AS cusCde,
+        H.REGTNO                AS regtNo,
+        H.CUSTNAME              AS cusName,
+        V.REM                   AS description,
+        H.GL_SLIP_NO            AS glSlipNo,
+        H.MAKE_USER_ID          AS makeUserId,
+        H.MAKE_USER_NAME        AS makeUserName,
+        H.STATUS                AS status,
+        H.STATUS_NAME           AS statusName,
+        V.MK_OFFICE_ID          AS mkOfficeId,
+        V.MK_DEPT_PAY_CERTF     AS mkDeptPayCertf,
+        V.MK_DATE_PAY_CERTF     AS mkDatePayCertf,
+        V.SER_PAY_CERTF         AS serPayCertf,
+        H.SLP_HEADER_ID         AS slpHeaderId,
+        H.MGMT_NBR              AS mgmtNbr,
+        H.PAY_CUS_CDE           AS payCusCde,
+        H.PAY_CUST_NAME         AS payCusName,
+        V.DVS                   AS dvs,
+        V.ORG_ID                AS orgId,
+        V.ACC_CODE              AS accCde,
+        V.ACC_NAME              AS accName,
+        H.PAY_CERTF_ACK_DATE    AS payCertfAckDate,
+        H.PAID_DATE             AS paidDate,
+        V.BLT_OFFICE_ID         AS bltOfficeId,
+        V.BLT_DEPT_ACK_SLP      AS bltDeptAckSlp,
+        V.BLT_DATE_ACK_SLP      AS bltDateAckSlp,
+        V.SER_ACK_SLP           AS serAckSlp,
+        H.CARD_NBR              AS cardNbr,
+        H.CARD_NBR_NAME         AS accrdcrdMbrName,
+        APPS.F_GET_AP_APPLY_AMT(V.MK_OFFICE_ID, V.MK_DEPT_PAY_CERTF, V.MK_DATE_PAY_CERTF, V.SER_PAY_CERTF, V.SEQ_PAY_CERTF, TO_DATE(#{AS_STD_DATE}, 'YYYYMMDD'),  #{AS_G_CURR}) AS appliedAmtFr,
+        TO_CHAR(TO_DATE(APPS.F_GET_AP_APPLY_DATE(V.MK_OFFICE_ID, V.MK_DEPT_PAY_CERTF, V.MK_DATE_PAY_CERTF, V.SER_PAY_CERTF, #{AS_STD_DATE}, DECODE(H.CURR_UNIT, #{AS_G_CURR}, H.REQ_AMT, H.FRGN_CURR_AMT),  #{AS_G_CURR} ), 'YYYYMMDD'),'YYYYMMDD') AS appliedDate,
+        V.OCCUR_AMT             AS reqAmtKr,
+        F_GET_CURR_FORMAT(#{AS_OFFICE_ID}, H.CURR_UNIT)     AS eCurrFormat,
+        F_GET_CURR_PRECISION(#{AS_OFFICE_ID}, H.CURR_UNIT)  AS eCurrPrecision,
+        V.APPLIED_AMT           AS appliedAmt,
+        V.APPLIED_FRGN_AMT      AS appliedFrgnAmt,
+        V.JAN_AMT               AS janAmt,
+        V.JAN_FRGN_AMT          AS janFrgnAmt,
+        H.REQ_JAN_AMT           AS reqJanAmt,
+        H.REQ_FRGN_JAN_AMT      AS reqFrgnJanAmt,
+        DECODE(H.CURR_UNIT, #{AS_G_CURR}, NVL(H.REQ_AMT,0)-NVL(V.APPLIED_AMT,0), NVL(H.FRGN_CURR_AMT,0)-NVL(V.APPLIED_FRGN_AMT,0)) AS janApplyAmt,
+        DECODE(V.CURRENCY, #{AS_G_CURR}, NVL(V.OCCUR_AMT,0), NVL(V.FRGN_CURR_AMT,0)) - APPS.F_GET_AP_APPLY_AMT(V.MK_OFFICE_ID, V.MK_DEPT_PAY_CERTF, V.MK_DATE_PAY_CERTF, V.SER_PAY_CERTF, V.SEQ_PAY_CERTF, TO_DATE(#{AS_STD_DATE}, 'YYYYMMDD'),  #{AS_G_CURR}) AS cBalance,
+        NVL(V.OCCUR_AMT, 0) - NVL(V.APPLIED_AMT, 0) AS cDiff
+
+
+        FROM	APPS.ACPAYCTFD_V V,
+                APPS.ACPAYCTFH_V H
+
+        WHERE	V.INVOICE_ID				=		H.INVOICE_ID
+
+        AND		H.MK_OFFICE_ID				=		#{AS_OFFICE_ID}
+        <if test="AS_INV_APPROVE_YN != null and AS_INV_APPROVE_YN !='' and AS_INV_APPROVE_YN != 'all'">
+            AND 	H.INV_APPROVE_YN			=       #{AS_INV_APPROVE_YN}
+        </if>
+        <if test="AS_MK_DEPT != null and AS_MK_DEPT !='' and AS_MK_DEPT != 'all'">
+            AND		H.PSSN_DEPT 			LIKE 	#{AS_MK_DEPT}
+        </if>
+        AND 	H.GL_DATE				<![CDATA[<=]]>	TO_DATE(#{AS_STD_DATE}, 'YYYYMMDD')
+        AND		H.PAY_HOPE_MTHD				=		'2'
+        <if test="AS_DESC != null and AS_DESC !='' and AS_DESC != 'all'">
+            AND		UPPER(NVL(V.REM, ' '))	LIKE 	'%'||UPPER(#{AS_DESC})||'%'
+        </if>
+        <if test="AS_DVS != null and AS_DVS !='' and AS_DVS != 'all'">
+            AND		NVL(H.ORG_ID, ' ') 		LIKE 	#{AS_DVS}
+        </if>
+        <if test="AS_CUSTNO != null and AS_CUSTNO !='' and AS_CUSTNO != 'all'">
+            AND		NVL(H.CUSTNO, ' ')		=		#{AS_CUSTNO}
+        </if>
+        <if test="AS_CURR_UNIT != null and AS_CURR_UNIT !='' and AS_CURR_UNIT != 'all'">
+            AND		NVL(H.CURR_UNIT, ' ')	=		#{AS_CURR_UNIT}
+        </if>
+        <if test="AS_INVOICE_NO != null and AS_INVOICE_NO !='' and AS_INVOICE_NO != 'all'">
+            AND		NVL(H.INVOICE_NO, ' ')			LIKE	'%'||#{AS_INVOICE_NO}||'%'
+        </if>
+        <if test="AS_NO_PAID != 'N'.toString()">
+            AND		DECODE(H.CURR_UNIT, #{AS_G_CURR}, NVL(H.REQ_JAN_AMT, 0), NVL(H.REQ_FRGN_JAN_AMT,0)) != 0
+        </if>
+        <if test="AS_NO_APPLIED != 'N'.toString()">
+            AND		DECODE(H.CURR_UNIT, #{AS_G_CURR},  NVL(V.JAN_AMT,0), NVL(V.JAN_FRGN_AMT,0)) != 0
+        </if>
+    </select>
+
+    <select id="selectDetailList" 
+            resultType="com.ocic.onerp.fcm.ap.expense.dto.response.AdvancePaymentSettlementResponse"
+            parameterType="com.ocic.onerp.fcm.ap.expense.dto.request.AdvancePaymentSettlementRequest"
+            fetchSize="1000">
+        SELECT
+            A.INVOICE_NO                                AS invoiceNo,
+            A.APPLY_OFFICE_ID                           AS applyOfficeId,
+            A.APPLY_DEPT_PAY_CERTF                      AS applyDeptPayCertf,
+            A.APPLY_DATE_PAY_CERTF                      AS applyDatePayCertf,
+            A.APPLY_SER_PAY_CERTF                       AS applySerPayCertf,
+            A.APPLY_SEQ_PAY_CERTF                       AS applySeqPayCertf,
+            A.EXCHG_RATE                                AS exchgRate,
+            A.EXCHANGE_RATE                             AS exchangeRate,
+            A.APPLIED_FRGN_AMOUNT                       AS appliedFrgnAmount,
+            A.APPLIED_AMOUNT                            AS appliedAmount,
+            A.APPLIED_AMOUNT_TO                         AS appliedAmountTo,
+            A.GAIN_LOSS                                 AS gainLoss,
+            F_GET_EMP_NAME(H.MK_OFFICE_ID, H.REQ_PER)   AS reqPerName,
+            A.CURR_UNIT                                 AS currUnit,
+            F_GET_CURR_FORMAT(#{AS_MK_OFFICE}, A.CURR_UNIT)  AS eCurrFormat,
+            F_GET_CURR_PRECISION(#{AS_MK_OFFICE}, A.CURR_UNIT)   AS eCurrPrecision
+        FROM	ACCT.ACPREPAY_APPLY A,
+                ACCT.ACPAYCTFD D,
+                ACCT.ACPAYCTFH H
+
+        WHERE	D.INVOICE_ID			=	H.INVOICE_ID
+
+          AND		A.MK_OFFICE_ID			=	#{AS_MK_OFFICE}
+          AND		A.MK_DEPT_PAY_CERTF		=	#{AS_MK_DEPT_DETAIL}
+          AND		A.MK_DATE_PAY_CERTF		=	#{AS_MK_DATE}
+          AND		A.SER_PAY_CERTF			=	TO_NUMBER(#{AS_MK_SER})
+          AND		A.SEQ_PAY_CERTF			=	TO_NUMBER(#{AS_MK_SEQ})
+
+          AND		A.APPLY_OFFICE_ID		=	D.MK_OFFICE_ID (+)
+          AND		A.APPLY_DEPT_PAY_CERTF	=	D.MK_DEPT_PAY_CERTF (+)
+          AND		A.APPLY_DATE_PAY_CERTF	=	D.MK_DATE_PAY_CERTF (+)
+          AND		A.APPLY_SER_PAY_CERTF	=	D.SER_PAY_CERTF	 (+)
+          AND		A.APPLY_SEQ_PAY_CERTF	=	D.SEQ_PAY_CERTF (+)
+
+          AND		NVL(TO_CHAR(H.GL_DATE, 'YYYYMMDD'), #{AS_STND_DATE}) <![CDATA[<=]]> #{AS_STND_DATE}
+    </select>
+</mapper>
+

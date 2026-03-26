@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.system.common.file.mapper.FileMapper">
+
+  <select id="selectFile" resultType="com.ocic.onerp.system.common.file.dto.FileDto" parameterType="com.ocic.onerp.system.common.file.dto.FileSearchRequest">
+    SELECT
+      A.EAT_KEY,
+      A.EAT_IDX,
+      A.EDMS_NAME,
+      A.FILE_NAME,
+      A.REMOTE_FILE,
+      A.REMOTE_PATH,
+      A.EDMS_CODE,
+      A.FILE_SIZE,
+      (SELECT EDMS_NAME FROM MCF_EDMS_MANAGER EM WHERE EM.EDMS_CODE = A.EDMS_CODE) AS INFORMATION,
+      A.CREATE_DATE,
+      A.CREATE_USER,
+      B.EMP_NAME AS CREATE_USERNAME,
+      A.MODIFY_DATE,
+      A.MODIFY_USER,
+      C.EMP_NAME AS MODIFY_USERNAME,
+      A.DEPTCODE,
+      A.CHANGE_WEBIMG,
+      A.IO_FLAG,
+      A.POLARIS_ID,
+      A.POLARIS_STAMP,
+      A.POLARIS_STATUS,
+      A.CONFIRM_STATUS
+    FROM
+      MCF_EDMS_FILE A
+      LEFT OUTER JOIN PF_EMPLOYEE B ON A.CREATE_USER = B.EMP_CODE
+      LEFT OUTER JOIN PF_EMPLOYEE C ON A.MODIFY_USER = C.EMP_CODE
+    WHERE A.EAT_KEY = #{asKey, jdbcType=NUMERIC}
+    <if test="asIdx != null and asIdx != ''">
+      AND A.EAT_IDX = #{asIdx}
+    </if>
+    ORDER BY A.EAT_KEY, A.EAT_IDX
+  </select>
+
+  <insert id="insertFile" parameterType="com.ocic.onerp.system.common.file.dto.FileUploadRequest">
+    INSERT INTO MCF_EDMS_FILE (
+      EAT_KEY,
+      EAT_IDX,
+      EDMS_NAME,
+      FILE_NAME,
+      REMOTE_FILE,
+      REMOTE_PATH,
+      EDMS_CODE,
+      FILE_SIZE,
+      INFORMATION,
+      DEPTCODE,
+      CHANGE_WEBIMG,
+      IO_FLAG,
+      CREATE_DATE,
+      CREATE_USER,
+      MODIFY_DATE,
+      MODIFY_USER
+    ) VALUES (
+      #{eatKey},
+      #{eatIdx},
+      COALESCE(NVL(#{edmsName}, ''), REGEXP_REPLACE(#{fileName}, '\.[^\.]+$', '')),
+      #{fileName},
+      #{remoteFile},
+      #{remotePath},
+      #{edmsCode},
+      #{fileSize},
+      #{information},
+      #{deptcode},
+      #{changeWebimg},
+      #{ioFlag},
+      SYSDATE,
+      #{createUser},
+      SYSDATE,
+      #{modifyUser}
+    )
+  </insert>
+
+  <delete id="deleteFile" parameterType="com.ocic.onerp.system.common.file.dto.FileSearchRequest">
+    DELETE FROM MCF_EDMS_FILE
+    WHERE EAT_KEY = #{asKey, jdbcType=NUMERIC}
+    <if test="asIdx != null and asIdx != ''">
+      AND EAT_IDX = #{asIdx}
+    </if>
+  </delete>
+
+  <select id="selectEatKeySeq" resultType="com.ocic.onerp.system.common.file.dto.EatKeyResponse">
+    SELECT MCF_EDMS_FILE_SEQ.NEXTVAL AS EAT_KEY FROM DUAL
+  </select>
+
+  <insert id="insertIndex" parameterType="com.ocic.onerp.system.common.file.dto.EatKeyRequest">
+    INSERT INTO MCF_EDMS_INDEX (
+      EAT_KEY,
+      EAT_PATH,
+      CREATE_DATE,
+      CREATE_USER
+    ) VALUES (
+      #{eatKey},
+      COALESCE(#{eatPath}, TO_CHAR(SYSDATE, 'yyyy/mm/dd')),
+      SYSDATE,
+      #{createUser}
+    )
+  </insert>
+
+  <select id="selectMaxEatIdx" resultType="string">
+    SELECT MAX(EAT_IDX) AS MAX_EAT_IDX
+    FROM MCF_EDMS_FILE
+    WHERE EAT_KEY = #{eatKey}
+  </select>
+
+</mapper>
+

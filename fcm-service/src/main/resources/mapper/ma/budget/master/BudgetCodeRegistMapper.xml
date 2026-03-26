@@ -1,0 +1,489 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.ma.budget.master.mapper.BudgetCodeRegistMapper">
+
+    <!-- ================================================= -->
+    <!-- 부서 계층 조회 -->
+    <!-- ================================================= -->
+    <select id="selectDeptHier" 
+            parameterType="com.ocic.onerp.ma.budget.master.dto.request.BudgetCodeRegistHierSrchRequest"
+            resultType="com.ocic.onerp.ma.budget.master.dto.response.BudgetCodeRegistHierResponse">
+        /* com.ocic.onerp.ma.budget.master.mapper.BudgetCodeRegistMapper.selectDeptHier : 부서 계층 조회 */
+        SELECT DISTINCT BG_CTL_NAME AS deptName
+                      , BG_CTL_NAME AS deptCode
+        FROM   BG_DEPT_HIER
+        WHERE  OFFICE_ID = #{asOfficeId}
+        
+        UNION ALL
+        
+        SELECT 'ALL' AS deptName
+             , '%' AS deptCode
+        FROM   DUAL
+    </select>
+
+    <!-- ================================================= -->
+    <!-- 계정 계층 조회 -->
+    <!-- ================================================= -->
+    <select id="selectAcctHier" 
+            parameterType="com.ocic.onerp.ma.budget.master.dto.request.BudgetCodeRegistHierSrchRequest"
+            resultType="com.ocic.onerp.ma.budget.master.dto.response.BudgetCodeRegistHierResponse">
+        /* com.ocic.onerp.ma.budget.master.mapper.BudgetCodeRegistMapper.selectAcctHier : 계정 계층 조회 */
+        SELECT DISTINCT BG_CTL_NAME AS deptName
+                      , BG_CTL_NAME AS deptCode
+        FROM   BG_ACCT_HIER
+        WHERE  OFFICE_ID = #{asOfficeId}
+        
+        UNION ALL
+        
+        SELECT 'ALL' AS deptName
+             , '%' AS deptCode
+        FROM   DUAL
+    </select>
+
+    <!-- ================================================= -->
+    <!-- 프로젝트 계층 조회 -->
+    <!-- ================================================= -->
+    <select id="selectProjectHier" 
+            parameterType="com.ocic.onerp.ma.budget.master.dto.request.BudgetCodeRegistHierSrchRequest"
+            resultType="com.ocic.onerp.ma.budget.master.dto.response.BudgetCodeRegistHierResponse">
+        /* com.ocic.onerp.ma.budget.master.mapper.BudgetCodeRegistMapper.selectProjectHier : 프로젝트 계층 조회 */
+        SELECT DISTINCT BG_CTL_NAME AS deptName
+                      , BG_CTL_NAME AS deptCode
+        FROM   BG_PROJECT_HIER
+        WHERE  OFFICE_ID = #{asOfficeId}
+        
+        UNION ALL
+        
+        SELECT 'ALL' AS deptName
+             , '%' AS deptCode
+        FROM   DUAL
+    </select>
+
+    <!-- ================================================= -->
+    <!-- 기간 계층 조회 -->
+    <!-- ================================================= -->
+    <select id="selectPeriodHier" 
+            parameterType="com.ocic.onerp.ma.budget.master.dto.request.BudgetCodeRegistHierSrchRequest"
+            resultType="com.ocic.onerp.ma.budget.master.dto.response.BudgetCodeRegistHierResponse">
+        /* com.ocic.onerp.ma.budget.master.mapper.BudgetCodeRegistMapper.selectPeriodHier : 기간 계층 조회 */
+        SELECT DISTINCT BG_CTL_NAME AS deptName
+                      , BG_CTL_NAME AS deptCode
+        FROM   BG_PERIOD_HIER
+        WHERE  OFFICE_ID = #{asOfficeId}
+        
+        UNION ALL
+        
+        SELECT 'ALL' AS deptName
+             , '%' AS deptCode
+        FROM   DUAL
+    </select>
+
+    <!-- ================================================= -->
+    <!-- 부서 탭 목록 조회 -->
+    <!-- ================================================= -->
+    <select id="selectListTabDept" 
+            parameterType="com.ocic.onerp.ma.budget.master.dto.request.BudgetCodeRegistSrchRequest"
+            resultType="com.ocic.onerp.ma.budget.master.dto.response.BudgetCodeRegistDeptListResponse">
+        /* com.ocic.onerp.ma.budget.master.mapper.BudgetCodeRegistMapper.selectListTabDept : 부서 탭 목록 조회 */
+        SELECT OFFICE_ID AS officeId
+             , BG_CTL_NAME AS bgCtlName
+             , PARENT_CODE AS parentCode
+             , PARENT_NAME AS parentName
+             , CHILD_CODE AS childCode
+             , CHILD_NAME AS childName
+             , BG_CTL_NAME AS tBgCtlName
+             , PARENT_CODE AS tParentCode
+             , CHILD_CODE AS tChildCode
+        FROM   BG_DEPT_HIER
+        WHERE  OFFICE_ID = #{asOfficeId}
+        <if test="asBgCtlName != null and asBgCtlName != ''">
+        AND    BG_CTL_NAME LIKE '%' || #{asBgCtlName} || '%'
+        </if>
+    </select>
+
+    <!-- ================================================= -->
+    <!-- 계정 탭 목록 조회 -->
+    <!-- ================================================= -->
+    <select id="selectListTabAccount" 
+            parameterType="com.ocic.onerp.ma.budget.master.dto.request.BudgetCodeRegistSrchRequest"
+            resultType="com.ocic.onerp.ma.budget.master.dto.response.BudgetCodeRegistAccountListResponse">
+        /* com.ocic.onerp.ma.budget.master.mapper.BudgetCodeRegistMapper.selectListTabAccount : 계정 탭 목록 조회 */
+        SELECT OFFICE_ID AS officeId
+             , BG_CTL_NAME AS bgCtlName
+             , PARENT_CODE AS parentCode
+             , PARENT_NAME AS parentName
+             , CHILD_CODE AS childCode
+             , CHILD_NAME AS childName
+             , BG_CTL_NAME AS tBgCtlName
+             , PARENT_CODE AS tParentCode
+             , CHILD_CODE AS tChildCode
+        FROM   BG_ACCT_HIER
+        WHERE  OFFICE_ID = #{asOfficeId}
+        <if test="asBgCtlName != null and asBgCtlName != ''">
+        AND    BG_CTL_NAME LIKE '%' || #{asBgCtlName} || '%'
+        </if>
+    </select>
+
+    <!-- ================================================= -->
+    <!-- 프로젝트 탭 목록 조회 -->
+    <!-- ================================================= -->
+    <select id="selectListTabProject" 
+            parameterType="com.ocic.onerp.ma.budget.master.dto.request.BudgetCodeRegistSrchRequest"
+            resultType="com.ocic.onerp.ma.budget.master.dto.response.BudgetCodeRegistProjectListResponse">
+        /* com.ocic.onerp.ma.budget.master.mapper.BudgetCodeRegistMapper.selectListTabProject : 프로젝트 탭 목록 조회 */
+        SELECT A.OFFICE_ID AS officeId
+             , A.ATTRIBUTE1 AS attribute1
+             , A.BG_CTL_NAME AS bgCtlName
+             , A.CHILD_CODE AS childCode
+             , A.CHILD_NAME AS childName
+             , A.PARENT_CODE AS parentCode
+             , A.PARENT_NAME AS parentName
+             , A.BG_CTL_NAME AS tBgCtlName
+             , A.PARENT_CODE AS tParentCode
+             , A.CHILD_CODE AS tChildCode
+        FROM   BG_PROJECT_HIER A
+        WHERE  A.OFFICE_ID = #{asOfficeId}
+        <if test="asBgCtlName != null and asBgCtlName != ''">
+        AND    A.BG_CTL_NAME LIKE '%' || #{asBgCtlName} || '%'
+        </if>
+    </select>
+
+    <!-- ================================================= -->
+    <!-- 기간 탭 목록 조회 -->
+    <!-- ================================================= -->
+    <select id="selectListTabPeriod" 
+            parameterType="com.ocic.onerp.ma.budget.master.dto.request.BudgetCodeRegistSrchRequest"
+            resultType="com.ocic.onerp.ma.budget.master.dto.response.BudgetCodeRegistPeriodListResponse">
+        /* com.ocic.onerp.ma.budget.master.mapper.BudgetCodeRegistMapper.selectListTabPeriod : 기간 탭 목록 조회 */
+        SELECT OFFICE_ID AS officeId
+             , BG_CTL_NAME AS bgCtlName
+             , PARENT_CODE AS parentCode
+             , PARENT_NAME AS parentName
+             , CHILD_CODE AS childCode
+             , CHILD_NAME AS childName
+             , BG_CTL_NAME AS tBgCtlName
+             , PARENT_CODE AS tParentCode
+             , CHILD_CODE AS tChildCode
+        FROM   BG_PERIOD_HIER
+        WHERE  OFFICE_ID = #{asOfficeId}
+        <if test="asBgCtlName != null and asBgCtlName != ''">
+        AND    BG_CTL_NAME LIKE '%' || #{asBgCtlName} || '%'
+        </if>
+    </select>
+
+    <!-- ================================================= -->
+    <!-- 미할당부서 탭 목록 조회 -->
+    <!-- ================================================= -->
+    <select id="selectListTabUnassigned" 
+            parameterType="com.ocic.onerp.ma.budget.master.dto.request.BudgetCodeRegistSrchRequest"
+            resultType="com.ocic.onerp.ma.budget.master.dto.response.BudgetCodeRegistUnassignedListResponse">
+        /* com.ocic.onerp.ma.budget.master.mapper.BudgetCodeRegistMapper.selectListTabUnassigned : 미할당부서 탭 목록 조회 */
+        SELECT C.OFFICE_ID AS officeId
+             , C.DEPT_CDE AS deptCde
+             , C.DEPT_NME AS deptNme
+             , B.BG_CTL_NAME AS bgCtlName
+             , B.PARENT_CODE AS parentCode
+             , B.PARENT_NAME AS parentName
+             , B.CHILD_CODE AS childCode
+             , B.CHILD_NAME AS childName
+        FROM   CMDEPTCD C
+        LEFT OUTER JOIN BG_DEPT_HIER B
+          ON   C.DEPT_CDE = B.CHILD_CODE
+        WHERE  C.OFFICE_ID = #{asOfficeId}
+        AND    COALESCE(C.AC_USE_YNO, 'N') = 'Y'
+        AND    B.CHILD_CODE IS NULL
+    </select>
+
+    <!-- ================================================= -->
+    <!-- 부서 신규 등록 -->
+    <!-- ================================================= -->
+    <insert id="insertDeptHeader" 
+            parameterType="com.ocic.onerp.ma.budget.master.dto.request.BudgetCodeRegistDeptData">
+        /* com.ocic.onerp.ma.budget.master.mapper.BudgetCodeRegistMapper.insertDeptHeader : 부서 신규 등록 */
+        INSERT INTO BG_DEPT_HIER (
+            OFFICE_ID,
+            BG_CTL_NAME,
+            PARENT_CODE,
+            PARENT_NAME,
+            CHILD_CODE,
+            CHILD_NAME,
+            CREATED_BY,
+            CREATION_DATE,
+            LAST_UPDATED_BY,
+            LAST_UPDATE_DATE,
+            PROGRAM_ID,
+            TERMINAL_ID
+        )
+        VALUES (
+            #{data.officeId},
+            #{data.bgCtlName},
+            #{data.parentCode},
+            #{data.parentName},
+            #{data.childCode},
+            #{data.childName},
+            #{data.lastUpdatedBy},
+            SYSDATE,
+            #{data.lastUpdatedBy},
+            SYSDATE,
+            #{data.programId},
+            #{data.terminalId}
+        )
+    </insert>
+
+    <!-- ================================================= -->
+    <!-- 부서 수정 -->
+    <!-- ================================================= -->
+    <update id="updateDeptHeader" 
+            parameterType="com.ocic.onerp.ma.budget.master.dto.request.BudgetCodeRegistDeptData">
+        /* com.ocic.onerp.ma.budget.master.mapper.BudgetCodeRegistMapper.updateDeptHeader : 부서 수정 */
+        UPDATE BG_DEPT_HIER
+        SET    BG_CTL_NAME      = #{data.bgCtlName},
+               PARENT_CODE      = #{data.parentCode},
+               PARENT_NAME      = #{data.parentName},
+               CHILD_CODE       = #{data.childCode},
+               CHILD_NAME       = #{data.childName},
+               LAST_UPDATED_BY  = #{data.lastUpdatedBy},
+               LAST_UPDATE_DATE = SYSDATE,
+               PROGRAM_ID       = #{data.programId},
+               TERMINAL_ID      = #{data.terminalId}
+        WHERE  OFFICE_ID = #{data.officeId}
+        AND    BG_CTL_NAME = #{data.tBgCtlName}
+        AND    PARENT_CODE = #{data.tParentCode}
+        AND    CHILD_CODE = #{data.tChildCode}
+    </update>
+
+    <!-- ================================================= -->
+    <!-- 부서 삭제 -->
+    <!-- ================================================= -->
+    <delete id="deleteDeptHeader" 
+            parameterType="com.ocic.onerp.ma.budget.master.dto.request.BudgetCodeRegistDeptData">
+        /* com.ocic.onerp.ma.budget.master.mapper.BudgetCodeRegistMapper.deleteDeptHeader : 부서 삭제 */
+        DELETE 
+        FROM   BG_DEPT_HIER
+        WHERE  OFFICE_ID = #{officeId}
+        AND    BG_CTL_NAME = #{tBgCtlName}
+        AND    PARENT_CODE = #{tParentCode}
+        AND    CHILD_CODE = #{tChildCode}
+    </delete>
+
+    <!-- ================================================= -->
+    <!-- 계정 신규 등록 -->
+    <!-- ================================================= -->
+    <insert id="insertAccountHeader" 
+            parameterType="com.ocic.onerp.ma.budget.master.dto.request.BudgetCodeRegistAccountData">
+        /* com.ocic.onerp.ma.budget.master.mapper.BudgetCodeRegistMapper.insertAccountHeader : 계정 신규 등록 */
+        INSERT INTO BG_ACCT_HIER (
+            OFFICE_ID,
+            BG_CTL_NAME,
+            PARENT_CODE,
+            PARENT_NAME,
+            CHILD_CODE,
+            CHILD_NAME,
+            CREATED_BY,
+            CREATION_DATE,
+            LAST_UPDATED_BY,
+            LAST_UPDATE_DATE,
+            PROGRAM_ID,
+            TERMINAL_ID
+        )
+        VALUES (
+            #{data.officeId},
+            #{data.bgCtlName},
+            #{data.parentCode},
+            #{data.parentName},
+            #{data.childCode},
+            #{data.childName},
+            #{data.lastUpdatedBy},
+            SYSDATE,
+            #{data.lastUpdatedBy},
+            SYSDATE,
+            #{data.programId},
+            #{data.terminalId}
+        )
+    </insert>
+
+    <!-- ================================================= -->
+    <!-- 계정 수정 -->
+    <!-- ================================================= -->
+    <update id="updateAccountHeader" 
+            parameterType="com.ocic.onerp.ma.budget.master.dto.request.BudgetCodeRegistAccountData">
+        /* com.ocic.onerp.ma.budget.master.mapper.BudgetCodeRegistMapper.updateAccountHeader : 계정 수정 */
+        UPDATE BG_ACCT_HIER
+        SET    BG_CTL_NAME      = #{data.bgCtlName},
+               PARENT_CODE      = #{data.parentCode},
+               PARENT_NAME      = #{data.parentName},
+               CHILD_CODE       = #{data.childCode},
+               CHILD_NAME       = #{data.childName},
+               LAST_UPDATED_BY  = #{data.lastUpdatedBy},
+               LAST_UPDATE_DATE = SYSDATE,
+               PROGRAM_ID       = #{data.programId},
+               TERMINAL_ID      = #{data.terminalId}
+        WHERE  OFFICE_ID = #{data.officeId}
+        AND    BG_CTL_NAME = #{data.tBgCtlName}
+        AND    PARENT_CODE = #{data.tParentCode}
+        AND    CHILD_CODE = #{data.tChildCode}
+    </update>
+
+    <!-- ================================================= -->
+    <!-- 계정 삭제 -->
+    <!-- ================================================= -->
+    <delete id="deleteAccountHeader" 
+            parameterType="com.ocic.onerp.ma.budget.master.dto.request.BudgetCodeRegistAccountData">
+        /* com.ocic.onerp.ma.budget.master.mapper.BudgetCodeRegistMapper.deleteAccountHeader : 계정 삭제 */
+        DELETE 
+        FROM   BG_ACCT_HIER
+        WHERE  OFFICE_ID = #{officeId}
+        AND    BG_CTL_NAME = #{tBgCtlName}
+        AND    PARENT_CODE = #{tParentCode}
+        AND    CHILD_CODE = #{tChildCode}
+    </delete>
+
+    <!-- ================================================= -->
+    <!-- 프로젝트 신규 등록 -->
+    <!-- ================================================= -->
+    <insert id="insertProjectHeader" 
+            parameterType="com.ocic.onerp.ma.budget.master.dto.request.BudgetCodeRegistProjectData">
+        /* com.ocic.onerp.ma.budget.master.mapper.BudgetCodeRegistMapper.insertProjectHeader : 프로젝트 신규 등록 */
+        INSERT INTO BG_PROJECT_HIER (
+            OFFICE_ID,
+            ATTRIBUTE1,
+            BG_CTL_NAME,
+            PARENT_CODE,
+            PARENT_NAME,
+            CHILD_CODE,
+            CHILD_NAME,
+            CREATED_BY,
+            CREATION_DATE,
+            LAST_UPDATED_BY,
+            LAST_UPDATE_DATE,
+            PROGRAM_ID,
+            TERMINAL_ID
+        )
+        VALUES (
+            #{data.officeId},
+            #{data.attribute1},
+            #{data.bgCtlName},
+            #{data.parentCode},
+            #{data.parentName},
+            #{data.childCode},
+            #{data.childName},
+            #{data.lastUpdatedBy},
+            SYSDATE,
+            #{data.lastUpdatedBy},
+            SYSDATE,
+            #{data.programId},
+            #{data.terminalId}
+        )
+    </insert>
+
+    <!-- ================================================= -->
+    <!-- 프로젝트 수정 -->
+    <!-- ================================================= -->
+    <update id="updateProjectHeader" 
+            parameterType="com.ocic.onerp.ma.budget.master.dto.request.BudgetCodeRegistProjectData">
+        /* com.ocic.onerp.ma.budget.master.mapper.BudgetCodeRegistMapper.updateProjectHeader : 프로젝트 수정 */
+        UPDATE BG_PROJECT_HIER
+        SET    BG_CTL_NAME      = #{data.bgCtlName},
+               ATTRIBUTE1       = #{data.attribute1},
+               PARENT_CODE      = #{data.parentCode},
+               PARENT_NAME      = #{data.parentName},
+               CHILD_CODE       = #{data.childCode},
+               CHILD_NAME       = #{data.childName},
+               LAST_UPDATED_BY  = #{data.lastUpdatedBy},
+               LAST_UPDATE_DATE = SYSDATE,
+               PROGRAM_ID       = #{data.programId},
+               TERMINAL_ID      = #{data.terminalId}
+        WHERE  OFFICE_ID = #{data.officeId}
+        AND    BG_CTL_NAME = #{data.tBgCtlName}
+        AND    PARENT_CODE = #{data.tParentCode}
+        AND    CHILD_CODE = #{data.tChildCode}
+    </update>
+
+    <!-- ================================================= -->
+    <!-- 프로젝트 삭제 -->
+    <!-- ================================================= -->
+    <delete id="deleteProjectHeader" 
+            parameterType="com.ocic.onerp.ma.budget.master.dto.request.BudgetCodeRegistProjectData">
+        /* com.ocic.onerp.ma.budget.master.mapper.BudgetCodeRegistMapper.deleteProjectHeader : 프로젝트 삭제 */
+        DELETE 
+        FROM   BG_PROJECT_HIER
+        WHERE  OFFICE_ID = #{officeId}
+        AND    BG_CTL_NAME = #{tBgCtlName}
+        AND    PARENT_CODE = #{tParentCode}
+        AND    CHILD_CODE = #{tChildCode}
+    </delete>
+
+    <!-- ================================================= -->
+    <!-- 기간 신규 등록 -->
+    <!-- ================================================= -->
+    <insert id="insertPeriodHeader" 
+            parameterType="com.ocic.onerp.ma.budget.master.dto.request.BudgetCodeRegistPeriodData">
+        /* com.ocic.onerp.ma.budget.master.mapper.BudgetCodeRegistMapper.insertPeriodHeader : 기간 신규 등록 */
+        INSERT INTO BG_PERIOD_HIER (
+            OFFICE_ID,
+            BG_CTL_NAME,
+            PARENT_CODE,
+            PARENT_NAME,
+            CHILD_CODE,
+            CHILD_NAME,
+            CREATED_BY,
+            CREATION_DATE,
+            LAST_UPDATED_BY,
+            LAST_UPDATE_DATE,
+            PROGRAM_ID,
+            TERMINAL_ID
+        )
+        VALUES (
+            #{data.officeId},
+            #{data.bgCtlName},
+            #{data.parentCode},
+            #{data.parentName},
+            #{data.childCode},
+            #{data.childName},
+            #{data.lastUpdatedBy},
+            SYSDATE,
+            #{data.lastUpdatedBy},
+            SYSDATE,
+            #{data.programId},
+            #{data.terminalId}
+        )
+    </insert>
+
+    <!-- ================================================= -->
+    <!-- 기간 수정 -->
+    <!-- ================================================= -->
+    <update id="updatePeriodHeader" 
+            parameterType="com.ocic.onerp.ma.budget.master.dto.request.BudgetCodeRegistPeriodData">
+        /* com.ocic.onerp.ma.budget.master.mapper.BudgetCodeRegistMapper.updatePeriodHeader : 기간 수정 */
+        UPDATE BG_PERIOD_HIER
+        SET    BG_CTL_NAME      = #{data.bgCtlName},
+               PARENT_CODE      = #{data.parentCode},
+               PARENT_NAME      = #{data.parentName},
+               CHILD_CODE       = #{data.childCode},
+               CHILD_NAME       = #{data.childName},
+               LAST_UPDATED_BY  = #{data.lastUpdatedBy},
+               LAST_UPDATE_DATE = SYSDATE,
+               PROGRAM_ID       = #{data.programId},
+               TERMINAL_ID      = #{data.terminalId}
+        WHERE  OFFICE_ID = #{data.officeId}
+        AND    BG_CTL_NAME = #{data.tBgCtlName}
+        AND    PARENT_CODE = #{data.tParentCode}
+        AND    CHILD_CODE = #{data.tChildCode}
+    </update>
+
+    <!-- ================================================= -->
+    <!-- 기간 삭제 -->
+    <!-- ================================================= -->
+    <delete id="deletePeriodHeader" 
+            parameterType="com.ocic.onerp.ma.budget.master.dto.request.BudgetCodeRegistPeriodData">
+        /* com.ocic.onerp.ma.budget.master.mapper.BudgetCodeRegistMapper.deletePeriodHeader : 기간 삭제 */
+        DELETE 
+        FROM   BG_PERIOD_HIER
+        WHERE  OFFICE_ID = #{officeId}
+        AND    BG_CTL_NAME = #{tBgCtlName}
+        AND    PARENT_CODE = #{tParentCode}
+        AND    CHILD_CODE = #{tChildCode}
+    </delete>
+
+</mapper>
+

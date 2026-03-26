@@ -1,0 +1,339 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : UserMapper.xml (system-service)
+  설명        : 사용자(사원) 관리 MyBatis 매퍼 XML 파일
+  변경이력    :
+  - 2025.11.05 : ckkim (최초작성)
+  - 2025.12.03 : ckkim (부서명, 비밀번호변경일자, 시작일자, 직위, 사원번호, 사용자약어, 종사업장, 구매요청권한, 구매결의권한, 근무장소 등 필드 추가)
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.system.org.user.mapper.UserMapper">
+
+    <sql id="userColumns">
+        OFFICE_ID, EMP_CODE, EMP_NAME, DEPT_CODE, USE_YN, EMAIL_ID,
+        CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE, PROGRAM_ID, TERMINAL_ID
+    </sql>
+
+    <select id="findAllUsers" resultType="com.ocic.onerp.system.org.user.dto.UserDto">
+        SELECT
+            <include refid="userColumns"/>
+        FROM PF_EMPLOYEE
+        WHERE USE_YN = 'Y'
+        <!-- PageHelper가 ORDER BY를 자동으로 추가하므로 여기서는 명시하지 않음 -->
+        <!-- 만약 명시적인 기본 정렬이 필요하다면 아래와 같이 추가할 수 있음 -->
+        <!-- ORDER BY EMP_CODE ASC -->
+    </select>
+
+    <!-- 동적 검색: 사용자코드(정확), 사용자명(부분검색), 부서명/부서코드(부분검색)으로 조회 (CMDEPTCD 조인) -->
+    <!-- AS-IS 분석: 소속사업장은 ORG_ID 사용, 근무장소는 WORK_PLACE 사용, 영업사원여부 기본값 NVL(YSALE,'N') -->
+    <select id="findUsers" resultType="com.ocic.onerp.system.org.user.dto.UserDto" parameterType="com.ocic.onerp.system.org.user.dto.UserSearchRequest">
+        SELECT
+            e.OFFICE_ID,
+            e.EMP_CODE,
+            e.EMP_NAME,
+            e.DEPT_CODE,
+            cd.DEPT_NME AS deptName,
+            e.USE_YN,
+            e.EMAIL_ID,
+            e.EMP_ABB_NAME,
+            e.ACPAY_ROLE,
+            e.PURREQ_ROLE,
+            e.PURKPO_ROLE,
+            CASE WHEN e.PO_APROV_ROLE = 'Y' THEN 'YES' WHEN e.PO_APROV_ROLE = 'YES' THEN 'YES' ELSE 'NO' END AS applUseYn,
+            e.BUYER_YN,
+            e.LOCK_YN,
+            TO_CHAR(e.PASSWORD_DATE, 'YYYY-MM-DD') AS passwordDate,
+            e.PSTN_CDE AS pstnCode,
+            code.NAME1 AS pstnName,
+            e.EMAIL_RECEIVE_YN,
+            TO_CHAR(e.START_DATE, 'YYYY-MM-DD') AS startDate,
+            TO_CHAR(e.END_DATE, 'YYYY-MM-DD') AS endDate,
+            e.EMPY_ID,
+            NVL(e.YSALE, 'N') AS ySale,  <!-- AS-IS: 영업사원여부 기본값 'N' -->
+            e.DIVISION_ROLE,
+            e.INSA_DEPT_CHG_YN,
+            e.ORG_ID AS orgId,  <!-- AS-IS: 소속사업장은 ORG_ID 사용 -->
+            e.WORK_PLACE,
+            e.SUB_ORG_ID,
+            e.EMP_IMG_ID,
+            e.CREATED_BY,
+            e.CREATION_DATE,
+            e.LAST_UPDATED_BY,
+            e.LAST_UPDATE_DATE,
+            e.PROGRAM_ID,
+            e.TERMINAL_ID
+        FROM PF_EMPLOYEE e
+        JOIN CMDEPTCD cd
+            ON e.OFFICE_ID = cd.OFFICE_ID
+            AND e.DEPT_CODE = cd.DEPT_CDE
+        LEFT JOIN ONERP_CODES code
+            ON code.MODULE = 'HR'
+            AND code.TYPE = 'PSTNME'
+            AND code.CODE = e.PSTN_CDE
+        <where>
+            AND e.OFFICE_ID = #{officeId}
+            <choose>
+                <when test="useYn != null and useYn != '' and useYn != 'ALL'">
+                    AND e.USE_YN LIKE #{useYn}
+                </when>
+                <otherwise>
+                    <!-- useYn이 null, 빈 문자열, 또는 'ALL'인 경우 전체 조회 -->
+                    AND e.USE_YN LIKE '%'
+                </otherwise>
+            </choose>
+            <if test="empCode != null and empCode != ''">
+                AND e.EMP_CODE LIKE '%'||UPPER(#{empCode})||'%'
+            </if>
+            <if test="empName != null and empName != ''">
+                AND UPPER(e.EMP_NAME) LIKE '%'||UPPER(#{empName})||'%'
+            </if>
+            <if test="department != null and department != ''">
+                AND (
+                    UPPER(cd.DEPT_NME) LIKE '%'||UPPER(#{department})||'%'
+                    OR UPPER(cd.DEPT_CDE) LIKE '%'||UPPER(#{department})||'%'
+                )
+            </if>
+        </where>
+    </select>
+
+    <!-- 페이징 없이 전체 조회 (PageHelper 자동 페이징 방지용) -->
+    <!-- AS-IS 분석: 소속사업장은 ORG_ID 사용, 근무장소는 WORK_PLACE 사용, 영업사원여부 기본값 NVL(YSALE,'N') -->
+    <select id="findUsersWithoutPaging" resultType="com.ocic.onerp.system.org.user.dto.UserDto">
+        SELECT
+            e.OFFICE_ID,
+            e.EMP_CODE,
+            e.EMP_NAME,
+            e.DEPT_CODE,
+            cd.DEPT_NME AS deptName,
+            e.USE_YN,
+            e.EMAIL_ID,
+            e.EMP_ABB_NAME,
+            e.ACPAY_ROLE,
+            e.PURREQ_ROLE,
+            e.PURKPO_ROLE,
+            CASE WHEN e.PO_APROV_ROLE = 'YES' THEN 'YES' ELSE 'NO' END AS applUseYn,
+            e.BUYER_YN,
+            e.LOCK_YN,
+            TO_CHAR(e.PASSWORD_DATE, 'YYYY-MM-DD') AS passwordDate,
+            e.PSTN_CDE AS pstnCode,
+            code.NAME1 AS pstnName,
+            e.EMAIL_RECEIVE_YN,
+            TO_CHAR(e.START_DATE, 'YYYY-MM-DD') AS startDate,
+            TO_CHAR(e.END_DATE, 'YYYY-MM-DD') AS endDate,
+            e.EMPY_ID,
+            NVL(e.YSALE, 'N') AS ySale,  <!-- AS-IS: 영업사원여부 기본값 'N' -->
+            e.DIVISION_ROLE,
+            e.INSA_DEPT_CHG_YN,
+            e.ORG_ID AS orgId,  <!-- AS-IS: 소속사업장은 ORG_ID 사용 -->
+            e.WORK_PLACE,
+            e.SUB_ORG_ID,
+            e.EMP_IMG_ID,
+            e.CREATED_BY,
+            e.CREATION_DATE,
+            e.LAST_UPDATED_BY,
+            e.LAST_UPDATE_DATE,
+            e.PROGRAM_ID,
+            e.TERMINAL_ID
+        FROM PF_EMPLOYEE e
+        JOIN CMDEPTCD cd
+            ON e.OFFICE_ID = cd.OFFICE_ID
+            AND e.DEPT_CODE = cd.DEPT_CDE
+        LEFT JOIN ONERP_CODES code
+            ON code.MODULE = 'HR'
+            AND code.TYPE = 'PSTNME'
+            AND code.CODE = e.PSTN_CDE
+        <where>
+            AND e.OFFICE_ID = #{officeId}
+            <choose>
+                <when test="useYn != null and useYn != '' and useYn != 'ALL'">
+                    AND e.USE_YN LIKE #{useYn}
+                </when>
+                <otherwise>
+                    <!-- useYn이 null, 빈 문자열, 또는 'ALL'인 경우 전체 조회 -->
+                    AND e.USE_YN LIKE '%'
+                </otherwise>
+            </choose>
+            <if test="empCode != null and empCode != ''">
+                AND e.EMP_CODE LIKE '%'||UPPER(#{empCode})||'%'
+            </if>
+            <if test="empName != null and empName != ''">
+                AND UPPER(e.EMP_NAME) LIKE '%'||UPPER(#{empName})||'%'
+            </if>
+            <if test="department != null and department != ''">
+                AND (
+                    UPPER(cd.DEPT_NME) LIKE '%'||UPPER(#{department})||'%'
+                    OR UPPER(cd.DEPT_CDE) LIKE '%'||UPPER(#{department})||'%'
+                )
+            </if>
+        </where>
+    </select>
+
+    <!-- AS-IS 분석: 소속사업장은 ORG_ID 사용, 근무장소는 WORK_PLACE 사용, 영업사원여부 기본값 NVL(YSALE,'N') -->
+    <select id="findUserById" resultType="com.ocic.onerp.system.org.user.dto.UserDto">
+        SELECT
+            e.OFFICE_ID,
+            e.EMP_CODE,
+            e.EMP_NAME,
+            e.DEPT_CODE,
+            cd.DEPT_NME AS deptName,
+            e.USE_YN,
+            e.EMAIL_ID,
+            e.EMP_ABB_NAME,
+            e.ACPAY_ROLE,
+            e.PURREQ_ROLE,
+            e.PURKPO_ROLE,
+            CASE WHEN e.PO_APROV_ROLE = 'YES' THEN 'YES' ELSE 'NO' END AS applUseYn,
+            e.BUYER_YN,
+            e.LOCK_YN,
+            TO_CHAR(e.PASSWORD_DATE, 'YYYY-MM-DD') AS passwordDate,
+            e.PSTN_CDE AS pstnCode,
+            e.EMAIL_RECEIVE_YN,
+            TO_CHAR(e.START_DATE, 'YYYY-MM-DD') AS startDate,
+            TO_CHAR(e.END_DATE, 'YYYY-MM-DD') AS endDate,
+            e.EMPY_ID,
+            NVL(e.YSALE, 'N') AS ySale,  <!-- AS-IS: 영업사원여부 기본값 'N' -->
+            e.DIVISION_ROLE,
+            e.INSA_DEPT_CHG_YN,
+            e.ORG_ID AS orgId,  <!-- AS-IS: 소속사업장은 ORG_ID 사용 -->
+            e.WORK_PLACE,
+            e.SUB_ORG_ID,
+            e.EMP_IMG_ID,
+            e.CREATED_BY,
+            e.CREATION_DATE,
+            e.LAST_UPDATED_BY,
+            e.LAST_UPDATE_DATE,
+            e.PROGRAM_ID,
+            e.TERMINAL_ID,
+            e.LANG_TYPE,
+			e.MAIN_TYPE,
+			e.THEME_TYPE
+        FROM PF_EMPLOYEE e
+        LEFT JOIN CMDEPTCD cd
+            ON e.OFFICE_ID = cd.OFFICE_ID
+            AND e.DEPT_CODE = cd.DEPT_CDE
+        WHERE e.EMP_CODE = #{empCode}
+          AND e.OFFICE_ID = #{officeId}
+    </select>
+    
+    <select id="countUserById" resultType="int">
+        SELECT COUNT(*)
+        FROM PF_EMPLOYEE
+        WHERE EMP_CODE = #{empCode}
+          AND OFFICE_ID = #{officeId}
+    </select>
+
+    <!-- AS-IS 분석: 소속사업장은 ORG_ID 사용, 근무장소는 WORK_PLACE 사용, 영업사원여부 기본값 NVL(YSALE,'N') -->
+    <insert id="insertUser" parameterType="com.ocic.onerp.system.org.user.dto.UserDto">
+        INSERT INTO PF_EMPLOYEE (
+            OFFICE_ID, EMP_CODE, EMP_NAME, DEPT_CODE, USE_YN, EMAIL_ID, PASSWORD,
+            EMP_ABB_NAME, ACPAY_ROLE, PURREQ_ROLE, PURKPO_ROLE, PO_APROV_ROLE, BUYER_YN,
+            LOCK_YN, PSTN_CDE, EMAIL_RECEIVE_YN, START_DATE, END_DATE, EMPY_ID,
+            YSALE, DIVISION_ROLE, INSA_DEPT_CHG_YN, ORG_ID, WORK_PLACE, SUB_ORG_ID, EMP_IMG_ID,
+            CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE, PROGRAM_ID, TERMINAL_ID
+        ) VALUES (
+            #{officeId}, #{empCode}, #{empName}, #{deptCode},
+            COALESCE(#{useYn}, 'Y'), #{emailId}, #{password},
+            #{empAbbName}, #{acpayRole}, #{purreqRole}, #{purkpoRole},
+            CASE WHEN #{applUseYn} = 'YES' OR #{applUseYn} = 'Y' THEN 'Y' ELSE 'N' END, COALESCE(#{buyerYn}, 'N'),
+            COALESCE(#{lockYn}, 'N'), #{pstnCode}, COALESCE(#{emailReceiveYn}, 'N'),
+            TO_DATE(#{startDate}, 'YYYY-MM-DD'), TO_DATE(#{endDate}, 'YYYY-MM-DD'),
+            #{empyId}, COALESCE(#{ySale}, 'N'), #{divisionRole},  <!-- AS-IS: 영업사원여부 기본값 'N' -->
+            COALESCE(#{insaDeptChgYn}, 'N'), #{orgId}, #{workPlace}, #{subOrgId},  <!-- AS-IS: 소속사업장은 ORG_ID, 근무장소는 WORK_PLACE -->
+            CASE WHEN #{empImgId} IS NOT NULL AND #{empImgId} != '' THEN TO_NUMBER(#{empImgId}) ELSE NULL END,
+            COALESCE(#{createdBy}, 'SYSTEM'), 
+            <choose>
+                <when test="creationDate != null">
+                    #{creationDate}
+                </when>
+                <otherwise>
+                    CURRENT_TIMESTAMP
+                </otherwise>
+            </choose>,
+            COALESCE(#{lastUpdatedBy}, 'SYSTEM'), 
+            <choose>
+                <when test="lastUpdateDate != null">
+                    #{lastUpdateDate}
+                </when>
+                <otherwise>
+                    CURRENT_TIMESTAMP
+                </otherwise>
+            </choose>,
+            COALESCE(#{programId}, 'SYSTEM-SERVICE'), 
+            COALESCE(#{terminalId}, 'LOCAL')
+        )
+    </insert>
+
+    <!-- AS-IS 분석: 소속사업장은 ORG_ID 사용, 근무장소는 WORK_PLACE 사용, 영업사원여부 기본값 NVL(YSALE,'N') -->
+    <update id="updateUser" parameterType="com.ocic.onerp.system.org.user.dto.UserDto">
+        UPDATE PF_EMPLOYEE
+        SET
+            EMP_NAME = #{empName},
+            DEPT_CODE = #{deptCode},
+            USE_YN = #{useYn},
+            EMAIL_ID = #{emailId},
+            EMP_ABB_NAME = #{empAbbName},
+            ACPAY_ROLE = #{acpayRole},
+            PURREQ_ROLE = #{purreqRole},
+            PURKPO_ROLE = #{purkpoRole},
+            PO_APROV_ROLE = CASE WHEN #{applUseYn} = 'YES' THEN 'Y' ELSE 'N' END,
+            BUYER_YN = #{buyerYn},
+            LOCK_YN = #{lockYn},
+            PSTN_CDE = #{pstnCode},
+            EMAIL_RECEIVE_YN = #{emailReceiveYn},
+            <choose>
+                <when test="startDate != null and startDate != '' and startDate != 'null'">
+                    START_DATE = TO_DATE(#{startDate}, 'YYYY-MM-DD'),
+                </when>
+                <otherwise>
+                    START_DATE = NULL,
+                </otherwise>
+            </choose>
+            <choose>
+                <when test="endDate != null and endDate != '' and endDate != 'null'">
+                    END_DATE = TO_DATE(#{endDate}, 'YYYY-MM-DD'),
+                </when>
+                <otherwise>
+                    END_DATE = NULL,
+                </otherwise>
+            </choose>
+            EMPY_ID = #{empyId},
+            YSALE = COALESCE(#{ySale}, 'N'),  <!-- AS-IS: 영업사원여부 기본값 'N' -->
+            DIVISION_ROLE = #{divisionRole},
+            INSA_DEPT_CHG_YN = #{insaDeptChgYn},
+            ORG_ID = #{orgId},  <!-- AS-IS: 소속사업장은 ORG_ID 사용 -->
+            WORK_PLACE = #{workPlace},  <!-- AS-IS: 근무장소는 WORK_PLACE 사용 -->
+            SUB_ORG_ID = #{subOrgId},
+            <choose>
+                <when test="empImgId != null and empImgId != '' and empImgId != 'null'">
+                    EMP_IMG_ID = TO_NUMBER(#{empImgId}),
+                </when>
+                <otherwise>
+                    EMP_IMG_ID = NULL,
+                </otherwise>
+            </choose>
+            LAST_UPDATED_BY = COALESCE(#{lastUpdatedBy}, 'SYSTEM'),
+            LAST_UPDATE_DATE = CURRENT_TIMESTAMP,
+            PROGRAM_ID = COALESCE(#{programId}, 'SYSTEM-SERVICE'),
+            TERMINAL_ID = COALESCE(#{terminalId}, 'LOCAL')
+        WHERE EMP_CODE = #{empCode}
+          AND OFFICE_ID = #{officeId}
+    </update>
+
+    <delete id="deleteUser">
+        DELETE FROM PF_EMPLOYEE
+        WHERE EMP_CODE = #{empCode}
+          AND OFFICE_ID = #{officeId}
+    </delete>
+
+    <update id="updateApplUseYn">
+        UPDATE PF_EMPLOYEE
+        SET PO_APROV_ROLE = CASE WHEN #{applUseYn} = 'YES' THEN 'Y' ELSE 'N' END,
+            LAST_UPDATED_BY = 'SYSTEM',
+            LAST_UPDATE_DATE = CURRENT_TIMESTAMP
+        WHERE EMP_CODE = #{empCode}
+          AND OFFICE_ID = #{officeId}
+    </update>
+
+</mapper>
+

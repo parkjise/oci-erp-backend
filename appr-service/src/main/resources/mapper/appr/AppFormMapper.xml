@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.appr.mapper.AppFormMapper">
+
+    <!-- 양식 목록 조회 -->
+    <resultMap id="AppFormBaseMap" type="com.ocic.onerp.appr.dto.AppFormDto">
+        <id property="formId" column="FORM_ID"/>
+        <result property="formName" column="FORM_NAME"/>
+        <result property="isUse" column="IS_USE"/>
+        <result property="retentionYears" column="RETENTION_YEARS"/>
+        <result property="remark" column="REMARK"/>
+        <result property="receiveDeptCode" column="RECEIVE_DEPT_CODE"/>
+        <result property="docCategoryCode" column="DOC_CATEGORY_CODE"/>
+        <result property="formCategoryCode" column="FORM_CATEGORY_CODE"/>
+        <result property="formGroupCode" column="FORM_GROUP_CODE"/>
+        <result property="securityLevel" column="SECURITY_LEVEL"/>
+        <result property="isArchive" column="IS_ARCHIVE"/>
+        <result property="allowSingleSign" column="ALLOW_SINGLE_SIGN"/>
+        <result property="autoAssignReceiver" column="AUTO_ASSIGN_RECEIVER"/>
+        <result property="isPublic" column="IS_PUBLIC"/>
+        <result property="createdBy" column="CREATED_BY"/>
+        <result property="createdAt" column="CREATED_AT"/>
+        <result property="updatedBy" column="UPDATED_BY"/>
+        <result property="updatedAt" column="UPDATED_AT"/>
+    </resultMap>
+
+    <select id="selectAppFormList" parameterType="com.ocic.onerp.appr.dto.AppFormDto" resultMap="AppFormBaseMap">
+        SELECT
+            FORM_ID, FORM_NAME, IS_USE, RETENTION_YEARS,
+            DOC_CATEGORY_CODE, FORM_CATEGORY_CODE, FORM_GROUP_CODE, SECURITY_LEVEL,
+            RECEIVE_DEPT_CODE, IS_ARCHIVE, ALLOW_SINGLE_SIGN, AUTO_ASSIGN_RECEIVER,
+            CREATED_BY, CREATED_AT, UPDATED_BY, UPDATED_AT
+        FROM ONERP_APP_FORM
+        WHERE 1=1
+        <if test="formName != null and formName != ''">
+            AND FORM_NAME LIKE '%' || #{formName} || '%'
+        </if>
+        <if test="isUse != null and isUse != ''">
+            AND IS_USE = #{isUse}
+        </if>
+        ORDER BY FORM_ID DESC
+    </select>
+
+    <resultMap id="AppFormDetailMap" type="com.ocic.onerp.appr.dto.AppFormDto" extends="AppFormBaseMap">
+        <collection property="receiverList" column="FORM_ID" select="selectAppFormReceiverList"/>
+    </resultMap>
+
+    <!-- 양식 상세 조회 -->
+    <select id="selectAppFormDetail" parameterType="long" resultMap="AppFormDetailMap">
+        SELECT 
+            FORM_ID, FORM_NAME,
+            IS_USE,
+            RETENTION_YEARS, REMARK, RECEIVE_DEPT_CODE,
+            DOC_CATEGORY_CODE, FORM_CATEGORY_CODE, FORM_GROUP_CODE, SECURITY_LEVEL,
+            IS_ARCHIVE, ALLOW_SINGLE_SIGN, AUTO_ASSIGN_RECEIVER,
+            FORM_TEMPLATE AS formContent,
+            CREATED_BY, CREATED_AT, UPDATED_BY, UPDATED_AT
+        FROM ONERP_APP_FORM
+        WHERE FORM_ID = #{formId}
+    </select>
+
+    <!-- 양식 등록 -->
+    <insert id="insertAppForm" parameterType="com.ocic.onerp.appr.dto.AppFormDto">
+        <selectKey keyProperty="formId" resultType="long" order="BEFORE">
+            SELECT ONERP_APP_FORM_SEQ.NEXTVAL FROM DUAL
+        </selectKey>
+        INSERT INTO ONERP_APP_FORM (
+            FORM_ID, FORM_NAME,
+            IS_USE,
+            RETENTION_YEARS, REMARK, RECEIVE_DEPT_CODE,
+            DOC_CATEGORY_CODE, FORM_CATEGORY_CODE, FORM_GROUP_CODE, SECURITY_LEVEL,
+            IS_ARCHIVE, ALLOW_SINGLE_SIGN, AUTO_ASSIGN_RECEIVER,
+            FORM_TEMPLATE,
+            CREATED_BY, CREATED_AT
+        ) VALUES (
+            #{formId}, #{formName},
+            #{isUse},
+            #{retentionYears}, #{remark}, #{receiveDeptCode},
+            #{docCategoryCode}, #{formCategoryCode}, #{formGroupCode}, #{securityLevel},
+            #{isArchive}, #{allowSingleSign}, #{autoAssignReceiver},
+            #{formContent, jdbcType=CLOB},
+            #{createdBy}, SYSDATE
+        )
+    </insert>
+
+    <!-- 양식 수정 -->
+    <update id="updateAppForm" parameterType="com.ocic.onerp.appr.dto.AppFormDto">
+        UPDATE ONERP_APP_FORM
+        SET
+
+            FORM_NAME = #{formName},
+            IS_USE = #{isUse},
+            RETENTION_YEARS = #{retentionYears},
+            REMARK = #{remark},
+            RECEIVE_DEPT_CODE = #{receiveDeptCode},
+            DOC_CATEGORY_CODE = #{docCategoryCode},
+            FORM_CATEGORY_CODE = #{formCategoryCode},
+            FORM_GROUP_CODE = #{formGroupCode},
+            SECURITY_LEVEL = #{securityLevel},
+            IS_ARCHIVE = #{isArchive},
+            ALLOW_SINGLE_SIGN = #{allowSingleSign},
+            AUTO_ASSIGN_RECEIVER = #{autoAssignReceiver},
+            FORM_TEMPLATE = #{formContent, jdbcType=CLOB},
+            UPDATED_BY = #{updatedBy},
+            UPDATED_AT = SYSDATE
+        WHERE FORM_ID = #{formId}
+    </update>
+
+    <!-- 양식 삭제 -->
+    <delete id="deleteAppForm" parameterType="long">
+        DELETE FROM ONERP_APP_FORM
+        WHERE FORM_ID = #{formId}
+    </delete>
+
+    <!-- 수신결재자 목록 조회 -->
+    <select id="selectAppFormReceiverList" parameterType="long" resultType="com.ocic.onerp.appr.dto.AppFormReceiverDto">
+        SELECT
+            r.FORM_ID, r.RECEIVER_GUID AS receiverId, 
+            (CASE WHEN r.RECEIVER_POSITION IS NULL OR r.RECEIVER_POSITION = '' THEN 'D' ELSE 'U' END) AS receiverType,
+            r.RECEIVER_NAME, r.RECEIVER_DEPT_CODE, r.RECEIVER_DEPT_NAME, r.RECEIVER_POSITION,
+            code.NAME1 AS RECEIVER_POSITION_NAME,
+            r.RECEIVER_ORDER AS sortOrder
+        FROM
+          ONERP_APP_FORM_RECEIVER r
+        LEFT JOIN ONERP_CODES code ON
+          code.MODULE = 'HR'
+          AND code.TYPE = 'PSTNME'
+          AND code.CODE = r.RECEIVER_POSITION
+        WHERE r.FORM_ID = #{formId}
+        ORDER BY r.RECEIVER_ORDER
+    </select>
+
+    <!-- 수신결재자 등록 -->
+    <insert id="insertAppFormReceivers" parameterType="java.util.List">
+        INSERT INTO ONERP_APP_FORM_RECEIVER (
+            FORM_ID, RECEIVER_GUID,
+            RECEIVER_NAME, RECEIVER_DEPT_CODE, RECEIVER_DEPT_NAME, RECEIVER_POSITION,
+            RECEIVER_ORDER, APPROVAL_TYPE_CODE, CREATED_BY, CREATED_AT
+        )
+        <foreach collection="list" item="item" separator="UNION ALL">
+        SELECT
+            #{item.formId}, #{item.receiverId},
+            #{item.receiverName}, #{item.receiverDeptCode}, #{item.receiverDeptName}, #{item.receiverPosition},
+            #{item.sortOrder}, '4', #{item.createdBy}, SYSDATE
+        FROM DUAL
+        </foreach>
+    </insert>
+
+    <!-- 수신결재자 삭제 -->
+    <delete id="deleteAppFormReceivers" parameterType="long">
+        DELETE FROM ONERP_APP_FORM_RECEIVER
+        WHERE FORM_ID = #{formId}
+    </delete>
+
+</mapper>

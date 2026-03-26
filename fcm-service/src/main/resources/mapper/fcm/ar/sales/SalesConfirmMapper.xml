@@ -1,0 +1,385 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+    프로젝트 명  : ONERP
+    파일 명     : SalesConfirmMapper.xml (fcm-service)
+    설명        : 매출 확정 SQL 매퍼
+    변경이력    :
+    - 2026.01.28 :  (최초 작성)
+-->
+<mapper namespace="com.ocic.onerp.fcm.ar.sales.mapper.SalesConfirmMapper">
+
+    <!-- 매출 확정 리스트 조회 -->
+    <select id="selectSalesConfirmList" resultType="com.ocic.onerp.fcm.ar.sales.dto.response.SalesConfirmListResponse" fetchSize="1000">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.SalesConfirmMapper.selectSalesConfirmList : 매출 확정 리스트 조회 */
+        SELECT
+            M.SLS_MST_ID,
+            M.SLS_MST_PRE_ID,
+            M.OFFICE_ID,
+            M.ORG_ID,
+            M.SALES_NO,
+            M.SALES_TYPE,
+            M.SALES_TYPE_NAME,
+            M.INVOICE_TYPE,
+            TO_CHAR(M.SALES_DATE, 'YYYYMMDD') AS SALES_DATE,
+            TO_CHAR(M.GL_DATE, 'YYYYMMDD') AS GL_DATE,
+            M.CUSTNO,
+            M.CUSTNAME,
+            M.PNAME,
+            M.REGTNO,
+            M.BILL_CUSTNO,
+            M.BILL_CUSTNAME,
+            M.BILL_PNAME,
+            M.BILL_REGTNO,
+            M.BILL_REGTNO AS BILL_BIN_NO,
+            M.PAY_CUSTNO,
+            M.PAY_CUSTNAME,
+            M.PAY_REGTNO,
+            M.COMPLETE,
+            M.SALES_PERSON,
+            M.CURR,
+            M.EX_RATE_TYPE,
+            M.EX_RATE,
+            M.REVENUE_AMT,
+            M.VAT_AMT,
+            M.RECEIVABLE_AMT,
+            M.REVENUE_AMT_KR,
+            M.VAT_AMT_KR,
+            M.RECEIVABLE_AMT_KR,
+            M.ORD_TYPE,
+            M.ORD_TYPE_NME,
+            M.ORD_KIND,
+            M.ORD_KIND_NME,
+            M.PAYMENT_TERMS,
+            M.SPLIT_YN,
+            M.ACC_SLP_ID,
+            M.VAT_CODE,
+            M.VAT_NAME,
+            M.RECEIPT_AMT,
+            M.RECEIPT_AMT_KR,
+            M.REMAIN_AMT,
+            M.REMAIN_AMT_KR,
+            M.DUE_DATE,
+            M.SHIP_CUSTNO,
+            M.SHIP_CUSTNAME,
+            M.GL_SLIP_NO,
+            M.POSTED_YN,
+            M.DESCRIPTION,
+            M.VAT_NUMBER,
+            M.REC_ACC_CDE,
+            M.REC_ACC_NME,
+            M.ATTRIBUTE1,
+            M.ATTRIBUTE2,
+            M.ATTRIBUTE3,
+            M.ATTRIBUTE6,
+            M.ATTRIBUTE7,
+            M.CHANNEL1,
+            M.CHANNEL2,
+            M.CHANNEL3,
+            M.CHANNEL1_NME,
+            M.CHANNEL2_NME,
+            M.CHANNEL3_NME,
+            M.PAR_CUSTNO,
+            M.PAR_CUSTNAME,
+            M.SALES_DEPT,
+            M.SALES_DEPT_NAME,
+            M.DISPOSAL_ORG_ID,
+            M.ORD_NO,
+            M.TRANS_TYPE,
+            T.TYPE_NAME,
+            M.CUST_DESC,
+            CASE
+                WHEN ((M.RECEIPT_AMT = 0 OR M.RECEIPT_AMT IS NULL)
+                    AND (M.POSTED_YN = 'N' OR M.POSTED_YN IS NULL)
+                    AND (M.VAT_NUMBER = 0 OR M.VAT_NUMBER IS NULL))
+                THEN 'Y'
+                ELSE 'N'
+            END AS POSSIBLE_EDIT_YN,
+            F_GET_CURR_FORMAT(#{asOfficeId}, M.CURR) AS E_CURR_FORMAT,
+            F_GET_CURR_PRECISION(#{asOfficeId}, M.CURR) AS E_CURR_DECI,
+            LPAD(#{asGCurr}, 3, ' ') AS G_CURR,
+            #{asGCurrDeci} AS G_CURR_DECI,
+            LPAD(#{asGCurrFormat}, 10, ' ') AS G_CURR_FORMAT,
+            '' AS SEL_CHK,
+            M.DOC_ID
+        FROM
+            SASLSMST_V M
+            LEFT JOIN SALE.TRANSACTION_TYPE T ON M.TRANS_TYPE = T.TRANSACTION_ID
+        WHERE
+            M.OFFICE_ID = #{asOfficeId}
+            AND M.SALES_DATE BETWEEN TO_DATE(#{asSaleDateF}, 'YYYYMMDD') AND TO_DATE(#{asSaleDateT}, 'YYYYMMDD')
+            <if test="asOrgId != null and asOrgId != ''">
+                AND COALESCE(M.ORG_ID, ' ') LIKE #{asOrgId}
+            </if>
+            <if test="asSaleDept != null and asSaleDept != ''">
+                AND M.SALES_DEPT LIKE #{asSaleDept}
+            </if>
+            <if test="asSalesType != null and asSalesType != ''">
+                AND COALESCE(M.SALES_TYPE, ' ') LIKE #{asSalesType}
+            </if>
+            <if test="asCustno != null and asCustno != ''">
+                AND COALESCE(M.CUSTNO, ' ') LIKE #{asCustno}
+            </if>
+            <if test="asInvoiceType != null and asInvoiceType != ''">
+                AND COALESCE(M.INVOICE_TYPE, 'Invoice') LIKE #{asInvoiceType}
+            </if>
+            <if test="asOrdType != null and asOrdType != ''">
+                AND COALESCE(M.ORD_TYPE, ' ') LIKE #{asOrdType}
+            </if>
+            <if test="asOrdNo != null and asOrdNo != ''">
+                AND COALESCE(M.ORD_NO, ' ') LIKE '%' || #{asOrdNo} || '%'
+            </if>
+            <if test="asContractNo != null and asContractNo != ''">
+                AND UPPER(COALESCE(M.ATTRIBUTE2, ' ')) LIKE '%' || UPPER(#{asContractNo}) || '%'
+            </if>
+            <if test="asDescription != null and asDescription != ''">
+                AND UPPER(COALESCE(M.DESCRIPTION, ' ')) LIKE '%' || UPPER(#{asDescription}) || '%'
+            </if>
+            <if test="asSalesMan != null and asSalesMan != ''">
+                AND UPPER(COALESCE(M.SALES_PERSON, ' ')) LIKE UPPER(#{asSalesMan})
+            </if>
+        ORDER BY
+            M.SALES_NO DESC
+    </select>
+
+    <!-- Credit 리스트 조회 -->
+    <select id="selectCreditList" resultType="com.ocic.onerp.fcm.ar.sales.dto.response.SalesConfirmCreditListResponse" fetchSize="1000">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.SalesConfirmMapper.selectCreditList : Credit 리스트 조회 */
+        SELECT
+            'N' AS CHK,
+            CASE
+                WHEN A.STATUS = '21' THEN '이관'
+                ELSE '미이관'
+            END AS AR_YN,
+            A.SHIP_ID,
+            A.SHIP_NO,
+            A.SHIP_SEQ_ID,
+            A.SAORD_SEQ_ID,
+            A.SAORD_ID,
+            A.OFFICE_ID,
+            A.ORG_ID,
+            A.CUSTNO,
+            A.CUSTNAME,
+            A.ADDR,
+            A.SHIP_CUSTNO,
+            A.SHIP_NAME,
+            A.SHIP_ADDR,
+            A.ORD_DATE,
+            TO_CHAR(A.DUE_DATE, 'YYYYMMDD') AS DUE_DATE,
+            A.ORD_NO,
+            A.ORD_SEQ,
+            A.SALE_TYPE,
+            A.ORD_TYPE,
+            A.TRX_TYPE,
+            (SELECT TYPE_NAME
+             FROM SALE.TRANSACTION_TYPE Z
+             WHERE Z.TRANSACTION_ID = A.TRX_TYPE) AS TRX_TYPE_NAME,
+            A.MATCODE,
+            (SELECT Z.MATNAME
+             FROM INV.CD_MATCODE Z
+             WHERE Z.OFFICE_ID = A.OFFICE_ID
+               AND Z.MATCODE = A.MATCODE) AS MATNAME,
+            A.UOM,
+            A.ORD_QTY,
+            A.SHIP_QTY,
+            A.LOAD_QTY,
+            A.ARRIVE_QTY,
+            (A.INV_QTY * -1) AS INV_QTY,
+            (A.SALE_QTY * -1) AS SALE_QTY,
+            A.CURRENCY,
+            A.ORD_PRICE,
+            COALESCE((A.SALE_AMT * -1), 0) AS SALE_AMT,
+            COALESCE((A.SALE_AMT * -1), 0) AS SALE_AMT_KRW,
+            COALESCE((A.SALE_VAT * -1), 0) AS SALE_VAT,
+            COALESCE((A.SALE_VAT * -1), 0) AS SALE_VAT_KRW,
+            A.ORD_VAT,
+            A.VAT_TYPE,
+            A.SHIP_DATE,
+            TO_CHAR(A.TRANS_DATE, 'YYYYMMDD') AS TRANS_DATE,
+            TO_CHAR(COALESCE(A.SALE_DATE, A.TRANS_DATE), 'YYYYMMDD') AS SALE_DATE,
+            A.REM,
+            A.STATUS,
+            A.FOB,
+            A.LAST_UPDATED_BY,
+            A.LAST_UPDATE_DATE,
+            (SELECT MAX(Y.EMP_NAME)
+             FROM PF_EMPLOYEE Y
+             WHERE Y.OFFICE_ID = A.OFFICE_ID
+               AND Y.EMP_CODE = A.CREATED_BY) AS CREATOR,
+            (SELECT MAX(Y.EMP_NAME)
+             FROM PF_EMPLOYEE Y
+             WHERE Y.OFFICE_ID = A.OFFICE_ID
+               AND Y.EMP_CODE = A.LAST_UPDATED_BY) AS LAST_UPDATED_NAME,
+            A.TOLERANCE,
+            A.DOC_ID_1,
+            '102' AS ORD_DEPT,
+            'ADMIN' AS ORD_EMPY_ID,
+            (SELECT Y.EMP_NAME
+             FROM PF_EMPLOYEE Y
+             WHERE Y.OFFICE_ID = A.OFFICE_ID
+               AND Y.EMP_CODE = 'ADMIN') AS ORD_EMPY_NAME,
+            APPS.F_GET_INV_CODE_NAME(A.OFFICE_ID, A.ORG_ID, 'ITMGRP1', A.ITEM_GROUP) AS ITEM_GROUP_NAME,
+            APPS.F_GET_INV_CODE_NAME(A.OFFICE_ID, A.ORG_ID, 'ITMGRP2', (
+                SELECT MAX(MTC.SEGMENT2)
+                FROM INV.CD_MATCODE CDM
+                INNER JOIN INV.MTL_CATEGORIES MTC ON MTC.CATEGORY_ID = CDM.INV_CATEGORY_ID
+                WHERE CDM.MATCODE = A.MATCODE
+            )) AS ITEM_PART_NAME,
+            (SELECT MAX(X.SALES_NO)
+             FROM SALE.SASLSMST X
+             WHERE X.SLS_MST_PRE_ID = A.SLS_MST_PRE_ID) AS SALES_NO,
+            (SELECT MAX(X.SLS_MST_ID)
+             FROM SALE.SASLSMST X
+             WHERE X.SLS_MST_PRE_ID = A.SLS_MST_PRE_ID) AS SLS_MST_ID,
+            A.EXCHG_TYPE,
+            TO_CHAR(A.EXCHG_DATE, 'YYYYMMDD') AS EXCHG_DATE,
+            CASE
+                WHEN A.CURRENCY = 'KRW' THEN 0
+                WHEN A.EXCHG_TYPE = 'DAILY RATE' THEN (
+                    SELECT MAX(Z.EXCHG)
+                    FROM APPS.EXCHANGE_RATE Z
+                    WHERE Z.CUR_DATE = COALESCE(A.SALE_DATE, A.TRANS_DATE)
+                      AND Z.CUR = A.CURRENCY
+                )
+                ELSE A.EXCHG_RATE
+            END AS EXCHG_RATE,
+            A.PAYMENT_TERMS,
+            B.STATUS_CODE AS cdStatus,
+            C.TAX_RATE,
+            (SELECT G.NAME1
+             FROM ONERP_CODES G
+             WHERE G.MODULE = 'EA'
+               AND G.TYPE = 'EDI008'
+               AND G.CODE = B.STATUS_CODE) AS APP_STATUS_NAME
+        FROM
+            SASHIP_D A
+            LEFT OUTER JOIN ONERP_APP_DOCUMENT B ON (A.DOC_ID_1 = B.DOC_ID)
+            LEFT JOIN (
+                SELECT TAX_CODE, COALESCE(MAX(TAX_RATE), 0) AS TAX_RATE
+                FROM APPS.CD_TAXCODE
+                WHERE OFFICE_ID = 'OSE'
+                GROUP BY TAX_CODE
+            ) C ON A.VAT_TYPE = C.TAX_CODE
+        WHERE
+            A.DOC_ID_1 = #{asDocId}
+            AND A.STATUS = '21'
+            AND A.SALE_TYPE != '31'
+        ORDER BY
+            A.SHIP_NO, A.CUSTNAME, A.SHIP_NAME, A.SAORD_SEQ_ID
+    </select>
+
+    <!-- Credit 확정일 업데이트 -->
+    <update id="updateCreditDate">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.SalesConfirmMapper.updateCreditDate : Credit 확정일 업데이트 */
+        UPDATE SALE.SASLSMST
+        SET
+            CREDIT_GL_DATE = #{creditDate},
+            LAST_UPDATED_BY = #{userId},
+            LAST_UPDATE_DATE = CURRENT_TIMESTAMP
+        WHERE
+            SLS_MST_ID = #{slsMstId}
+    </update>
+
+    <!-- 전표 삭제 후 매출 마스터 업데이트 -->
+    <update id="updateSalesMasterAfterDeleteGlSlip">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.SalesConfirmMapper.updateSalesMasterAfterDeleteGlSlip : 전표 삭제 후 매출 마스터 업데이트 */
+        UPDATE SALE.SASLSMST
+        SET
+            ACC_SLP_ID = NULL,
+            COMPLETE = 'N',
+            DOC_ID = '',
+            LAST_UPDATED_BY = #{userId},
+            LAST_UPDATE_DATE = CURRENT_TIMESTAMP
+        WHERE
+            SLS_MST_ID = #{slsMstId}
+    </update>
+
+    <!-- 전표 헤더 ID로 매출 마스터 ID 조회 -->
+    <select id="selectSlsMstIdByAccSlpId" resultType="java.lang.Long">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.SalesConfirmMapper.selectSlsMstIdByAccSlpId : 전표 헤더 ID로 매출 마스터 ID 조회 */
+        SELECT SLS_MST_ID
+        FROM SALE.SASLSMST
+        WHERE ACC_SLP_ID = #{accSlpId}
+        AND ROWNUM = 1
+    </select>
+
+    <!-- 이관 취소 - 매출 상세 삭제 -->
+    <delete id="deleteSalesDetail">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.SalesConfirmMapper.deleteSalesDetail : 이관 취소 - 매출 상세 삭제 */
+        DELETE FROM SALE.SASLSDTL
+        WHERE SLS_MST_ID = #{slsMstId}
+        AND EXISTS (
+            SELECT 'X'
+            FROM SALE.SASLSDTL
+            WHERE SLS_MST_ID = #{slsMstId}
+            AND ROWNUM = 1
+        )
+    </delete>
+
+    <!-- 이관 취소 - 매출 마스터 삭제 -->
+    <delete id="deleteSalesMaster">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.SalesConfirmMapper.deleteSalesMaster : 이관 취소 - 매출 마스터 삭제 */
+        DELETE FROM SALE.SASLSMST
+        WHERE SLS_MST_ID = #{slsMstId}
+        AND EXISTS (
+            SELECT 'X'
+            FROM SALE.SASLSMST
+            WHERE SLS_MST_ID = #{slsMstId}
+            AND ROWNUM = 1
+        )
+    </delete>
+
+    <!-- 이관 취소 - 매출 Pre 상세 삭제 -->
+    <delete id="deleteSalesPreDetail">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.SalesConfirmMapper.deleteSalesPreDetail : 이관 취소 - 매출 Pre 상세 삭제 */
+        DELETE FROM SALE.SASLSDTL_PRE
+        WHERE SLS_MST_PRE_ID = #{slsMstPreId}
+        AND EXISTS (
+            SELECT 'X'
+            FROM SALE.SASLSDTL_PRE
+            WHERE SLS_MST_PRE_ID = #{slsMstPreId}
+            AND ROWNUM = 1
+        )
+    </delete>
+
+    <!-- 이관 취소 - 매출 Pre 마스터 삭제 -->
+    <delete id="deleteSalesPreMaster">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.SalesConfirmMapper.deleteSalesPreMaster : 이관 취소 - 매출 Pre 마스터 삭제 */
+        DELETE FROM SALE.SASLSMST_PRE
+        WHERE SLS_MST_PRE_ID = #{slsMstPreId}
+        AND EXISTS (
+            SELECT 'X'
+            FROM SALE.SASLSMST_PRE
+            WHERE SLS_MST_PRE_ID = #{slsMstPreId}
+            AND ROWNUM = 1
+        )
+    </delete>
+
+    <!-- 이관 취소 - 출하 Lot 상태 업데이트 -->
+    <update id="updateShipLotStatus">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.SalesConfirmMapper.updateShipLotStatus : 이관 취소 - 출하 Lot 상태 업데이트 */
+        UPDATE SALE.SASHIP_LOT
+        SET STATUS = '14'
+        WHERE SHIP_SEQ_ID IN (
+            SELECT DISTINCT SHIP_SEQ_ID
+            FROM SALE.SASHIP_D
+            WHERE SLS_MST_PRE_ID = #{slsMstPreId}
+        )
+    </update>
+
+    <!-- 이관 취소 - 출하 데이터 업데이트 -->
+    <update id="updateShipData">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.SalesConfirmMapper.updateShipData : 이관 취소 - 출하 데이터 업데이트 */
+        UPDATE SALE.SASHIP_D
+        SET
+            SLS_MST_PRE_ID = NULL,
+            DOC_ID_1 = NULL,
+            SALE_QTY = NULL,
+            STATUS = '14',
+            LAST_UPDATED_BY = #{userId},
+            LAST_UPDATE_DATE = CURRENT_TIMESTAMP
+        WHERE
+            SLS_MST_PRE_ID = #{slsMstPreId}
+    </update>
+
+</mapper>

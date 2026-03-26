@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.tr.md.master.mapper.DelngAntbkInputMapper">
+
+    <select id="selectHeaderList"
+            parameterType="com.ocic.onerp.tr.md.master.dto.request.DelngAntbkInputSearchRequest"
+            resultType="com.ocic.onerp.tr.md.master.dto.response.DelngAntbkInputHeaderResponse"
+            fetchSize="1000">
+        SELECT A.OFFICE_ID AS officeId,
+               A.CUSTNO AS custno,
+               A.CUSTNAME AS custname,
+               REPLACE(A.REGTNO, '-', '') AS regtno
+          FROM APPS.CD_CUSTOMER A
+         WHERE 1 = 1
+           <if test="asOfficeId != null and asOfficeId != ''">
+           AND A.OFFICE_ID = #{asOfficeId}
+           </if>
+           <if test="asCustno != null and asCustno != ''">
+           AND A.CUSTNO = #{asCustno}
+           </if>
+           <if test="asUseYn != null and asUseYn != '' and asUseYn != 'all'">
+           AND A.USE_YNO = #{asUseYn}
+           </if>
+           <if test="asCustname != null and asCustname != ''">
+           AND UPPER(A.CUSTNAME) LIKE UPPER(#{asCustname})
+           </if>
+         ORDER BY A.CUSTNO
+    </select>
+
+    <select id="selectDetail1List"
+            parameterType="com.ocic.onerp.tr.md.master.dto.request.DelngAntbkInputSearchRequest"
+            resultType="com.ocic.onerp.tr.md.master.dto.response.DelngAntbkInputDetail1Response">
+        SELECT A.CUSTNO AS custno,
+               B.CUSTNAME AS custname,
+               A.SEQ AS seq,
+               A.BANK_CODE AS bankCode,
+               F_GET_BANK_NAME(A.OFFICE_ID, A.BANK_CODE) AS bankName,
+               A.ACCT_NBR AS acctNbr,
+               A.DEPOSITOR AS depositor,
+               A.DEFAULT_YN AS defaultYn,
+               A.CURR AS curr,
+               A.REMARK AS remark,
+               A.SWIFT_CODE AS swiftCode
+          FROM ACCT.CD_CUSTOMER_ACCT_NBR A,
+               APPS.CD_CUSTOMER B
+         WHERE 1 = 1
+           AND A.CUSTNO = B.CUSTNO
+           AND A.CUSTNO = #{asSubCustno}
+         ORDER BY A.SEQ
+    </select>
+
+    <select id="selectDetail2List"
+            parameterType="com.ocic.onerp.tr.md.master.dto.request.DelngAntbkInputSearchRequest"
+            resultType="com.ocic.onerp.tr.md.master.dto.response.DelngAntbkInputDetail2Response">
+        SELECT A.OFFICE_ID AS officeId,
+               A.CHG_ID AS chgId,
+               A.CUSTNO AS custno,
+               F_GET_CUST_NAME(A.OFFICE_ID, A.CUSTNO) AS custName,
+               A.ACCT_NBR AS acctNbr,
+               A.USER_ID AS userId,
+               A.BANK_CODE AS bankCode,
+               F_GET_BANK_NAME(A.OFFICE_ID, A.BANK_CODE) AS bankName,
+               A.DEPOSITOR AS depositor,
+               A.REMARK AS remark,
+               A.SWIFT_CODE AS swiftCode,
+               A.CURR AS curr,
+               A.ATTRIBUTE1 AS attribute1,
+               A.DOC_ID AS docId,
+               A.EAT_KEY AS eatKey,
+               GW.CD_STATUS AS edim200tStatus,
+               (SELECT G.NM_CODE
+                  FROM GRWARE.BASE900T G
+                 WHERE G.CD_MAIN = 'EDI008'
+                   AND G.CD_CODE = GW.CD_STATUS) AS statusName
+          FROM ACCT.CD_CUSTOMER_ACCT_CHG A
+          LEFT OUTER JOIN GRWARE.EDIM200T GW ON A.DOC_ID = GW.NO_IDX
+         WHERE A.CUSTNO = #{asSubCustno}
+         ORDER BY A.CHG_ID
+    </select>
+
+    <insert id="insertDetail2"
+            parameterType="com.ocic.onerp.tr.md.master.dto.request.DelngAntbkInputDetail2SaveRow">
+        INSERT INTO ACCT.CD_CUSTOMER_ACCT_CHG (
+            OFFICE_ID,
+            CHG_ID,
+            CUSTNO,
+            ACCT_NBR,
+            USER_ID,
+            BANK_CODE,
+            DEPOSITOR,
+            REMARK,
+            SWIFT_CODE,
+            CURR,
+            ATTRIBUTE1,
+            APPROVED_YN,
+            DOC_ID,
+            EAT_KEY,
+            CREATED_BY,
+            CREATION_DATE,
+            LAST_UPDATED_BY,
+            LAST_UPDATE_DATE,
+            PROGRAM_ID,
+            TERMINAL_ID
+        ) VALUES (
+            #{officeId},
+            ACCT.CD_CUSTOMER_ACCT_CHG_S.NEXTVAL,
+            #{custno},
+            #{acctNbr},
+            #{userId},
+            #{bankCode},
+            #{depositor},
+            #{remark},
+            #{swiftCode},
+            #{curr},
+            #{attribute1},
+            'N',
+            #{docId},
+            #{eatKey},
+            #{createdBy},
+            SYSDATE,
+            #{lastUpdatedBy},
+            SYSDATE,
+            #{programId},
+            #{terminalId}
+        )
+    </insert>
+
+    <update id="updateDetail2"
+            parameterType="com.ocic.onerp.tr.md.master.dto.request.DelngAntbkInputDetail2SaveRow">
+        UPDATE ACCT.CD_CUSTOMER_ACCT_CHG
+           SET OFFICE_ID = #{officeId},
+               CUSTNO = #{custno},
+               ACCT_NBR = #{acctNbr},
+               USER_ID = #{userId},
+               BANK_CODE = #{bankCode},
+               DEPOSITOR = #{depositor},
+               REMARK = #{remark},
+               SWIFT_CODE = #{swiftCode},
+               CURR = #{curr},
+               ATTRIBUTE1 = #{attribute1},
+               DOC_ID = #{docId},
+               EAT_KEY = #{eatKey},
+               LAST_UPDATED_BY = #{lastUpdatedBy},
+               LAST_UPDATE_DATE = SYSDATE,
+               PROGRAM_ID = #{programId},
+               TERMINAL_ID = #{terminalId}
+         WHERE CHG_ID = #{chgId}
+    </update>
+
+    <delete id="deleteDetail2">
+        DELETE FROM ACCT.CD_CUSTOMER_ACCT_CHG
+         WHERE CHG_ID = #{chgId}
+    </delete>
+</mapper>

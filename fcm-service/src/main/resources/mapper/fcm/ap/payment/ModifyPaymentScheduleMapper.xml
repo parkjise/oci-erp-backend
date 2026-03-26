@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : ModifyPaymentScheduleMapper.xml (fcm-service)
+  설명        : 지급예정자료수정 MyBatis 매퍼 XML 파일
+  변경이력    :
+  - 2026.02.09 : 윤동수 (최초 작성)
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.fcm.ap.payment.mapper.ModifyPaymentScheduleMapper">
+
+    <select
+            id="selectModifyPaymentScheduleList"
+            resultType="com.ocic.onerp.fcm.ap.payment.dto.response.ModifyPaymentScheduleListResponse"
+            parameterType="com.ocic.onerp.fcm.ap.payment.dto.request.ModifyPaymentScheduleSrchRequest"
+    >
+        SELECT
+            H.GL_DATE,
+            H.INVOICE_NO,
+            H.PAY_HOPE_MTHD,
+            H.CST_PAY_MTHD,
+            F_GET_PAY_MTHD(H.MK_OFFICE_ID, H.CST_PAY_MTHD) AS CST_MTHD_NAME,
+            H.PAY_HOPE_DATE,
+            H.CURR_UNIT,
+            H.REQ_AMT AS KRW_REQ_AMT,
+            H.FRGN_CURR_AMT,
+            H.EXCHANGE_RATE,
+            H.CUSTNO AS CUS_CDE,
+            C.CUSTNAME,
+            H.DESCRIPTION,
+            P.EMP_NAME,
+            SH.EXPTN_TGT,
+            H.DVS,
+            F_GET_ORG_NAME(H.MK_OFFICE_ID, H.DVS) AS ORG_NAME,
+            H.PAID_AMOUNT AS KRW_PAID_AMOUNT,
+            H.PAID_FRGN_AMOUNT,
+            H.APPLIED_AMOUNT AS KRW_APPLIED_AMOUNT,
+            H.APPLIED_FRGN_AMOUNT,
+            H.MK_OFFICE_ID,
+            H.MK_DEPT_PAY_CERTF,
+            H.MK_DATE_PAY_CERTF,
+            H.SER_PAY_CERTF,
+            H.PAY_CERTF_ACK_DATE,
+            H.BLT_OFFICE_ID,
+            H.BLT_DEPT_ACK_SLP,
+            H.BLT_DATE_ACK_SLP,
+            H.SER_ACK_SLP,
+            SH.BLT_OFFICE_ID AS SH_BLT_OFFICE_ID,
+            H.TAX_REMARK,
+            F_GET_CURR_FORMAT(H.MK_OFFICE_ID, H.CURR_UNIT) AS CURR_FORMAT,
+            F_GET_CMETC_NAME(H.MK_OFFICE_ID, 'APISTS', H.STATUS) AS STATUS,
+            F_GET_CMETC_NAME(H.MK_OFFICE_ID, 'GRWSTS', F_GET_GW_STS(H.APP_SEQ)) AS GW_STATUS,
+            H.PAYMENT_TERMS,
+            C.SMALL_BUSINESS_FLAG,
+            (CASE
+                WHEN (SELECT COUNT(*) FROM CO_UPLOAD CU WHERE CU.CUSTNO = H.CUSTNO) = 0 THEN 'N'
+                ELSE 'Y'
+            END) AS JEON_YN,
+            (SELECT MAX(A.ATTRIBUTE10)
+                FROM CD_CUSTOMER_ACCT_NBR A
+            WHERE A.CUSTNO = H.CUSTNO
+                AND A.DEFAULT_YN = 'Y'
+            ) AS NBR_YN,
+            SH.SLP_HEADER_ID
+		FROM ACPAYCTFH H
+		LEFT JOIN CD_CUSTOMER C
+		    ON H.MK_OFFICE_ID = C.OFFICE_ID
+                AND H.CUSTNO = C.CUSTNO
+		LEFT JOIN PF_EMPLOYEE P
+		    ON H.MK_OFFICE_ID = P.OFFICE_ID
+                AND H.MAKE_USER_ID = P.EMP_CODE
+		LEFT JOIN ACACKSLPH SH
+		    ON H.BLT_OFFICE_ID = SH.BLT_OFFICE_ID
+                AND H.BLT_DEPT_ACK_SLP = SH.BLT_DEPT_ACK_SLP
+                AND H.BLT_DATE_ACK_SLP = SH.BLT_DATE_ACK_SLP
+                AND H.SER_ACK_SLP = SH.SER_ACK_SLP
+		WHERE
+            -- 기존조건문: COALESCE(H.STATUS,'N0') NOT IN ('FA', 'FP')
+		    (H.STATUS IS NULL OR H.STATUS NOT IN ('FA', 'FP'))
+            AND H.MK_OFFICE_ID = #{asOfficeId}
+            AND H.MK_DATE_PAY_CERTF >= #{basicIsoDateStringAsDateFr}
+            AND H.MK_DATE_PAY_CERTF <![CDATA[<=]]> #{basicIsoDateStringAsDateTo}
+            AND H.PAY_HOPE_DATE >= #{basicIsoDateStringAsHopeDateFr}
+            AND H.PAY_HOPE_DATE <![CDATA[<=]]> #{basicIsoDateStringAsHopeDateTo}
+            <if test="asOrgId != null">
+                AND H.ORG_ID = #{asOrgId}
+            </if>
+            <if test="asCustNo != null">
+                AND H.CUSTNO = #{asCustNo}
+            </if>
+            <if test="asTermsYn == @java.lang.String@valueOf('Y')">
+                AND H.PAYMENT_TERMS = '당사조건_일반'
+            </if>
+            <if test="asCstMthd != null">
+                AND H.CST_PAY_MTHD = #{asCstMthd}
+            </if>
+            <if test="asStatus != null">
+                AND COALESCE(H.STATUS,'N0') = #{asStatus}
+            </if>
+    </select>
+
+    <update
+            id="updateModifyPaymentScheduleList"
+            parameterType="com.ocic.onerp.fcm.ap.payment.dto.request.ModifyPaymentScheduleSaveData"
+    >
+        UPDATE ACPAYCTFH
+            SET
+                CST_PAY_MTHD = #{cstPayMthd}
+                ,PAY_HOPE_DATE = #{datePayHopeDate}
+                ,PAYMENT_TERMS = #{paymentTerms}
+                ,LAST_UPDATED_BY = #{lastUpdatedBy}
+                ,LAST_UPDATE_DATE = #{lastUpdateDate}
+                ,PROGRAM_ID = #{programId}
+                ,TERMINAL_ID = #{terminalId}
+        WHERE
+            MK_OFFICE_ID = #{mkOfficeId}
+            AND MK_DEPT_PAY_CERTF = #{mkDeptPayCertf}
+            AND MK_DATE_PAY_CERTF = #{mkDatePayCertf}
+            AND SER_PAY_CERTF = #{serPayCertf}
+    </update>
+
+</mapper>

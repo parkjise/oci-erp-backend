@@ -1,0 +1,249 @@
+services:
+  redis:
+    image: redis:6.2-alpine
+    container_name: onerp-redis
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes --appendfsync everysec --loglevel warning
+    networks:
+      - onerp-network
+    healthcheck: # Redis Healthcheck 추가
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  gateway-service:
+    image: onerp-gateway-service:latest
+    container_name: onerp-gateway
+    ports:
+      - "8081:8081"
+    environment:
+      TZ: Asia/Seoul
+      SPRING_PROFILES_ACTIVE: dev # 또는 local (application.yml 설정에 따라)
+      DB_URL: ${DB_URL}
+      DB_USER: ${CMN_DB_USER}
+      DB_PASS: ${CMN_DB_PASS}
+      JWT_SECRET: ${JWT_SECRET}
+      LOG_PATH: /apps/log/gateway-service
+      LOG_FILE_NAME: app
+    depends_on:
+      redis:
+        condition: service_healthy # Redis가 건강한 상태로 시작될 때까지 대기
+    volumes:
+      - /apps/log/gateway-service:/apps/log/gateway-service
+    networks:
+      - onerp-network
+    user: "0" # root로 시작하여 디렉토리 권한 설정
+    entrypoint: >
+      sh -c "
+      mkdir -p /apps/log/gateway-service &&
+      chown -R 1000:1000 /apps/log/gateway-service &&
+      chmod -R 777 /apps/log/gateway-service &&
+      ls -la /apps/log/gateway-service &&
+      exec su -s /bin/sh spring -c 'cd /apps && exec /usr/local/openjdk-21/bin/java -Duser.timezone=Asia/Seoul -jar app.jar'
+      "
+
+  auth-service:
+    image: onerp-auth-service:latest
+    container_name: onerp-auth
+    ports:
+      - "8082:8082"
+    environment:
+      TZ: Asia/Seoul
+      SPRING_PROFILES_ACTIVE: dev
+      DB_URL: ${DB_URL}
+      DB_USER: ${CMN_DB_USER}
+      DB_PASS: ${CMN_DB_PASS}
+      JWT_SECRET: ${JWT_SECRET}
+      LOG_PATH: /apps/log/auth-service
+      LOG_FILE_NAME: app
+    depends_on:
+      redis:
+        condition: service_healthy
+    volumes:
+      - /apps/log/auth-service:/apps/log/auth-service
+    networks:
+      - onerp-network
+    user: "0" # root로 시작하여 디렉토리 권한 설정
+    entrypoint: >
+      sh -c "
+      mkdir -p /apps/log/auth-service &&
+      chown -R 1000:1000 /apps/log/auth-service &&
+      chmod -R 777 /apps/log/auth-service &&
+      ls -la /apps/log/auth-service &&
+      exec su -s /bin/sh spring -c 'cd /apps && exec /usr/local/openjdk-21/bin/java -Duser.timezone=Asia/Seoul -jar app.jar'
+      "
+
+  system-service:
+    image: onerp-system-service:latest
+    container_name: onerp-system
+    ports:
+      - "8083:8083"
+    environment:
+      TZ: Asia/Seoul
+      SPRING_PROFILES_ACTIVE: dev
+      DB_URL: ${DB_URL}
+      DB_USER: ${CMN_DB_USER}
+      DB_PASS: ${CMN_DB_PASS}
+      JWT_SECRET: ${JWT_SECRET}
+      LOG_PATH: /apps/log/system-service
+      LOG_FILE_NAME: app
+    depends_on:
+      redis:
+        condition: service_healthy
+    volumes:
+      - /apps/log/system-service:/apps/log/system-service
+      - /apps/uploads:/apps/uploads
+    networks:
+      - onerp-network
+    user: "0" # root로 시작하여 디렉토리 권한 설정
+    entrypoint: >
+      sh -c "
+      mkdir -p /apps/log/system-service &&
+      chown -R 1000:1000 /apps/log/system-service &&
+      chmod -R 777 /apps/log/system-service &&
+      ls -la /apps/log/system-service &&
+      exec su -s /bin/sh spring -c 'cd /apps && exec /usr/local/openjdk-21/bin/java -Duser.timezone=Asia/Seoul -jar app.jar'
+      "
+
+  fcm-service:
+    image: onerp-fcm-service:latest
+    container_name: onerp-fcm
+    ports:
+      - "8084:8084"
+    environment:
+      TZ: Asia/Seoul
+      SPRING_PROFILES_ACTIVE: dev
+      DB_URL: ${DB_URL}
+      DB_USER: ${FCM_DB_USER}
+      DB_PASS: ${FCM_DB_PASS}
+      JWT_SECRET: ${JWT_SECRET}
+      LOG_PATH: /apps/log/fcm-service
+      LOG_FILE_NAME: app
+    depends_on:
+      redis:
+        condition: service_healthy
+    volumes:
+      - /apps/log/fcm-service:/apps/log/fcm-service
+    networks:
+      - onerp-network
+    user: "0" # root로 시작하여 디렉토리 권한 설정
+    entrypoint: >
+      sh -c "
+      mkdir -p /apps/log/fcm-service &&
+      chown -R 1000:1000 /apps/log/fcm-service &&
+      chmod -R 777 /apps/log/fcm-service &&
+      ls -la /apps/log/fcm-service &&
+      exec su -s /bin/sh spring -c 'cd /apps && exec /usr/local/openjdk-21/bin/java -Duser.timezone=Asia/Seoul -jar app.jar'
+      "
+
+  appr-service:
+    image: onerp-appr-service:latest
+    container_name: onerp-appr
+    ports:
+      - "8085:8085"
+    environment:
+      TZ: Asia/Seoul
+      SPRING_PROFILES_ACTIVE: dev
+      DB_URL: ${DB_URL}
+      DB_USER: ${APPR_DB_USER}
+      DB_PASS: ${APPR_DB_PASS}
+      JWT_SECRET: ${JWT_SECRET}
+      LOG_PATH: /apps/log/appr-service
+      LOG_FILE_NAME: app
+    depends_on:
+      redis:
+        condition: service_healthy
+    volumes:
+      - /apps/log/appr-service:/apps/log/appr-service
+      - /apps/uploads:/apps/uploads
+    networks:
+      - onerp-network
+    user: "0" # root로 시작하여 디렉토리 권한 설정
+    entrypoint: >
+      sh -c "
+      mkdir -p /apps/log/appr-service &&
+      chown -R 1000:1000 /apps/log/appr-service &&
+      chmod -R 777 /apps/log/appr-service &&
+      ls -la /apps/log/appr-service &&
+      exec su -s /bin/sh spring -c 'cd /apps && exec /usr/local/openjdk-21/bin/java -Duser.timezone=Asia/Seoul -jar app.jar'
+      "
+
+  # Prometheus - 메트릭 수집 및 저장 (개발서버 전용)
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: onerp-prometheus
+    ports:
+      - "8088:9090"
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus-data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=730d" # 2년간 보관
+      - "--web.console.libraries=/etc/prometheus/console_libraries"
+      - "--web.console.templates=/etc/prometheus/consoles"
+    networks:
+      - onerp-network
+    restart: unless-stopped
+
+  # Loki - 로그 저장 (개발서버 전용)
+  loki:
+    image: grafana/loki:latest
+    container_name: onerp-loki
+    ports:
+      - "8087:3100"
+    volumes:
+      - /apps/monitoring/loki/data:/loki
+      - ./monitoring/loki/loki-config.yaml:/etc/loki/loki-config.yaml
+    networks:
+      - onerp-network
+    restart: unless-stopped
+    command: -config.file=/etc/loki/loki-config.yaml
+
+  # Promtail - 로그 수집 (개발서버 전용)
+  promtail:
+    image: grafana/promtail:latest
+    container_name: onerp-promtail
+    volumes:
+      - ./monitoring/promtail/promtail.yml:/etc/promtail/config.yml
+      - /apps/log/gateway-service:/apps/log/gateway-service:ro
+      - /apps/log/auth-service:/apps/log/auth-service:ro
+      - /apps/log/system-service:/apps/log/system-service:ro
+      - /apps/log/fcm-service:/apps/log/fcm-service:ro
+      - /apps/log/appr-service:/apps/log/appr-service:ro
+    command: -config.file=/etc/promtail/config.yml
+    depends_on:
+      - loki
+    networks:
+      - onerp-network
+    restart: unless-stopped
+
+  # Grafana - 모니터링 대시보드 (개발서버 전용)
+  grafana:
+    image: grafana/grafana:latest
+    container_name: onerp-grafana
+    ports:
+      - "8089:3000"
+    environment:
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_SERVER_ROOT_URL=http://localhost:8089
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning
+    depends_on:
+      - prometheus
+      - loki
+    networks:
+      - onerp-network
+    restart: unless-stopped
+
+volumes:
+  prometheus-data:
+  grafana-data:
+
+networks:
+  onerp-network:
+    external: true

@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.appr.mapper.AppMcfCodeMapper">
+
+    <select id="selectMcfCodeAll" resultType="com.ocic.onerp.appr.dto.AppMcfCodeDto">
+        SELECT
+            MCF_CODE AS mcfCode,
+            MCF_PARENT_CODE AS mcfParentCode,
+            MCF_CODE_ID AS mcfCodeId,
+            MCF_CODE_ID_LENGTH AS mcfCodeIdLength,
+            MCF_CODE_NAME AS mcfCodeName,
+            MCF_CODE_SORT AS mcfCodeSort,
+            MCF_EXEC AS mcfExec,
+            MCF_USECODE AS mcfUsecode
+        FROM MCF_CODES
+        ORDER BY MCF_PARENT_CODE NULLS FIRST, MCF_CODE_SORT, MCF_CODE
+    </select>
+
+    <select id="selectMcfCodeListByParent" resultType="com.ocic.onerp.appr.dto.AppMcfCodeDto">
+        SELECT
+            MCF_CODE AS mcfCode,
+            MCF_PARENT_CODE AS mcfParentCode,
+            MCF_CODE_ID AS mcfCodeId,
+            MCF_CODE_ID_LENGTH AS mcfCodeIdLength,
+            MCF_CODE_NAME AS mcfCodeName,
+            MCF_CODE_SORT AS mcfCodeSort,
+            MCF_EXEC AS mcfExec,
+            MCF_USECODE AS mcfUsecode
+        FROM MCF_CODES
+        WHERE MCF_PARENT_CODE = #{parentCode}
+        ORDER BY MCF_CODE_SORT, MCF_CODE
+    </select>
+
+    <select id="selectMcfCode" resultType="com.ocic.onerp.appr.dto.AppMcfCodeDto">
+        SELECT
+            MCF_CODE AS mcfCode,
+            MCF_PARENT_CODE AS mcfParentCode,
+            MCF_CODE_ID AS mcfCodeId,
+            MCF_CODE_ID_LENGTH AS mcfCodeIdLength,
+            MCF_CODE_NAME AS mcfCodeName,
+            MCF_CODE_SORT AS mcfCodeSort,
+            MCF_EXEC AS mcfExec,
+            MCF_USECODE AS mcfUsecode
+        FROM MCF_CODES
+        WHERE MCF_CODE = #{mcfCode}
+    </select>
+
+    <select id="generateNextMcfCode" resultType="string">
+        SELECT LPAD(NVL(MAX(TO_NUMBER(MCF_CODE)), 0) + 1, 8, '0')
+        FROM MCF_CODES
+        WHERE REGEXP_LIKE(MCF_CODE, '^[0-9]+$')
+    </select>
+
+    <insert id="insertMcfCode" parameterType="com.ocic.onerp.appr.dto.AppMcfCodeDto">
+        INSERT INTO MCF_CODES (
+            MCF_CODE,
+            MCF_PARENT_CODE,
+            MCF_CODE_ID,
+            MCF_CODE_ID_LENGTH,
+            MCF_CODE_NAME,
+            MCF_CODE_SORT,
+            MCF_EXEC,
+            MCF_USECODE
+        ) VALUES (
+            #{mcfCode},
+            #{mcfParentCode, jdbcType=VARCHAR},
+            #{mcfCodeId, jdbcType=VARCHAR},
+            #{mcfCodeIdLength, jdbcType=INTEGER},
+            #{mcfCodeName, jdbcType=VARCHAR},
+            #{mcfCodeSort, jdbcType=INTEGER},
+            #{mcfExec, jdbcType=VARCHAR},
+            #{mcfUsecode, jdbcType=VARCHAR}
+        )
+    </insert>
+
+    <update id="updateMcfCode" parameterType="com.ocic.onerp.appr.dto.AppMcfCodeDto">
+        UPDATE MCF_CODES
+        SET
+            MCF_PARENT_CODE = #{mcfParentCode, jdbcType=VARCHAR},
+            MCF_CODE_ID = #{mcfCodeId, jdbcType=VARCHAR},
+            MCF_CODE_ID_LENGTH = #{mcfCodeIdLength, jdbcType=INTEGER},
+            MCF_CODE_NAME = #{mcfCodeName, jdbcType=VARCHAR},
+            MCF_CODE_SORT = #{mcfCodeSort, jdbcType=INTEGER},
+            MCF_EXEC = #{mcfExec, jdbcType=VARCHAR},
+            MCF_USECODE = #{mcfUsecode, jdbcType=VARCHAR}
+        WHERE MCF_CODE = #{mcfCode}
+    </update>
+
+    <delete id="deleteMcfCode" parameterType="string">
+        DELETE FROM MCF_CODES
+        WHERE MCF_CODE = #{mcfCode}
+    </delete>
+
+    <select id="countChildren" resultType="int">
+        SELECT COUNT(*)
+        FROM MCF_CODES
+        WHERE MCF_PARENT_CODE = #{mcfCode}
+    </select>
+</mapper>

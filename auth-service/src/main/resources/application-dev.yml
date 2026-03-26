@@ -1,0 +1,34 @@
+spring:
+  data:
+    redis:
+      host: 222.106.252.150
+      port: 6379 # 로컬 Redis 포트
+      database: 1 # <<--- 로컬 환경에서는 DB Index 0 사용
+      # password: # 로컬 Redis에 비밀번호가 없다면 주석 처리 또는 제거
+# JWT 설정 (common-lib에서 사용)
+jwt:
+  secret: ${JWT_SECRET:}
+  accessTokenExpiration: 1800000 # Access Token 만료 시간 (1시간 = 30분 * 60초 * 1000밀리초)
+  refreshTokenExpiration: 28800000 # Refresh Token 만료 시간 (8시간 = 8시간 * 60분 * 60초 * 1000밀리초)
+
+# 개발 서버 환경 로깅 설정 (INFO 레벨 - 운영 환경과 유사)
+# LOG_PATH 환경변수로 로그 경로 설정 (Docker Compose에서 설정)
+logging:
+  level:
+    root: INFO
+    com.ocic.onerp: INFO
+    # 필요한 경우에만 특정 패키지 DEBUG 레벨 설정
+    # org.mybatis.spring: DEBUG
+    # java.sql: DEBUG
+  logback:
+    config-file: classpath:logback-spring.xml
+# Gateway URL 기본값 (프로파일이 활성화되지 않았을 때의 안전한 값)
+gateway:
+  url: http://222.106.252.150:8081
+
+# 멀티 세션 허용 설정 (테스트 환경용)
+# true: 같은 사용자 계정으로 여러 세션에서 동시 로그인 가능
+# false: 단일 세션만 허용 (운영 환경 권장)
+app:
+  allow-multiple-sessions: true
+  

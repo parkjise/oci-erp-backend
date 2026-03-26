@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : VendorLedgerInqireMapper.xml (fcm-service)
+  설명        : 매입처원장 조회를 위한 MyBatis 매퍼 XML 파일
+  변경이력    :
+  - 2026.02.24 : 최초 작성
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.fcm.ap.payment.mapper.VendorLedgerInqireMapper">
+    <select id="selectHeaderList"
+            resultType="com.ocic.onerp.fcm.ap.payment.dto.response.VendorLedgerInqireResponse"
+            parameterType="com.ocic.onerp.fcm.ap.payment.dto.request.VendorLedgerInqireRequest"
+            fetchSize="1000">
+        SELECT	C.USER_ID				AS userId,
+                  C.CUSTNO				AS custNo,
+                  C.TRS_DATE				AS trsDate,
+                  C.REM					AS rem,
+                  C.MATCODE				AS matCode,
+                  C.MATNAME				AS matName,
+                  C.MATSPEC				AS matSpec,
+                  C.ITEM_UNIT				AS itemUnit,
+                  C.ITEM_QTY				AS itemQty,
+                  C.ITEM_PRICE			AS itemPrice,
+                  C.ITEM_AMT_KR			AS itemAmtKr,
+                  C.VAT_AMT_KR			AS vatAmtKr,
+                  C.AMT_KR				AS amtKr,
+                  C.RECEIPT_AMT_KR		AS receiptAmtKr,
+                  C.BALANCE				AS balance,
+                  E.NAME1					AS srcFrom,
+                  C.PRE_BALANCE			AS preBalance,
+                  C.ORDER_SEQ				AS orderSeq,
+                  LPAD(#{AS_G_CURR},3,' ') 			AS gCurr,
+                  #{AS_G_CURR_DECI} 					AS gCurrDeci,
+                  LPAD(#{AS_G_CURR_FORMAT},10,' ') 	AS gCurrFormat
+
+        FROM	CAP_CUST_LEDGER C,
+                (SELECT * FROM ONERP_CODES WHERE OFFICE_ID = #{AS_OFFICE_ID} AND MODULE = 'GL' AND TYPE = 'SRCNME')  E
+        WHERE	C.USER_ID 		= 	#{AS_USER_ID}
+          AND		C.SRC_FROM		=	E.CODE	(+)
+          AND		#{AS_SUMMARY}	=	'N'
+
+        UNION ALL
+
+        SELECT	C.USER_ID					AS userId,
+                  C.CUSTNO					AS custNo,
+                  C.TRS_DATE					AS trsDate,
+                  C.REM						AS rem,
+                  ''							AS matCode,
+                  ''							AS matName,
+                  ''							AS matSpec,
+                  ''							AS itemUnit,
+                  TO_NUMBER(NULL)				AS itemQty,
+                  TO_NUMBER(NULL)				AS itemPrice,
+                  SUM(C.ITEM_AMT_KR)			AS itemAmtKr,
+                  SUM(C.VAT_AMT_KR)			AS vatAmtKr,
+                  SUM(C.AMT_KR)				AS amtKr,
+                  SUM(C.RECEIPT_AMT_KR)		AS receiptAmtKr,
+                  0							AS balance,
+                  E.NAME1						AS srcFrom,
+                  SUM(C.PRE_BALANCE)			AS preBalance,
+                  C.ORDER_SEQ					AS orderSeq,
+                  LPAD(#{AS_G_CURR},3,' ')			AS gCurr,
+                  #{AS_G_CURR_DECI}					AS gCurrDeci,
+                  LPAD(#{AS_G_CURR_FORMAT},10,' ')	AS gCurrFormat
+
+        FROM	CAP_CUST_LEDGER C,
+                (SELECT * FROM ONERP_CODES WHERE OFFICE_ID = #{AS_OFFICE_ID} AND MODULE = 'GL' AND TYPE = 'SRCNME') E
+        WHERE	C.USER_ID 		=	#{AS_USER_ID}
+          AND		C.SRC_FROM		=	E.CODE (+)
+          AND		#{AS_SUMMARY}	=	'Y'
+        GROUP BY C.USER_ID, C.CUSTNO, C.TRS_DATE, C.REM, C.ORDER_SEQ, E.NAME1
+
+        ORDER BY trsDate, orderSeq, rem, matCode, matName, itemUnit, matSpec, itemPrice
+    </select>
+
+    <select id="procCapCustLedger" statementType="CALLABLE"
+            parameterType="com.ocic.onerp.fcm.ap.payment.dto.request.VendorLedgerInqireRequest"
+            fetchSize="1000">
+        BEGIN
+
+		P_CAP_CUST_LEDGER  (#{AS_OFFICE_ID , mode=IN , jdbcType=VARCHAR}
+        ,#{AS_CUST_NO   , mode=IN , jdbcType=VARCHAR}
+        ,#{AS_DATE_FR   , mode=IN , jdbcType=VARCHAR}
+        ,#{AS_DATE_TO   , mode=IN , jdbcType=VARCHAR}
+        ,#{AS_TYPE	   , mode=IN , jdbcType=VARCHAR}
+        ,#{AS_ACC_CDE   , mode=IN , jdbcType=VARCHAR}
+        ,#{AS_USER_ID   , mode=IN , jdbcType=VARCHAR}
+        );
+
+        END;
+    </select>
+</mapper>

@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ocic.onerp.tr.notes.notesreceivable.mapper.NoteReceivableSlipInqireMapper">
+
+    <select id="selectNoteSlipInqireList"
+            parameterType="com.ocic.onerp.tr.notes.notesreceivable.dto.NoteReceivableSlipInqireSearchRequest"
+            resultType="com.ocic.onerp.tr.notes.notesreceivable.dto.NoteReceivableSlipInqireListResponse">
+        SELECT TO_CHAR(A.ISSUE_DATE, 'yyyy-mm-dd') AS ISSUE_DATE
+             , A.NOTE_RECEIVABLE_ID
+             , A.NOTE_RECEIVABLE_NUMBER
+             , A.NOTE_RECEIVABLE_STATUS
+             , A.NOTE_RECEIVABLE_STATUS AS NOTE_RECEIVABLE_STATUS2
+        FROM CTR_NOTE_RECEIVABLE A
+           , CD_CUSTOMER B
+        WHERE A.OFFICE_ID = B.OFFICE_ID(+)
+          AND A.CUSTNO = B.CUSTNO(+)
+          AND A.OFFICE_ID = #{asOfficeId}
+          AND A.ORG_ID LIKE #{asDvs}
+          AND NVL(A.NOTE_RECEIVABLE_NUMBER, 'X') LIKE '%' || #{asNoteNum} || '%'
+          AND (
+                (#{asType} = 'I' AND TO_CHAR(A.ISSUE_DATE, 'yyyymmdd') BETWEEN #{asMtdtFr} AND #{asMtdtTo})
+                OR
+                (#{asType} = 'M' AND TO_CHAR(A.MATURE_DATE, 'yyyymmdd') BETWEEN #{asMtdtFr} AND #{asMtdtTo})
+                OR
+                (#{asType} = 'R' AND TO_CHAR(A.RECEIPT_DATE, 'yyyymmdd') BETWEEN #{asMtdtFr} AND #{asMtdtTo})
+              )
+          AND NVL(A.CUSTNO, 'X') LIKE #{asCustno}
+          AND A.NOTE_RECEIVABLE_STATUS LIKE #{asStatus}
+        ORDER BY A.ISSUE_DATE, A.NOTE_RECEIVABLE_NUMBER
+    </select>
+
+    <select id="selectNoteSlipInqireMaster"
+            parameterType="com.ocic.onerp.tr.notes.notesreceivable.dto.NoteReceivableSlipInqireDetailRequest"
+            resultType="com.ocic.onerp.tr.notes.notesreceivable.dto.NoteReceivableSlipInqireMasterResponse">
+        SELECT TO_CHAR(A.ISSUE_DATE, 'yyyy-mm-dd') AS ISSUE_DATE
+             , A.NOTE_RECEIVABLE_ID
+             , A.NOTE_RECEIVABLE_NUMBER
+             , A.NOTE_RECEIVABLE_STATUS
+             , A.CONFIRM_FLAG
+             , A.NOTE_KIND
+             , A.NOTE_DRAW_TYPE
+             , A.NOTE_REGION_TYPE
+             , TO_CHAR(A.MATURE_DATE, 'yyyy-mm-dd') AS MATURE_DATE
+             , A.NOTE_CREDIT
+             , A.CURRENCY
+             , A.DRAWER
+             , C.CDE_NME AS DRAWING_BANK
+             , B.CUSTNAME
+             , A.BASIC_UPLOAD
+             , A.ATTRIBUTE11 AS CTR_NOTE_RECEIVABLE_SALES_PERSON
+             , F_GET_DEPT_NAME(A.OFFICE_ID, A.ATTRIBUTE12) AS SALES_DEP
+             , A.REMARK
+             , A.SOURCE_TYPE
+             , A.SOURCE_ID
+             , A.RECEIPT_ID
+        FROM CTR_NOTE_RECEIVABLE A
+           , CD_CUSTOMER B
+           , (SELECT * FROM CMETC WHERE ETC_CDE_TYPE = 'BNKCDE' AND <![CDATA[ETC_CDE_TYPE <> DTL_ETC_TYPE]]>) C
+        WHERE A.OFFICE_ID = #{asOfficeId}
+          AND A.NOTE_RECEIVABLE_ID = #{asNoteReceivableId}
+          AND A.OFFICE_ID = B.OFFICE_ID(+)
+          AND A.CUSTNO = B.CUSTNO(+)
+          AND A.OFFICE_ID = C.OFFICE_ID(+)
+          AND A.DRAWING_BANK = C.DTL_ETC_TYPE(+)
+    </select>
+
+    <select id="selectNoteSlipInqireHistory"
+            parameterType="com.ocic.onerp.tr.notes.notesreceivable.dto.NoteReceivableSlipInqireDetailRequest"
+            resultType="com.ocic.onerp.tr.notes.notesreceivable.dto.NoteReceivableSlipInqireHistoryResponse">
+        SELECT B.NOTE_HISTORY_NUM
+             , TO_CHAR(B.NOTE_HISTORY_DATE, 'yyyy-mm-dd') AS NOTE_HISTORY_DATE
+             , B.NOTE_RECEIVABLE_STATUS
+             , B.REMARK
+             , B.NOTE_RECEIVABLE_AMOUNT
+             , B.DISCOUNT_AMOUNT
+             , B.DISCOUNT_RATE
+             , B.DISCOUNT_LEFT_AMOUNT
+             , B.CORP_TAX
+             , B.CORP_TAX_OBLIGOR
+             , B.CORP_TAX_RATE
+             , B.CORP_TAX_AMT
+             , B.LOCAL_TAX_RATE
+             , B.LOCAL_TAX_AMT
+             , B.ELEC_CHARGE
+             , B.TRANS_ID
+             , B.BASIC_UPLOAD
+             , F_GET_CMETC_NAME(A.OFFICE_ID, 'BNKCDE', B.KEEPING_BANK) AS KEEPING_BANK_NME
+             , F_GET_CMETC_NAME(A.OFFICE_ID, 'BNKCDE', B.DISCOUNT_BANK) AS DISCOUNT_BANK_NME
+             , F_GET_GL_SLIP_NO(B.TRANS_ID) AS GL_SLIP_NO
+             , B.BANK_ACCT_NBR
+             , '1' AS cnt
+             , DECODE(
+                    B.NOTE_RECEIVABLE_STATUS,
+                    '배서', F_GET_ENDORSEMENT_PAY_ID(#{asOfficeId}, A.NOTE_RECEIVABLE_NUMBER),
+                    TO_NUMBER(NULL)
+               ) AS payment_id
+             , B.ATTRIBUTE1 AS dist_acct_nbr
+             , B.ATTRIBUTE2 AS dist_days
+        FROM CTR_NOTE_RECEIVABLE A
+           , CTR_NOTE_RECEIVABLE_HISTORY B
+        WHERE A.NOTE_RECEIVABLE_ID = B.NOTE_RECEIVABLE_ID
+          AND A.OFFICE_ID = #{asOfficeId}
+          AND A.NOTE_RECEIVABLE_ID = #{asNoteReceivableId}
+
+        UNION ALL
+
+        SELECT B.NOTE_REPAY_NUM AS NOTE_HISTORY_NUM
+             , TO_CHAR(B.NOTE_REPAY_DATE, 'yyyy-mm-dd') AS NOTE_HISTORY_DATE
+             , NULL AS NOTE_RECEIVABLE_STATUS
+             , B.REMARK
+             , B.REPAY_AMOUNT AS NOTE_RECEIVABLE_AMOUNT
+             , NULL AS DISCOUNT_AMOUNT
+             , NULL AS DISCOUNT_RATE
+             , NULL AS DISCOUNT_LEFT_AMOUNT
+             , NULL AS CORP_TAX
+             , NULL AS CORP_TAX_OBLIGOR
+             , NULL AS CORP_TAX_RATE
+             , NULL AS CORP_TAX_AMT
+             , NULL AS LOCAL_TAX_RATE
+             , NULL AS LOCAL_TAX_AMT
+             , NULL AS ELEC_CHARGE
+             , B.TRANS_ID
+             , NULL AS BASIC_UPLOAD
+             , NULL AS KEEPING_BANK_NME
+             , NULL AS DISCOUNT_BANK_NME
+             , F_GET_GL_SLIP_NO(B.TRANS_ID) AS GL_SLIP_NO
+             , NULL AS BANK_ACCT_NBR
+             , '2' AS cnt
+             , TO_NUMBER(NULL) AS payment_id
+             , NULL AS dist_acct_nbr
+             , NULL AS dist_days
+        FROM CTR_NOTE_RECEIVABLE A
+           , CTR_NOTE_REPAYMENT B
+        WHERE A.NOTE_RECEIVABLE_ID = B.NOTE_RECEIVABLE_ID
+          AND A.OFFICE_ID = #{asOfficeId}
+          AND A.NOTE_RECEIVABLE_ID = #{asNoteReceivableId}
+
+        UNION ALL
+
+        SELECT B.NOTE_REPLACE_NUM AS NOTE_HISTORY_NUM
+             , TO_CHAR(B.NOTE_REPLACE_DATE, 'yyyy-mm-dd') AS NOTE_HISTORY_DATE
+             , NULL AS NOTE_RECEIVABLE_STATUS
+             , B.REMARK
+             , B.REPLACE_AMOUNT AS NOTE_RECEIVABLE_AMOUNT
+             , NULL AS DISCOUNT_AMOUNT
+             , NULL AS DISCOUNT_RATE
+             , NULL AS DISCOUNT_LEFT_AMOUNT
+             , NULL AS CORP_TAX
+             , NULL AS CORP_TAX_OBLIGOR
+             , NULL AS CORP_TAX_RATE
+             , NULL AS CORP_TAX_AMT
+             , NULL AS LOCAL_TAX_RATE
+             , NULL AS LOCAL_TAX_AMT
+             , NULL AS ELEC_CHARGE
+             , B.TRANS_ID
+             , NULL AS BASIC_UPLOAD
+             , NULL AS KEEPING_BANK_NME
+             , NULL AS DISCOUNT_BANK_NME
+             , F_GET_GL_SLIP_NO(B.TRANS_ID) AS GL_SLIP_NO
+             , NULL AS BANK_ACCT_NBR
+             , '3' AS cnt
+             , TO_NUMBER(NULL) AS payment_id
+             , NULL AS dist_acct_nbr
+             , NULL AS dist_days
+        FROM CTR_NOTE_RECEIVABLE A
+           , CTR_NOTE_REPLACE B
+        WHERE A.NOTE_RECEIVABLE_ID = B.NOTE_RECEIVABLE_ID
+          AND A.OFFICE_ID = #{asOfficeId}
+          AND A.NOTE_RECEIVABLE_ID = #{asNoteReceivableId}
+        ORDER BY cnt, NOTE_HISTORY_NUM
+    </select>
+</mapper>
+

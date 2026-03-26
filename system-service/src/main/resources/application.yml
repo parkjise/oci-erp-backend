@@ -1,0 +1,120 @@
+#
+# 프로젝트 명  : ONERP
+# 파일 명     : application.yml (system-service)
+# 설명        : system-service 모듈의 기본 설정 파일
+# 변경이력    :
+# - 2025.10.30 : ckkim
+#
+server:
+  port: 8083 # 시스템 서비스 포트
+
+spring:
+  application:
+    name: system-service
+  profiles:
+    active: local # 기본 프로파일은 local
+
+  # 데이터소스 설정: MyBatis 및 common-lib의 JPA가 사용할 단일 데이터소스
+  datasource:
+    driver-class-name: oracle.jdbc.OracleDriver
+    url: ${DB_URL:jdbc:oracle:thin:@localhost:1521:XE}
+    username: ${DB_USER:}
+    password: ${DB_PASS:}
+
+  # Redis 설정
+  data:
+    redis:
+      port: 6379 # Redis 기본 포트 (host는 각 프로파일에서 정의)
+
+  # 파일 업로드 크기 제한
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 100MB
+
+# MyBatis 설정 (AuthService 및 common-lib의 MessageService가 사용하는 Mapper)
+mybatis:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+    jdbc-type-for-null: VARCHAR # null 파라미터를 VARCHAR로 처리 (Oracle 호환성)
+    # SQL 로깅 인터셉터는 MyBatisConfig에서 자동 등록됨
+# MyBatis PageHelper 설정 추가
+pagehelper:
+  helper-dialect: oracle # 사용 데이터베이스 방언 (Oracle용)
+  reasonable: true # 페이징 파라미터 합리화 (pageNum이 1보다 작으면 1, pageSize가 최대를 넘으면 최대값)
+  support-methods-arguments: true # Mapper 메서드의 파라미터를 사용해서 페이징 처리 여부 결정
+  params: pageNum=pageNum;pageSize=pageSize;count=countSql # 페이징 파라미터 매핑 (orderBy 제거)
+
+# Gateway URL 기본값 (프로파일이 활성화되지 않았을 때의 안전한 값)
+gateway:
+  url: http://localhost:8081
+
+# 공통 결재 - 도메인 서비스 URL (프록시용)
+approval:
+  fcm-service-url: ${FCM_SERVICE_URL:http://localhost:8084}
+
+# JWT 설정 (common-lib의 JwtTokenProvider가 사용 - 기본값 제공)
+# system-service는 JWT 토큰을 생성하지 않지만, common-lib 스캔으로 인해 설정이 필요함
+jwt:
+  secret: ${JWT_SECRET:}
+  accessTokenExpiration: ${JWT_ACCESS_TOKEN_EXPIRATION:3600000} # Access Token 만료 시간 (기본값: 1시간)
+  refreshTokenExpiration: ${JWT_REFRESH_TOKEN_EXPIRATION:2592000000} # Refresh Token 만료 시간 (기본값: 30일)
+
+# Swagger (Springdoc OpenAPI) 설정
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    operationsSorter: alpha
+    tagsSorter: alpha
+  api-docs:
+    path: /v3/api-docs
+
+# 파일 업로드 설정
+file:
+  upload:
+    directory: C:\uploads # 로컬: C:\uploads, 개발: /apps/uploads
+
+# 기본 로깅 설정 (프로파일별로 오버라이드 가능)
+logging:
+  level:
+    root: INFO
+    com.ocic.onerp: INFO
+  file:
+    name: logs/app.log
+  logback:
+    config-file: classpath:logback-spring.xml
+
+# Prometheus 메트릭 수집 설정
+management:
+  tracing:
+    baggage:
+      remote-fields:
+        - x-user-id
+        - x-dept-id
+        - x-office-id
+        - authorization
+      correlation:
+        fields:
+          - x-user-id
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus,metrics,info
+  endpoint:
+    health:
+      show-details: always
+    prometheus:
+      enabled: true
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        "[http.server.requests]": true
+        "[jdbc.connections.active]": true
+        "[hikari.connections]": true

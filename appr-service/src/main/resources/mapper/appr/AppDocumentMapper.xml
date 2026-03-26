@@ -1,0 +1,609 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.appr.mapper.AppDocumentMapper">
+
+    <!-- 문서 목록상세 조회를 위한 ResultMap -->
+    <resultMap id="AppDocumentDetailMap" type="com.ocic.onerp.appr.dto.AppDocumentDto">
+        <id property="docId" column="DOC_ID"/>
+        <result property="formId" column="FORM_ID"/>
+        <result property="formName" column="FORM_NAME"/>
+        <result property="allowSingleSign" column="ALLOW_SINGLE_SIGN"/>
+        <result property="receiveDeptCode" column="RECEIVE_DEPT_CODE"/>
+        <result property="receiveDeptName" column="RECEIVE_DEPT_NME"/>
+        <result property="docNo" column="DOC_NO"/>
+        <result property="docTitle" column="DOC_TITLE"/>
+        <result property="docContent" column="DOC_CONTENT" jdbcType="CLOB"/>
+        <result property="mDocContent" column="M_DOC_CONTENT" jdbcType="CLOB"/>
+        <result property="writerGuid" column="WRITER_GUID"/>
+        <result property="writerName" column="WRITER_NAME"/>
+        <result property="writerDeptCode" column="WRITER_DEPT_CODE"/>
+        <result property="writerDeptName" column="WRITER_DEPT_NAME"/>
+        <result property="statusCode" column="STATUS_CODE"/>
+        <result property="isUrgent" column="IS_URGENT"/>
+        <result property="submittedAt" column="SUBMITTED_AT"/>
+        <result property="completedAt" column="COMPLETED_AT"/>
+        <result property="paymentPlanDate" column="PAYMENT_PLAN_DATE"/>
+        <result property="retentionYears" column="RETENTION_YEARS"/>
+        <result property="securityLevel" column="SECURITY_LEVEL"/>
+        <result property="fileKey" column="FILE_KEY"/>
+        <result property="fileCount" column="FILE_COUNT"/>
+        <result property="createdBy" column="CREATED_BY"/>
+        <result property="createdAt" column="CREATED_AT"/>
+        <result property="updatedBy" column="UPDATED_BY"/>
+        <result property="updatedAt" column="UPDATED_AT"/>
+        <result property="formTemplate" column="FORM_TEMPLATE" jdbcType="CLOB"/>
+    </resultMap>
+    
+    <!-- 결재자 목록 조회를 위한 ResultMap -->
+    <resultMap id="AppApproverMap" type="com.ocic.onerp.appr.dto.AppApproverDto">
+        <id property="approverId" column="APPROVER_ID"/>
+        <result property="docId" column="DOC_ID"/>
+        <result property="approverGuid" column="APPROVER_GUID"/>
+        <result property="approverName" column="APPROVER_NAME"/>
+        <result property="approverDeptCode" column="APPROVER_DEPT_CODE"/>
+        <result property="approverDeptName" column="APPROVER_DEPT_NAME"/>
+        <result property="approverPosition" column="APPROVER_POSITION"/>
+        <result property="approverOrder" column="APPROVER_ORDER"/>
+        <result property="approvalTypeCode" column="APPROVAL_TYPE_CODE"/>
+        <result property="approvalGbCode" column="APPROVAL_GB_CODE"/>
+        <result property="approvalResultCode" column="APPROVAL_RESULT_CODE"/>
+        <result property="isRead" column="IS_READ"/>
+        <result property="createdBy" column="CREATED_BY"/>
+        <result property="createdAt" column="CREATED_AT"/>
+        <!-- Custom Mappings -->
+        <result property="approvedAt" column="APPROVED_AT"/>
+        <result property="comment" column="APPROVAL_COMMENT"/>
+    </resultMap>
+
+
+    <select id="selectAppDocumentList" parameterType="com.ocic.onerp.appr.dto.AppDocumentDto" resultType="com.ocic.onerp.appr.dto.AppDocumentDto">
+        SELECT
+            D.DOC_ID, D.FORM_ID, F.FORM_NAME, D.DOC_NO, D.DOC_TITLE,
+            D.WRITER_GUID, D.WRITER_NAME, D.WRITER_DEPT_NAME,
+            D.STATUS_CODE, D.IS_URGENT,
+            D.SUBMITTED_AT, D.COMPLETED_AT, D.FILE_COUNT,
+            D.CREATED_AT,
+            (CASE
+                WHEN D.STATUS_CODE = '5' THEN
+                    (SELECT LISTAGG(RECEIVER_DEPT_NAME, ', ') WITHIN GROUP (ORDER BY RECEIVER_DEPT_NAME)
+                     FROM ONERP_APP_RECEIVER WHERE DOC_ID = D.DOC_ID)
+                WHEN D.STATUS_CODE IN ('2', '6') THEN
+                    (SELECT APPROVER_NAME FROM (
+                        SELECT APPROVER_NAME FROM ONERP_APP_APPROVER
+                        WHERE DOC_ID = D.DOC_ID AND APPROVAL_RESULT_CODE IS NULL
+                        ORDER BY APPROVER_ORDER ASC
+                    ) WHERE ROWNUM = 1)
+                WHEN D.STATUS_CODE IN ('3', '4', '7', '8') THEN
+                    (SELECT APPROVER_NAME FROM (
+                        SELECT APPROVER_NAME FROM ONERP_APP_APPROVER
+                        WHERE DOC_ID = D.DOC_ID AND APPROVAL_RESULT_CODE IS NOT NULL
+                        ORDER BY APPROVED_AT DESC, APPROVER_ORDER DESC
+                    ) WHERE ROWNUM = 1)
+                ELSE NULL
+            END) AS CURR_APPROVER_NAME
+        FROM ONERP_APP_DOCUMENT D
+        LEFT JOIN ONERP_APP_FORM F ON D.FORM_ID = F.FORM_ID
+        WHERE 1=1
+        <if test="docTitle != null and docTitle != ''">
+            AND D.DOC_TITLE LIKE '%' || #{docTitle} || '%'
+        </if>
+        <if test="statusCode != null and statusCode != ''">
+            AND D.STATUS_CODE = #{statusCode}
+        </if>
+        <if test="writerGuid != null and writerGuid != ''">
+            AND D.WRITER_GUID = #{writerGuid}
+        </if>
+        ORDER BY D.DOC_ID DESC
+    </select>
+
+    <!-- 결재 대기 문서 (Inbox) 조회 -->
+    <select id="selectInboxList" resultType="com.ocic.onerp.appr.dto.AppDocumentDto">
+        SELECT
+            D.DOC_ID, D.FORM_ID, F.FORM_NAME, D.DOC_NO, D.DOC_TITLE,
+            D.WRITER_GUID, D.WRITER_NAME, D.WRITER_DEPT_NAME,
+            D.STATUS_CODE, D.IS_URGENT,
+            D.SUBMITTED_AT, D.COMPLETED_AT, D.FILE_COUNT,
+            D.PAYMENT_PLAN_DATE,
+            D.CREATED_AT,
+            (CASE
+                WHEN D.STATUS_CODE = '5' THEN
+                    (SELECT LISTAGG(RECEIVER_DEPT_NAME, ', ') WITHIN GROUP (ORDER BY RECEIVER_DEPT_NAME)
+                     FROM ONERP_APP_RECEIVER WHERE DOC_ID = D.DOC_ID)
+                WHEN D.STATUS_CODE IN ('2', '6') THEN
+                    (SELECT APPROVER_NAME FROM (
+                        SELECT APPROVER_NAME FROM ONERP_APP_APPROVER
+                        WHERE DOC_ID = D.DOC_ID AND APPROVAL_RESULT_CODE IS NULL
+                        ORDER BY APPROVER_ORDER ASC
+                    ) WHERE ROWNUM = 1)
+                WHEN D.STATUS_CODE IN ('3', '4', '7', '8') THEN
+                    (SELECT APPROVER_NAME FROM (
+                        SELECT APPROVER_NAME FROM ONERP_APP_APPROVER
+                        WHERE DOC_ID = D.DOC_ID AND APPROVAL_RESULT_CODE IS NOT NULL
+                        ORDER BY APPROVED_AT DESC, APPROVER_ORDER DESC
+                    ) WHERE ROWNUM = 1)
+                ELSE NULL
+            END) AS CURR_APPROVER_NAME
+        FROM ONERP_APP_DOCUMENT D
+        JOIN ONERP_APP_APPROVER A ON D.DOC_ID = A.DOC_ID
+        LEFT JOIN ONERP_APP_FORM F ON D.FORM_ID = F.FORM_ID
+        WHERE D.STATUS_CODE IN ('2', '5', '6')
+          AND A.APPROVER_GUID = #{userGuid}
+          AND A.APPROVAL_RESULT_CODE IS NULL
+          AND D.IS_DELETED = 'N'
+          AND (
+              A.APPROVER_ORDER = 1
+              OR
+              NOT EXISTS (
+                  SELECT 1
+                  FROM ONERP_APP_APPROVER PREV
+                  WHERE PREV.DOC_ID = D.DOC_ID
+                    AND PREV.APPROVER_ORDER <![CDATA[<]]> A.APPROVER_ORDER
+                    AND PREV.APPROVAL_TYPE_CODE IN ('2', '4')
+                    AND (PREV.APPROVAL_RESULT_CODE IS NULL OR PREV.APPROVAL_RESULT_CODE != '1')
+              )
+          )
+        <if test="docTitle != null and docTitle != ''">
+            AND D.DOC_TITLE LIKE '%' || #{docTitle} || '%'
+        </if>
+        <if test="year != null and year != ''">
+            AND TO_CHAR(D.SUBMITTED_AT, 'YYYY') = #{year}
+        </if>
+        ORDER BY D.DOC_ID DESC
+    </select>
+
+    <!-- 기안 문서 (Draft) 조회 -->
+    <select id="selectDraftList" resultType="com.ocic.onerp.appr.dto.AppDocumentDto">
+        SELECT
+            D.DOC_ID, D.FORM_ID, F.FORM_NAME, D.DOC_NO, D.DOC_TITLE,
+            D.WRITER_GUID, D.WRITER_NAME, D.WRITER_DEPT_NAME,
+            D.STATUS_CODE, D.IS_URGENT,
+            D.SUBMITTED_AT, D.COMPLETED_AT, D.FILE_COUNT,
+            D.PAYMENT_PLAN_DATE,
+            D.CREATED_AT,
+            (CASE
+                WHEN D.STATUS_CODE = '5' THEN
+                    (SELECT LISTAGG(RECEIVER_DEPT_NAME, ', ') WITHIN GROUP (ORDER BY RECEIVER_DEPT_NAME)
+                     FROM ONERP_APP_RECEIVER WHERE DOC_ID = D.DOC_ID)
+                WHEN D.STATUS_CODE IN ('2', '6') THEN
+                    (SELECT APPROVER_NAME FROM (
+                        SELECT APPROVER_NAME FROM ONERP_APP_APPROVER
+                        WHERE DOC_ID = D.DOC_ID AND APPROVAL_RESULT_CODE IS NULL
+                        ORDER BY APPROVER_ORDER ASC
+                    ) WHERE ROWNUM = 1)
+                WHEN D.STATUS_CODE IN ('3', '4', '7', '8') THEN
+                    (SELECT APPROVER_NAME FROM (
+                        SELECT APPROVER_NAME FROM ONERP_APP_APPROVER
+                        WHERE DOC_ID = D.DOC_ID AND APPROVAL_RESULT_CODE IS NOT NULL
+                        ORDER BY APPROVED_AT DESC, APPROVER_ORDER DESC
+                    ) WHERE ROWNUM = 1)
+                ELSE NULL
+            END) AS CURR_APPROVER_NAME
+        FROM ONERP_APP_DOCUMENT D
+        LEFT JOIN ONERP_APP_FORM F ON D.FORM_ID = F.FORM_ID
+        WHERE D.WRITER_GUID = #{userGuid}
+          AND D.IS_DELETED = 'N'
+        <if test="docTitle != null and docTitle != ''">
+            AND D.DOC_TITLE LIKE '%' || #{docTitle} || '%'
+        </if>
+        <if test="year != null and year != ''">
+            AND TO_CHAR(COALESCE(D.SUBMITTED_AT, D.CREATED_AT), 'YYYY') = #{year}
+        </if>
+        ORDER BY D.DOC_ID DESC
+    </select>
+
+    <!-- 결재한 문서 (Completed) 조회 -->
+    <select id="selectCompletedList" resultType="com.ocic.onerp.appr.dto.AppDocumentDto">
+        SELECT DISTINCT
+            D.DOC_ID, D.FORM_ID, F.FORM_NAME, D.DOC_NO, D.DOC_TITLE,
+            D.WRITER_GUID, D.WRITER_NAME, D.WRITER_DEPT_NAME,
+            D.STATUS_CODE, D.IS_URGENT,
+            D.SUBMITTED_AT, D.COMPLETED_AT, D.FILE_COUNT,
+            D.PAYMENT_PLAN_DATE,
+            D.CREATED_AT,
+            (CASE
+                WHEN D.STATUS_CODE = '5' THEN
+                    (SELECT LISTAGG(RECEIVER_DEPT_NAME, ', ') WITHIN GROUP (ORDER BY RECEIVER_DEPT_NAME)
+                     FROM ONERP_APP_RECEIVER WHERE DOC_ID = D.DOC_ID)
+                WHEN D.STATUS_CODE IN ('2', '6') THEN
+                    (SELECT APPROVER_NAME FROM (
+                        SELECT APPROVER_NAME FROM ONERP_APP_APPROVER
+                        WHERE DOC_ID = D.DOC_ID AND APPROVAL_RESULT_CODE IS NULL
+                        ORDER BY APPROVER_ORDER ASC
+                    ) WHERE ROWNUM = 1)
+                WHEN D.STATUS_CODE IN ('3', '4', '7', '8') THEN
+                    (SELECT APPROVER_NAME FROM (
+                        SELECT APPROVER_NAME FROM ONERP_APP_APPROVER
+                        WHERE DOC_ID = D.DOC_ID AND APPROVAL_RESULT_CODE IS NOT NULL
+                        ORDER BY APPROVED_AT DESC, APPROVER_ORDER DESC
+                    ) WHERE ROWNUM = 1)
+                ELSE NULL
+            END) AS CURR_APPROVER_NAME
+        FROM ONERP_APP_DOCUMENT D
+        JOIN ONERP_APP_APPROVER A ON D.DOC_ID = A.DOC_ID
+        LEFT JOIN ONERP_APP_FORM F ON D.FORM_ID = F.FORM_ID
+        WHERE A.APPROVER_GUID = #{userGuid}
+          AND A.APPROVAL_RESULT_CODE = '1' -- 승인한 문서만
+          AND D.IS_DELETED = 'N'
+        <if test="docTitle != null and docTitle != ''">
+            AND D.DOC_TITLE LIKE '%' || #{docTitle} || '%'
+        </if>
+        <if test="year != null and year != ''">
+            AND TO_CHAR(D.SUBMITTED_AT, 'YYYY') = #{year}
+        </if>
+        ORDER BY D.DOC_ID DESC
+    </select>
+
+    <!-- 수신/참조 문서 (Received) 조회 -->
+    <select id="selectReceivedList" resultType="com.ocic.onerp.appr.dto.AppDocumentDto">
+        SELECT DISTINCT
+            D.DOC_ID, D.FORM_ID, F.FORM_NAME, D.DOC_NO, D.DOC_TITLE,
+            D.WRITER_GUID, D.WRITER_NAME, D.WRITER_DEPT_NAME,
+            D.STATUS_CODE, D.IS_URGENT,
+            D.SUBMITTED_AT, D.COMPLETED_AT, D.FILE_COUNT,
+            D.PAYMENT_PLAN_DATE,
+            D.CREATED_AT,
+            (CASE
+                WHEN D.STATUS_CODE = '5' THEN
+                    COALESCE(
+                        (SELECT LISTAGG(RECEIVER_DEPT_NAME, ', ') WITHIN GROUP (ORDER BY RECEIVER_DEPT_NAME)
+                         FROM ONERP_APP_RECEIVER WHERE DOC_ID = D.DOC_ID),
+                        (SELECT DEPT_NME FROM CMDEPTCD WHERE DEPT_CDE = F.RECEIVE_DEPT_CODE),
+                        F.RECEIVE_DEPT_CODE
+                    )
+                WHEN D.STATUS_CODE IN ('2', '6') THEN
+                    (SELECT APPROVER_NAME FROM (
+                        SELECT APPROVER_NAME FROM ONERP_APP_APPROVER
+                        WHERE DOC_ID = D.DOC_ID AND APPROVAL_RESULT_CODE IS NULL
+                        ORDER BY APPROVER_ORDER ASC
+                    ) WHERE ROWNUM = 1)
+                WHEN D.STATUS_CODE IN ('3', '4', '7', '8') THEN
+                    (SELECT APPROVER_NAME FROM (
+                        SELECT APPROVER_NAME FROM ONERP_APP_APPROVER
+                        WHERE DOC_ID = D.DOC_ID AND APPROVAL_RESULT_CODE IS NOT NULL
+                        ORDER BY APPROVED_AT DESC, APPROVER_ORDER DESC
+                    ) WHERE ROWNUM = 1)
+                ELSE NULL
+            END) AS CURR_APPROVER_NAME
+        FROM ONERP_APP_DOCUMENT D
+        LEFT JOIN ONERP_APP_FORM F ON D.FORM_ID = F.FORM_ID
+        WHERE D.IS_DELETED = 'N'
+          AND (
+              EXISTS (
+                  SELECT 1 FROM ONERP_APP_RECEIVER R
+                  WHERE R.DOC_ID = D.DOC_ID 
+                    AND (R.RECEIVER_ID = #{userGuid} OR (R.TARGET_TYPE = 'D' AND R.RECEIVER_DEPT_CODE = #{userDeptCode}))
+              )
+              OR
+              EXISTS (
+                  SELECT 1 FROM ONERP_APP_REFEREE RF
+                  WHERE RF.DOC_ID = D.DOC_ID AND RF.REFEREE_ID = #{userGuid}
+              )
+              OR
+              (D.STATUS_CODE = '5' AND F.RECEIVE_DEPT_CODE = #{userDeptCode})
+          )
+        <if test="docTitle != null and docTitle != ''">
+            AND D.DOC_TITLE LIKE '%' || #{docTitle} || '%'
+        </if>
+        <if test="year != null and year != ''">
+            AND TO_CHAR(D.SUBMITTED_AT, 'YYYY') = #{year}
+        </if>
+        ORDER BY D.DOC_ID DESC
+    </select>
+
+    <!-- 관련 문서 검색 (첨부 팝업용) -->
+    <select id="searchAttachTargetList" resultType="com.ocic.onerp.appr.dto.AppDocumentDto">
+        SELECT DISTINCT
+            D.DOC_ID, D.FORM_ID, F.FORM_NAME, D.DOC_NO, D.DOC_TITLE,
+            D.WRITER_GUID, D.WRITER_NAME, D.WRITER_DEPT_NAME,
+            D.STATUS_CODE,
+            D.SUBMITTED_AT, D.COMPLETED_AT,
+            D.CREATED_AT
+        FROM ONERP_APP_DOCUMENT D
+        LEFT JOIN ONERP_APP_FORM F ON D.FORM_ID = F.FORM_ID
+        WHERE D.IS_DELETED = 'N'
+          AND D.STATUS_CODE IN ('3', '4', '7', '8') -- 완료된 문서 (승인, 반려 등)
+          AND (
+              D.WRITER_GUID = #{userGuid}
+              OR
+              EXISTS (
+                  SELECT 1 FROM ONERP_APP_APPROVER A
+                  WHERE A.DOC_ID = D.DOC_ID
+                    AND A.APPROVER_GUID = #{userGuid}
+                    AND A.APPROVAL_RESULT_CODE IS NOT NULL
+              )
+              OR
+              EXISTS (
+                  SELECT 1 FROM ONERP_APP_RECEIVER R
+                  WHERE R.DOC_ID = D.DOC_ID
+                    AND (R.RECEIVER_ID = #{userGuid} OR (R.TARGET_TYPE = 'D' AND R.RECEIVER_DEPT_CODE = #{userDeptCode}))
+              )
+              OR
+              EXISTS (
+                  SELECT 1 FROM ONERP_APP_REFEREE RF
+                  WHERE RF.DOC_ID = D.DOC_ID
+                    AND RF.REFEREE_ID = #{userGuid}
+              )
+              OR
+              (D.STATUS_CODE = '5' AND F.RECEIVE_DEPT_CODE = #{userDeptCode})
+              OR
+              D.WRITER_DEPT_CODE = #{userDeptCode}
+          )
+        <if test="docTitle != null and docTitle != ''">
+            AND D.DOC_TITLE LIKE '%' || #{docTitle} || '%'
+        </if>
+        <if test="docNo != null and docNo != ''">
+            AND D.DOC_NO LIKE '%' || #{docNo} || '%'
+        </if>
+        <if test="writerName != null and writerName != ''">
+            AND D.WRITER_NAME LIKE '%' || #{writerName} || '%'
+        </if>
+        <if test="startDate != null and startDate != ''">
+            AND TO_CHAR(D.SUBMITTED_AT, 'YYYY-MM-DD') <![CDATA[>=]]> #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND TO_CHAR(D.SUBMITTED_AT, 'YYYY-MM-DD') <![CDATA[<=]]> #{endDate}
+        </if>
+        ORDER BY D.DOC_ID DESC
+    </select>
+
+    <!-- 문서 상세 조회 -->
+    <select id="selectAppDocumentDetail" parameterType="long" resultMap="AppDocumentDetailMap">
+        SELECT
+            D.*, F.FORM_NAME, F.ALLOW_SINGLE_SIGN,
+            F.RECEIVE_DEPT_CODE, 
+            CD.DEPT_NME AS RECEIVE_DEPT_NME,
+            F.FORM_TEMPLATE 
+        FROM ONERP_APP_DOCUMENT D
+        LEFT JOIN ONERP_APP_FORM F ON D.FORM_ID = F.FORM_ID
+        LEFT JOIN CMDEPTCD CD ON F.RECEIVE_DEPT_CODE = CD.DEPT_CDE
+        WHERE D.DOC_ID = #{docId}
+    </select>
+
+    <!-- 문서 등록 -->
+    <insert id="insertAppDocument" parameterType="com.ocic.onerp.appr.dto.AppDocumentDto">
+        <selectKey keyProperty="docId" resultType="long" order="BEFORE">
+            SELECT ONERP_APP_DOCUMENT_SEQ.NEXTVAL FROM DUAL
+        </selectKey>
+        INSERT INTO ONERP_APP_DOCUMENT (
+            DOC_ID, FORM_ID, DOC_NO, DOC_TITLE, DOC_CONTENT, M_DOC_CONTENT,
+            WRITER_GUID, WRITER_NAME, WRITER_DEPT_CODE, WRITER_DEPT_NAME,
+            STATUS_CODE, IS_URGENT, IS_DELETED,
+            SUBMITTED_AT, RETENTION_YEARS, SECURITY_LEVEL, PAYMENT_PLAN_DATE,
+            FILE_KEY, FILE_COUNT, CREATED_BY, CREATED_AT
+        ) VALUES (
+            #{docId}, #{formId}, #{officeId} || '-' || TO_CHAR(SYSDATE, 'YYYY') || '-' || #{docCategoryCode} || '-' || #{docId}, #{docTitle}, #{docContent}, #{mDocContent},
+            #{writerGuid}, #{writerName}, #{writerDeptCode}, #{writerDeptName},
+            #{statusCode}, #{isUrgent}, 'N',
+            #{submittedAt}, #{retentionYears}, #{securityLevel}, #{paymentPlanDate},
+            #{fileKey}, #{fileCount}, #{createdBy}, SYSDATE
+        )
+    </insert>
+
+    <!-- 문서 수정 -->
+    <update id="updateAppDocument" parameterType="com.ocic.onerp.appr.dto.AppDocumentDto">
+        UPDATE ONERP_APP_DOCUMENT
+        SET
+            DOC_TITLE = #{docTitle},
+            DOC_CONTENT = #{docContent},
+            M_DOC_CONTENT = #{mDocContent},
+            STATUS_CODE = #{statusCode},
+            IS_URGENT = #{isUrgent},
+            SUBMITTED_AT = #{submittedAt},
+            FILE_KEY = #{fileKey},
+            FILE_COUNT = #{fileCount},
+            UPDATED_BY = #{updatedBy},
+            UPDATED_AT = SYSDATE
+        WHERE DOC_ID = #{docId}
+    </update>
+
+    <!-- 문서 삭제 (논리 삭제) -->
+    <update id="deleteAppDocument" parameterType="long">
+        UPDATE ONERP_APP_DOCUMENT
+        SET IS_DELETED = 'Y', UPDATED_AT = SYSDATE
+        WHERE DOC_ID = #{docId}
+    </update>
+
+    <!-- 결재자 목록 조회 -->
+    <select id="selectAppApproverList" parameterType="long" resultMap="AppApproverMap">
+        SELECT 
+            DOC_ID, APPROVER_ID, APPROVER_GUID, APPROVER_NAME,
+            APPROVER_DEPT_CODE, APPROVER_DEPT_NAME, APPROVER_POSITION,
+            APPROVER_ORDER, APPROVAL_TYPE_CODE, APPROVAL_GB_CODE,
+            APPROVAL_RESULT_CODE, IS_READ, CREATED_BY, CREATED_AT,
+            APPROVED_AT, APPROVAL_COMMENT
+        FROM ONERP_APP_APPROVER
+        WHERE DOC_ID = #{docId}
+        ORDER BY APPROVER_ORDER
+    </select>
+
+    <!-- 결재자 등록 -->
+    <insert id="insertAppApprover" parameterType="com.ocic.onerp.appr.dto.AppApproverDto">
+        INSERT INTO ONERP_APP_APPROVER (
+            DOC_ID, APPROVER_ID, APPROVER_GUID, APPROVER_NAME,
+            APPROVER_DEPT_CODE, APPROVER_DEPT_NAME, APPROVER_POSITION,
+            APPROVER_ORDER, APPROVAL_TYPE_CODE, APPROVAL_GB_CODE,
+            APPROVAL_RESULT_CODE, IS_READ, CREATED_BY, CREATED_AT,
+            APPROVED_AT, APPROVAL_COMMENT
+        ) VALUES (
+            #{docId}, #{approverId}, #{approverGuid}, #{approverName},
+            #{approverDeptCode}, #{approverDeptName}, #{approverPosition},
+            #{approverOrder}, #{approvalTypeCode}, #{approvalGbCode},
+            #{approvalResultCode}, 'N', #{createdBy}, SYSDATE,
+            #{approvedAt}, #{comment}
+        )
+    </insert>
+
+
+
+    <update id="updateAppApprover" parameterType="com.ocic.onerp.appr.dto.AppApproverDto">
+        UPDATE ONERP_APP_APPROVER
+        SET
+            APPROVAL_RESULT_CODE = #{approvalResultCode},
+            APPROVAL_COMMENT = #{comment},
+            APPROVED_AT = SYSDATE
+        WHERE APPROVER_ID = #{approverId}
+    </update>
+
+    <!-- 결재자 전체 삭제 -->
+    <delete id="deleteAppApprovers" parameterType="long">
+        DELETE FROM ONERP_APP_APPROVER WHERE DOC_ID = #{docId}
+    </delete>
+
+    <!-- 관련문서 목록 조회 -->
+    <select id="selectAppDocAttachList" parameterType="long" resultType="com.ocic.onerp.appr.dto.AppDocAttachDto">
+        SELECT
+            A.DOC_ID, A.ATTACH_DOC_ID AS refDocId, A.ATTACH_ORDER, A.CREATED_AT,
+            D.DOC_TITLE AS refDocTitle, D.DOC_NO AS refDocNo
+        FROM ONERP_APP_DOC_ATTACH A
+        JOIN ONERP_APP_DOCUMENT D ON A.ATTACH_DOC_ID = D.DOC_ID
+        WHERE A.DOC_ID = #{docId}
+        ORDER BY A.ATTACH_ORDER
+    </select>
+
+    <!-- 관련문서 등록 -->
+    <insert id="insertAppDocAttach" parameterType="com.ocic.onerp.appr.dto.AppDocAttachDto">
+        INSERT INTO ONERP_APP_DOC_ATTACH (
+            DOC_ID, ATTACH_DOC_ID, ATTACH_ORDER, CREATED_BY, CREATED_AT
+        ) VALUES (
+            #{docId}, #{refDocId}, #{attachOrder}, #{createdBy}, SYSDATE
+        )
+    </insert>
+
+    <!-- 관련문서 전체 삭제 -->
+    <delete id="deleteAppDocAttaches" parameterType="long">
+        DELETE FROM ONERP_APP_DOC_ATTACH WHERE DOC_ID = #{docId}
+    </delete>
+
+    <!-- =========================
+         Receiver (수신자)
+         ========================= -->
+    <select id="selectAppReceiverList" parameterType="long" resultType="com.ocic.onerp.appr.dto.AppReceiverDto">
+        SELECT RECEIVER_ID, RECEIVER_NAME, RECEIVER_DEPT_CODE AS receiverDeptCode, RECEIVER_DEPT_NAME AS receiverDeptName, RECEIVER_POSITION AS receiverPosition, TARGET_TYPE, IS_PROCESSED, PROCESSED_AT
+        FROM ONERP_APP_RECEIVER
+        WHERE DOC_ID = #{docId}
+    </select>
+    <select id="countReceivers" resultType="int">
+        SELECT COUNT(*) FROM ONERP_APP_RECEIVER WHERE DOC_ID = #{docId}
+    </select>
+
+    <insert id="insertAppReceiver" parameterType="com.ocic.onerp.appr.dto.AppReceiverDto">
+        INSERT INTO ONERP_APP_RECEIVER (DOC_ID, RECEIVER_ID, RECEIVER_NAME, RECEIVER_DEPT_CODE, RECEIVER_DEPT_NAME, RECEIVER_POSITION, TARGET_TYPE, IS_PROCESSED, CREATED_BY, CREATED_AT)
+        VALUES (#{docId}, #{receiverId}, #{receiverName}, #{receiverDeptCode}, #{receiverDeptName}, #{receiverPosition}, #{targetType}, 'N', #{createdBy}, SYSDATE)
+    </insert>
+    <delete id="deleteAppReceivers" parameterType="long">
+        DELETE FROM ONERP_APP_RECEIVER WHERE DOC_ID = #{docId}
+    </delete>
+
+    <!-- =========================
+         Referee (회람자)
+         ========================= -->
+    <select id="selectAppRefereeList" parameterType="long" resultType="com.ocic.onerp.appr.dto.AppReceiverDto">
+        SELECT REFEREE_ID AS RECEIVER_ID, REFEREE_NAME AS RECEIVER_NAME, REFEREE_DEPT_CODE AS receiverDeptCode, REFEREE_DEPT_NAME AS receiverDeptName, REFEREE_POSITION AS receiverPosition, TARGET_TYPE, IS_READ AS IS_PROCESSED, READ_AT AS PROCESSED_AT
+        FROM ONERP_APP_REFEREE
+        WHERE DOC_ID = #{docId}
+    </select>
+    <insert id="insertAppReferee" parameterType="com.ocic.onerp.appr.dto.AppReceiverDto">
+        INSERT INTO ONERP_APP_REFEREE (DOC_ID, REFEREE_ID, REFEREE_NAME, REFEREE_DEPT_CODE, REFEREE_DEPT_NAME, REFEREE_POSITION, TARGET_TYPE, IS_READ, CREATED_BY, CREATED_AT)
+        VALUES (#{docId}, #{receiverId}, #{receiverName}, #{receiverDeptCode}, #{receiverDeptName}, #{receiverPosition}, #{targetType}, 'N', #{createdBy}, SYSDATE)
+    </insert>
+    <delete id="deleteAppReferees" parameterType="long">
+        DELETE FROM ONERP_APP_REFEREE WHERE DOC_ID = #{docId}
+    </delete>
+
+    <!-- 참조자 읽음 처리 -->
+    <update id="updateRefereeReadStatus">
+        UPDATE ONERP_APP_REFEREE
+        SET IS_READ = 'Y', READ_AT = SYSDATE
+        WHERE DOC_ID = #{docId} AND REFEREE_ID = #{userGuid}
+    </update>
+
+    <!-- 읽음 로그 (MERGE INTO) - 최초 읽음 시간 유지 (AS-IS 동일) -->
+    <insert id="insertReadLog">
+        MERGE INTO ONERP_APP_READ_LOG T
+        USING DUAL
+        ON (T.DOC_ID = #{docId} AND T.READER_GUID = #{userGuid})
+        WHEN NOT MATCHED THEN
+            INSERT (DOC_ID, READER_GUID, READ_AT, DEVICE_INFO, USER_AGENT)
+            VALUES (#{docId}, #{userGuid}, SYSDATE, #{deviceInfo}, #{userAgent})
+    </insert>
+
+    <!-- =========================
+         ERP Link (ERP 연동)
+         ========================= -->
+    <select id="selectAppErpLink" parameterType="long" resultType="com.ocic.onerp.appr.dto.AppErpLinkDto">
+        SELECT
+            ERP_LINK_ID, DOC_ID, FORM_ID, TABLE_NM, EAT_KEY,
+            ERP_TITLE, ERP_CONTENT, ERP_HTML, M_ERP_HTML, RECEIVE_DEPT_CODE,
+            IS_URGENT, PAYMENT_PLAN_DATE, FILE_KEY,
+            CREATED_BY, CREATED_AT, UPDATED_AT
+        FROM ONERP_APP_ERP_LINK
+        WHERE ERP_LINK_ID = #{erpLinkId}
+    </select>
+
+    <select id="selectAppErpLinkByDocId" parameterType="long" resultType="com.ocic.onerp.appr.dto.AppErpLinkDto">
+        SELECT
+            ERP_LINK_ID, DOC_ID, FORM_ID, TABLE_NM, EAT_KEY,
+            ERP_TITLE, ERP_CONTENT, ERP_HTML, M_ERP_HTML, RECEIVE_DEPT_CODE,
+            IS_URGENT, PAYMENT_PLAN_DATE, FILE_KEY,
+            CREATED_BY, CREATED_AT, UPDATED_AT
+        FROM ONERP_APP_ERP_LINK
+        WHERE DOC_ID = #{docId}
+    </select>
+
+    <update id="updateAppErpLinkDocId" parameterType="map">
+        UPDATE ONERP_APP_ERP_LINK
+        SET DOC_ID = #{docId}, UPDATED_AT = SYSDATE
+        WHERE ERP_LINK_ID = #{erpLinkId}
+    </update>
+
+    <update id="updateAppErpLinkHtmlByDocId">
+        UPDATE ONERP_APP_ERP_LINK
+        SET ERP_HTML = #{erpHtml, jdbcType=CLOB}, 
+            M_ERP_HTML = #{erpHtmlM, jdbcType=CLOB}, 
+            UPDATED_AT = SYSDATE
+        WHERE DOC_ID = #{docId}
+    </update>
+
+    <insert id="insertAppErpLink" parameterType="com.ocic.onerp.appr.dto.AppErpLinkDto">
+        <selectKey keyProperty="erpLinkId" resultType="long" order="BEFORE">
+            SELECT SEQ_APP_ERP_LINK.NEXTVAL FROM DUAL
+        </selectKey>
+        INSERT INTO ONERP_APP_ERP_LINK (
+            ERP_LINK_ID, DOC_ID, FORM_ID, TABLE_NM, EAT_KEY,
+            ERP_TITLE, ERP_HTML, M_ERP_HTML, IS_URGENT, FILE_KEY,
+            CREATED_BY, CREATED_AT
+        ) VALUES (
+            #{erpLinkId}, #{docId}, #{formId}, 'ACACKSLPH', #{eatKey},
+            #{erpTitle}, #{erpHtml, jdbcType=CLOB}, #{erpHtmlM, jdbcType=CLOB}, #{isUrgent}, #{fileKey},
+            #{createdBy}, SYSDATE
+        )
+    </insert>
+
+    <!-- 결재 완료 시 ERP 프로시저 호출 -->
+    <select id="callErpProcedureForSignEnd" statementType="CALLABLE" parameterType="hashmap">
+        { CALL P_ONERP_APPROVAL_PKG.main(
+            #{erpLinkId, mode=IN, jdbcType=VARCHAR},
+            #{pResult, mode=OUT, jdbcType=VARCHAR, javaType=String},
+            #{pError, mode=OUT, jdbcType=VARCHAR, javaType=String}
+        ) }
+    </select>
+
+    <!-- Read Log 삭제 -->
+    <delete id="removeAppReadLogs" parameterType="long">
+        DELETE FROM ONERP_APP_READ_LOG WHERE DOC_ID = #{docId}
+    </delete>
+
+    <!-- ERP 연동 정보 삭제 -->
+    <delete id="removeAppErpLinks" parameterType="long">
+        DELETE FROM ONERP_APP_ERP_LINK WHERE DOC_ID = #{docId}
+    </delete>
+
+    <!-- 문서 물리 삭제 (Hard Delete) -->
+    <delete id="removeAppDocumentPermanently" parameterType="long">
+        DELETE FROM ONERP_APP_DOCUMENT WHERE DOC_ID = #{docId}
+    </delete>
+
+    <select id="selectDeptName" parameterType="string" resultType="string">
+        SELECT DEPT_NME FROM CMDEPTCD WHERE DEPT_CDE = #{deptCode}
+    </select>
+</mapper>

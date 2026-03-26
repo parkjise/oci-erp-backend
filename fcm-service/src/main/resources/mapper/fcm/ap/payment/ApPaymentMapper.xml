@@ -1,0 +1,686 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  ~ 프로젝트 명  : ONERP
+  ~ 파일 명     : ApPaymentMapper.xml (backend-project)
+  ~ 설명        : 지급 처리 매퍼
+  ~ 변경이력    :
+  ~ - 2026.02.25 : LeeSangChan (최초 작성)
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper">
+
+  <!-- 지급처리 삭제 유효성을 검증 -->
+  <select id="validateApPayForDelete" resultType="map" parameterType="map">
+		/* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.validateApPayForDelete : 지급처리 삭제 유효성을 검증 */
+        SELECT F_GET_AP_INV_APPLIED(A.PAYMENT_ID)  AS invApplyCnt,
+               A.DESCRIPTION                                AS description,
+               H.EXPTN_TGT                                  AS exptnTgt,
+               NVL(A.ACC_SLP_ID, 0)                         AS accSlpId,
+               B.CD_STATUS                                  AS docIdStatus,
+               C.CD_STATUS                                  AS docId2Status,
+               COUNT(A.PAY_NOTE_NO)                         AS payNoteCnt
+          FROM ACPAYMENT A
+          LEFT JOIN EDIM200T B ON A.DOC_ID  = B.NO_IDX
+          LEFT JOIN EDIM200T C ON A.DOC_ID2 = C.NO_IDX
+          LEFT JOIN ACACKSLPH  H ON A.ACC_SLP_ID = H.SLP_HEADER_ID
+          LEFT JOIN CTR_NOTE_PAYABLE P ON P.OFFICE_ID = A.OFFICE_ID
+                                           AND P.NOTE_PAYABLE_NUMBER = A.PAY_NOTE_NO
+                                           AND P.CONFIRM_FLAG = 'Y'
+         WHERE 1=1
+           AND A.OFFICE_ID  = #{officeId}
+           AND A.PAYMENT_ID = #{paymentId}
+         GROUP BY A.PAYMENT_ID, A.DESCRIPTION, H.EXPTN_TGT,
+                  A.ACC_SLP_ID, B.CD_STATUS, C.CD_STATUS,
+                  A.DOC_ID, A.DOC_ID2
+  </select>
+
+  <!-- 지급 내역 이력을 저장 -->
+  <insert id="insertAcpaymentHistory" parameterType="map">
+		/* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.insertAcpaymentHistory : 지급 내역 이력을 저장 */
+        INSERT INTO ACPAYMENT_HISTORY
+        (PAYMENT_ID, OFFICE_ID, PAY_DATE, ACK_DATE, CST_PAY_MTHD, BANK_CODE, ACCT_NBR, ACC_CODE, PAY_NOTE_NO, CURR, EX_TYPE, EX_RATE, ENTERED_AMT, ACCOUNTED_AMT, CUSTNO, CUST_BANK_CODE, CUST_ACCT_NBR
+        , DESCRIPTION, MK_DEPT, DVS, ORG_ID, USER_ID, WRK_DATE, ACC_SLP_ID, ATTRIBUTE1, ATTRIBUTE2, ATTRIBUTE3, ATTRIBUTE4, ATTRIBUTE5, ATTRIBUTE6, ATTRIBUTE7, ATTRIBUTE8, ATTRIBUTE9, ATTRIBUTE10, CREATED_BY, CREATION_DATE
+        , LAST_UPDATED_BY, LAST_UPDATE_DATE, PROGRAM_ID, TERMINAL_ID, EAT_KEY, DOC_ID, PAYMENT_TERMS, DOC_ID2, DOC_ID3, EAT_KEY2, EAT_KEY3, VOID_DATE, VOID_EX_DATE, VOID_EX_TYPE, VOID_EX_RATE, VOID_PAYMENT_ID, TRANSACTION_TYPE)
+        SELECT PAYMENT_ID, OFFICE_ID, PAY_DATE, ACK_DATE, CST_PAY_MTHD, BANK_CODE, ACCT_NBR, ACC_CODE, PAY_NOTE_NO, CURR, EX_TYPE, EX_RATE, ENTERED_AMT, ACCOUNTED_AMT, CUSTNO, CUST_BANK_CODE, CUST_ACCT_NBR
+             , DESCRIPTION, MK_DEPT, DVS, ORG_ID, USER_ID, WRK_DATE, ACC_SLP_ID, ATTRIBUTE1, ATTRIBUTE2, ATTRIBUTE3, ATTRIBUTE4, ATTRIBUTE5, ATTRIBUTE6, ATTRIBUTE7, ATTRIBUTE8, ATTRIBUTE9, ATTRIBUTE10, CREATED_BY, CREATION_DATE
+             , #{audit.user}, SYSDATE, #{audit.screen}, #{audit.clientInfo}, EAT_KEY, DOC_ID, PAYMENT_TERMS, DOC_ID2, DOC_ID3, EAT_KEY2, EAT_KEY3, VOID_DATE, VOID_EX_DATE, VOID_EX_TYPE, VOID_EX_RATE, VOID_PAYMENT_ID, 'D'
+          FROM ACPAYMENT
+         WHERE PAYMENT_ID = #{paymentId}
+  </insert>
+
+  <!-- 지결 지급 내역 이력을 저장 -->
+  <insert id="insertAcinvpaymentHistory" parameterType="map">
+		/* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.insertAcinvpaymentHistory : 지결 지급 내역 이력을 저장 */
+        INSERT INTO ACINVPAYMENT_HISTORY
+        (PAYMENT_ID, MK_OFFICE_ID, MK_DEPT, MK_DATE, MK_SER, INV_CUSTNO, INV_CURR, INV_EX_TYPE, INV_EX_RATE, INV_ENT_AMT, INV_ACCT_AMT, GAIN_LOSS_AMT, INV_ACC_CODE, DESCRIPTION, PSSN_DEPT, USER_ID, WRK_DATE
+        , ATTRIBUTE1, ATTRIBUTE2, ATTRIBUTE3, ATTRIBUTE4, ATTRIBUTE5, ATTRIBUTE6, ATTRIBUTE7, ATTRIBUTE8, ATTRIBUTE9, ATTRIBUTE10, EVALU_INV_ACCT_AMT, EVALU_EX_RATE, EVALU_GAIN_LOSS_AMT, CREATED_BY, CREATION_DATE
+        , LAST_UPDATED_BY, LAST_UPDATE_DATE, PROGRAM_ID, TERMINAL_ID, DVS, ORG_ID, TRANSACTION_TYPE)
+        SELECT PAYMENT_ID, MK_OFFICE_ID, MK_DEPT, MK_DATE, MK_SER, INV_CUSTNO, INV_CURR, INV_EX_TYPE, INV_EX_RATE, INV_ENT_AMT, INV_ACCT_AMT, GAIN_LOSS_AMT, INV_ACC_CODE, DESCRIPTION, PSSN_DEPT, USER_ID, WRK_DATE
+             , ATTRIBUTE1, ATTRIBUTE2, ATTRIBUTE3, ATTRIBUTE4, ATTRIBUTE5, ATTRIBUTE6, ATTRIBUTE7, ATTRIBUTE8, ATTRIBUTE9, ATTRIBUTE10, EVALU_INV_ACCT_AMT, EVALU_EX_RATE, EVALU_GAIN_LOSS_AMT, CREATED_BY, CREATION_DATE
+             , #{audit.user}, SYSDATE, #{audit.screen}, #{audit.clientInfo}, DVS, ORG_ID, 'D'
+          FROM ACINVPAYMENT
+         WHERE PAYMENT_ID   = #{paymentId}
+  </insert>
+
+  <!-- 지급 내역 요약 정보를 조회 -->
+  <select id="selectAcpaymentSummary" resultType="map" parameterType="map">
+		/* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.selectAcpaymentSummary : 지급 내역 요약 정보를 조회 */
+        SELECT PAYMENT_ID, OFFICE_ID, ACC_SLP_ID, PAY_NOTE_NO, CST_PAY_MTHD, PAY_DATE
+          FROM ACPAYMENT
+         WHERE PAYMENT_ID = #{paymentId}
+  </select>
+
+  <!-- 지결 지급 내역 목록을 조회 -->
+  <select id="selectAcinvpaymentList" resultType="map" parameterType="map">
+		/* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.selectAcinvpaymentList : 지결 지급 내역 목록을 조회 */
+        SELECT PAYMENT_ID, MK_OFFICE_ID, MK_DEPT, MK_DATE, MK_SER
+          FROM ACINVPAYMENT
+         WHERE PAYMENT_ID = #{paymentId}
+         ORDER BY MK_OFFICE_ID, MK_DEPT, MK_DATE, MK_SER
+  </select>
+
+  <!-- 전표 전기(Post) 여부를 조회 -->
+  <select id="selectPostYn" resultType="string" parameterType="map">
+		/* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.selectPostYn : 전표 전기(Post) 여부를 조회 */
+        SELECT F_GET_POST_YN(#{accSlpId}) FROM DUAL
+  </select>
+
+  <!-- 지급 전표 상세 내역을 삭제 -->
+  <delete id="deleteApPaySlipLines" parameterType="map">
+		/* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.deleteApPaySlipLines : 지급 전표 상세 내역을 삭제 */
+        DELETE FROM ACACKSLPD
+         WHERE NVL(SLP_HEADER_ID, -1) = #{accSlpId}
+  </delete>
+
+  <!-- 지급 전표 헤더 내역을 삭제 -->
+  <delete id="deleteApPaySlipHeaders" parameterType="map">
+		/* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.deleteApPaySlipHeaders : 지급 전표 헤더 내역을 삭제 */
+        DELETE FROM ACACKSLPH
+         WHERE NVL(SLP_HEADER_ID, -1) = #{accSlpId}
+  </delete>
+
+  <!-- 지급 내역의 전표 ID를 NULL로 업데이트 -->
+  <update id="updateAcpaymentSlipIdNull" parameterType="map">
+		/* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.updateAcpaymentSlipIdNull : 지급 내역의 전표 ID를 NULL로 업데이트 */
+        UPDATE ACPAYMENT
+           SET ACC_SLP_ID = NULL
+         WHERE NVL(ACC_SLP_ID, -1) = #{accSlpId}
+  </update>
+
+  <!-- 지결 지급 내역을 삭제 -->
+  <delete id="deleteAcinvpayment" parameterType="map">
+		/* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.deleteAcinvpayment : 지결 지급 내역을 삭제 */
+        DELETE FROM ACINVPAYMENT
+         WHERE PAYMENT_ID   = #{paymentId}
+           AND MK_OFFICE_ID = #{mkOfficeId}
+           AND MK_DEPT      = #{mkDept}
+           AND MK_DATE      = #{mkDate}
+           AND MK_SER       = #{mkSer}
+  </delete>
+
+  <!-- 지급결의서 잔액을 갱신 -->
+  <update id="updateAcpayctfhBalance" parameterType="map">
+		/* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.updateAcpayctfhBalance : 지급결의서 잔액을 갱신 */
+        UPDATE ACPAYCTFH H
+           SET (H.PAID_AMOUNT, H.PAID_FRGN_AMOUNT, H.PAID_DATE) =
+               (SELECT SUM(IP.INV_ACCT_AMT),
+                       SUM(DECODE(P.CURR, #{gCurr}, 0, IP.INV_ENT_AMT)),
+                       MAX(P.PAY_DATE)
+                  FROM ACINVPAYMENT IP
+                  JOIN ACPAYMENT P ON P.PAYMENT_ID = IP.PAYMENT_ID
+                 WHERE IP.MK_OFFICE_ID = #{mkOfficeId}
+                   AND IP.MK_DEPT      = #{mkDept}
+                   AND IP.MK_DATE      = #{mkDate}
+                   AND IP.MK_SER       = #{mkSer})
+         WHERE H.MK_OFFICE_ID      = #{mkOfficeId}
+           AND H.MK_DEPT_PAY_CERTF = #{mkDept}
+           AND H.MK_DATE_PAY_CERTF = #{mkDate}
+           AND H.SER_PAY_CERTF     = #{mkSer}
+  </update>
+
+  <!-- 지급결의서 정보를 조회 -->
+  <select id="selectAcpayctfhInfo" resultType="map" parameterType="map">
+		/* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.selectAcpayctfhInfo : 지급결의서 정보를 조회 */
+        SELECT PAY_HOPE_MTHD, PAY_CERTF_ACK_DATE, CURR_UNIT, 
+               NVL(PAID_AMOUNT, 0) AS paidAmount, 
+               NVL(REQ_AMT, 0) AS reqAmt,
+               NVL(PAID_FRGN_AMOUNT, 0) AS paidFrgnAmount, 
+               NVL(FRGN_CURR_AMT, 0) AS frgnCurrAmt
+          FROM ACPAYCTFH
+         WHERE MK_OFFICE_ID      = #{mkOfficeId}
+           AND MK_DEPT_PAY_CERTF = #{mkDept}
+           AND MK_DATE_PAY_CERTF = #{mkDate}
+           AND SER_PAY_CERTF     = #{mkSer}
+  </select>
+
+  <!-- 지결 상태를 조회 -->
+  <select id="selectApInvStatus" resultType="string" parameterType="map">
+		/* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.selectApInvStatus : 지결 상태를 조회 */
+        SELECT F_GET_AP_INV_STATUS(#{mkOfficeId}, #{mkDept}, #{mkDate}, #{mkSer}) FROM DUAL
+  </select>
+
+  <!-- 선급에 대한 선급 적용 합계를 조회 -->
+  <select id="selectAcprepayApplySumsForPrepay" resultType="map" parameterType="map">
+		/* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.selectAcprepayApplySumsForPrepay : 선급에 대한 선급 적용 합계를 조회 */
+        SELECT COUNT(*) AS appliedCnt, 
+               SUM(APPLIED_AMOUNT) AS appliedAmount, 
+               SUM(APPLIED_FRGN_AMOUNT) AS appliedFrgnAmount
+          FROM ACPREPAY_APPLY
+         WHERE MK_DATE_PAY_CERTF = #{mkDate}
+           AND SER_PAY_CERTF     = #{mkSer}
+  </select>
+
+  <!-- 지결에 대한 선급 적용 합계를 조회 -->
+  <select id="selectAcprepayApplySumsForInv" resultType="map" parameterType="map">
+		/* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.selectAcprepayApplySumsForInv : 지결에 대한 선급 적용 합계를 조회 */
+        SELECT COUNT(*) AS appliedCnt, 
+               SUM(APPLIED_AMOUNT) AS appliedAmount, 
+               SUM(APPLIED_FRGN_AMOUNT) AS appliedFrgnAmount
+          FROM ACPREPAY_APPLY
+         WHERE APPLY_DATE_PAY_CERTF = #{mkDate}
+           AND APPLY_SER_PAY_CERTF  = #{mkSer}
+  </select>
+
+  <!-- 지급결의서 상태를 갱신 -->
+  <update id="updateAcpayctfhStatus" parameterType="map">
+		/* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.updateAcpayctfhStatus : 지급결의서 상태를 갱신 */
+        UPDATE ACPAYCTFH
+           SET STATUS = #{status}
+         WHERE MK_OFFICE_ID      = #{mkOfficeId}
+           AND MK_DEPT_PAY_CERTF = #{mkDept}
+           AND MK_DATE_PAY_CERTF = #{mkDate}
+           AND SER_PAY_CERTF     = #{mkSer}
+  </update>
+
+  <!-- 어음 처리 여부를 조회 -->
+  <select id="selectNoteYn" resultType="string" parameterType="map">
+		/* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.selectNoteYn : 어음 처리 여부를 조회 */
+        SELECT NVL(SEGMENT6, 'N') AS noteYn
+          FROM CMETC
+         WHERE OFFICE_ID = #{officeId} 
+           AND ETC_CDE_TYPE = 'PAYGRP' 
+           AND DTL_ETC_TYPE = #{cstPayMthd}
+           AND ROWNUM = 1
+  </select>
+
+  <!-- 지급 어음 내역을 삭제 -->
+  <delete id="deleteCtrNotePayable" parameterType="map">
+		/* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.deleteCtrNotePayable : 지급 어음 내역을 삭제 */
+        DELETE FROM CTR_NOTE_PAYABLE
+         WHERE OFFICE_ID = #{officeId}
+           AND NOTE_PAYABLE_NUMBER = #{payNoteNo}
+  </delete>
+
+  <!-- 지급 내역을 삭제 -->
+  <delete id="deleteAcpayment" parameterType="map">
+		/* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.deleteAcpayment : 지급 내역을 삭제 */
+        DELETE FROM ACPAYMENT
+         WHERE PAYMENT_ID = #{paymentId}
+  </delete>
+
+  <!-- 모듈 마감 여부를 체크 (f_chk_closing_module) -->
+  <select id="checkClosingModule" resultType="string">
+		/* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.checkClosingModule : 모듈 마감 여부를 체크 (f_chk_closing_module) */
+        SELECT APPS.F_CHK_CLOSING_MODULE(#{officeId}, #{module}, #{date}) FROM DUAL
+  </select>
+
+  <!-- 마감 여부 체크 (f_chk_closing) -->
+  <select id="checkClosing" resultType="string">
+		/* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.checkClosing : 마감 여부 체크 (f_chk_closing) */
+        SELECT APPS.F_CHK_CLOSING(#{officeId}, #{date}) FROM DUAL
+  </select>
+
+  <!-- 전표생성용 대상 지급내역 전체 컬럼 조회 -->
+  <select id="selectAcpaymentForSlip" resultType="map" parameterType="map">
+		/* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.selectAcpaymentForSlip */
+        SELECT PAYMENT_ID, OFFICE_ID, PAY_DATE, ACK_DATE, CST_PAY_MTHD,
+               BANK_CODE, ACCT_NBR, ACC_CODE, PAY_NOTE_NO, CURR,
+               EX_TYPE, EX_RATE, ENTERED_AMT, ACCOUNTED_AMT, CUSTNO,
+               MK_DEPT, DVS, ORG_ID, USER_ID, DESCRIPTION, ATTRIBUTE8,
+               ACC_SLP_ID
+          FROM ACPAYMENT
+         WHERE PAYMENT_ID = #{paymentId}
+  </select>
+
+  <!-- 기초코드/공통코드 명칭 조회 -->
+  <select id="selectCmetcName" resultType="string">
+        /* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.selectCmetcName : 기초코드/공통코드 명칭 조회 */
+        SELECT F_GET_CMETC_NAME(#{officeId}, #{cdeType}, #{dtlType}) FROM DUAL
+  </select>
+
+  <!-- GL Interface Job ID 번호조회 -->
+  <select id="selectGlInterfaceSeq" resultType="long">
+        /* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.selectGlInterfaceSeq : GL Interface Job ID 번호조회 */
+        SELECT APPS.GL_INTERFACE_S.NEXTVAL FROM DUAL
+  </select>
+
+  <!-- 전표생성 대상 지결내역 상세 리스트 조회 -->
+  <select id="selectAcinvpaymentForSlip" resultType="map" parameterType="map">
+        /* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.selectAcinvpaymentForSlip : 전표생성 대상 지결내역 상세 리스트 조회 */
+        SELECT A.MK_OFFICE_ID, A.MK_DEPT, A.MK_DATE, A.MK_SER,
+               A.INV_CUSTNO, A.INV_CURR, A.INV_EX_TYPE, A.INV_EX_RATE,
+               A.INV_ENT_AMT, A.INV_ACCT_AMT, A.GAIN_LOSS_AMT,
+               A.INV_ACC_CODE, A.DESCRIPTION, A.PSSN_DEPT,
+               A.EVALU_INV_ACCT_AMT, A.EVALU_EX_RATE, A.EVALU_GAIN_LOSS_AMT,
+               A.DVS, A.ORG_ID,
+               H.GL_DATE AS invGlDate, H.CUSTNO, H.ACC_MGMT_NBR2_TYPE, H.ACC_MGMT_NBR2,
+               H.ORG_ID AS hOrgId
+          FROM ACINVPAYMENT A, ACPAYCTFH H
+         WHERE A.PAYMENT_ID = #{paymentId}
+           AND A.MK_OFFICE_ID = H.MK_OFFICE_ID
+           AND A.MK_DEPT = H.MK_DEPT_PAY_CERTF
+           AND A.MK_DATE = H.MK_DATE_PAY_CERTF
+           AND A.MK_SER = H.SER_PAY_CERTF
+         ORDER BY A.MK_OFFICE_ID, A.MK_DEPT, A.MK_DATE, A.MK_SER
+  </select>
+
+  <!-- 고객 청구처 정보 조회 -->
+  <select id="selectCdCustomerBillToCust" resultType="string">
+        /* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.selectCdCustomerBillToCust : 고객 청구처 정보 조회 */
+        SELECT BILL_TO_CUST FROM CD_CUSTOMER WHERE CUSTNO = #{custno}
+  </select>
+
+  <!-- 받을어음 내역 조회 -->
+  <select id="selectCtrNoteReceivableForSlip" resultType="map">
+        /* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.selectCtrNoteReceivableForSlip : 받을어음 내역 조회 */
+        SELECT ISSUE_DATE AS issueDate, MATURE_DATE AS matureDate
+          FROM CTR_NOTE_RECEIVABLE 
+         WHERE NOTE_RECEIVABLE_NUMBER = #{noteReceivableNumber} 
+           AND ROWNUM = 1
+  </select>
+
+  <!-- 계정과목 관리옵션 조회 -->
+  <select id="selectAcacccdeMgmtOpts" resultType="map">
+        /* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.selectAcacccdeMgmtOpts : 계정과목 관리옵션 조회 */
+        SELECT ACC_MGMT_NBR1_OPT AS accMgmtNbr1Opt, ACC_MGMT_NBR1_TYPE AS accMgmtNbr1Type,
+               ACC_MGMT_NBR2_OPT AS accMgmtNbr2Opt, ACC_MGMT_NBR2_TYPE AS accMgmtNbr2Type,
+               OCCUR_DATE_OPT AS occurDateOpt, MATUR_DATE_OPT AS maturDateOpt
+          FROM ACACCCDE
+         WHERE OFFICE_ID = #{officeId} AND ACC_CODE = #{accCode}
+  </select>
+
+  <!-- 자동분개 타계정 코드 조회 -->
+  <select id="selectAutoAccCde" resultType="string">
+        /* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.selectAutoAccCde : 자동분개 타계정 코드 조회 */
+        SELECT F_GET_AUTO_ACC_CDE(#{officeId}, #{module}, #{trsType}, #{accKind}, #{acctItem}) FROM DUAL
+  </select>
+
+  <!-- 전표 인터페이스 데이터 저장 -->
+  <insert id="insertGlInterface" parameterType="map">
+        /* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.insertGlInterface : 전표 인터페이스 데이터 저장 */
+        INSERT INTO GL_INTERFACE (
+            STATUS, JOB_ID, USER_ID, DATE_CREATED, H_BLT_OFFICE_ID, H_BLT_DEPT_ACK_SLP, H_BLT_DATE_ACK_SLP,
+            H_MAKE_DEPT, H_ORG_ID, H_SLIP_TYPE, H_SLIP_SRC, H_SOURCE_TABLE, H_KEY_FIELD_NAMES, H_KEY_DATA_TYPE,
+            H_KEY_VALUE, H_REFERENCE1, H_CURR_UNIT, H_DESCRIPTION,
+            D_LINE_NUMBER, D_GL_DATE, D_DR_CR_TYPE, D_AMOUNT, D_AMOUNT_FR, D_CURR, D_EXCHG_RATE, D_EX_RATE_TYPE,
+            D_FROM_SOURCE, D_SOURCE_ID, D_PSSN_DEPT, D_DVS, D_ORG_ID, D_ACC_MGMT_NBR1_TYPE, D_ACC_MGMT_NBR1,
+            D_ACC_MGMT_NBR2_TYPE, D_ACC_MGMT_NBR2, D_ACC_MGMT_NBR3, D_DESCRIPTION, D_ACCOUNT_CODE, MK_OFFICE_ID,
+            MK_DEPT_ACT_CERTF, MK_DATE_ACT_CERTF, SER_ACT_CERTF, D_OCCUR_DATE, D_MATUR_DATE
+        ) VALUES (
+            #{status, jdbcType=VARCHAR}, #{jobId, jdbcType=VARCHAR}, #{userId, jdbcType=VARCHAR}, SYSDATE,
+            #{hBltOfficeId, jdbcType=VARCHAR}, #{hBltDeptAckSlp, jdbcType=VARCHAR}, TO_DATE(#{hBltDateAckSlp},'YYYYMMDD'),
+            #{hMakeDept, jdbcType=VARCHAR}, #{hOrgId, jdbcType=VARCHAR}, #{hSlipType, jdbcType=VARCHAR}, #{hSlipSrc, jdbcType=VARCHAR},
+            #{hSourceTable, jdbcType=VARCHAR}, #{hKeyFieldNames, jdbcType=VARCHAR}, #{hKeyDataType, jdbcType=VARCHAR},
+            #{hKeyValue, jdbcType=VARCHAR}, #{hReference1, jdbcType=VARCHAR}, #{hCurrUnit, jdbcType=VARCHAR}, #{hDescription, jdbcType=VARCHAR},
+            #{dLineNumber, jdbcType=INTEGER}, TO_DATE(#{dGlDate},'YYYYMMDD'), #{dDrCrType, jdbcType=VARCHAR}, #{dAmount, jdbcType=NUMERIC}, 
+            #{dAmountFr, jdbcType=NUMERIC}, #{dCurr, jdbcType=VARCHAR}, #{dExchgRate, jdbcType=NUMERIC}, #{dExRateType, jdbcType=VARCHAR},
+            #{dFromSource, jdbcType=VARCHAR}, #{dSourceId, jdbcType=VARCHAR}, #{dPssnDept, jdbcType=VARCHAR}, #{dDvs, jdbcType=VARCHAR}, 
+            #{dOrgId, jdbcType=VARCHAR}, #{dAccMgmtNbr1Type, jdbcType=VARCHAR}, #{dAccMgmtNbr1, jdbcType=VARCHAR},
+            #{dAccMgmtNbr2Type, jdbcType=VARCHAR}, #{dAccMgmtNbr2, jdbcType=VARCHAR}, #{dAccMgmtNbr3, jdbcType=VARCHAR}, 
+            #{dDescription, jdbcType=VARCHAR}, #{dAccountCode, jdbcType=VARCHAR}, #{mkOfficeId, jdbcType=VARCHAR},
+            #{mkDeptActCertf, jdbcType=VARCHAR}, #{mkDateActCertf, jdbcType=VARCHAR}, #{serActCertf, jdbcType=NUMERIC},
+            #{dOccurDate, jdbcType=VARCHAR}, #{dMaturDate, jdbcType=VARCHAR}
+        )
+  </insert>
+
+  <!-- 지급 내역 전표 관리 번호 수정 -->
+  <update id="updateAcpaymentAccSlpId" parameterType="map">
+        /* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.updateAcpaymentAccSlpId : 지급 내역 전표 관리 번호 수정 */
+        UPDATE ACPAYMENT
+           SET ACC_SLP_ID = #{accSlpId}
+         WHERE PAYMENT_ID = #{paymentId}
+  </update>
+
+  <!-- 과거 지급 결의 임시 데이터를 삭제 -->
+  <delete id="deleteAcinvpaymentTempPast" parameterType="string">
+        /* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.deleteAcinvpaymentTempPast : 과거 지급 결의 임시 데이터를 삭제 */
+    DELETE FROM ACINVPAYMENT_TEMP T
+    WHERE T.PAY_TEMP_ID IN (
+        SELECT P.PAY_TEMP_ID FROM ACPAYMENT_TEMP P
+        WHERE SUBSTR(P.USERID, 1, LENGTH(P.USERID)-12) = SUBSTR(#{userId}, 1, LENGTH(#{userId})-12)
+          AND P.USERID                                                         <![CDATA[<]]> #{userId}
+    )
+  </delete>
+
+  <!-- 과거 지급 임시 데이터를 삭제 -->
+  <delete id="deleteAcpaymentTempPast" parameterType="string">
+        /* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.deleteAcpaymentTempPast : 과거 지급 임시 데이터를 삭제 */
+    DELETE FROM ACPAYMENT_TEMP
+    WHERE SUBSTR(USERID, 1, LENGTH(USERID)-12) = SUBSTR(#{userId}, 1, LENGTH(#{userId})-12)
+      AND USERID                                                         <![CDATA[<]]> #{userId}
+  </delete>
+
+  <!-- 과거 임시 집계 데이터를 삭제 -->
+  <delete id="deleteAckc107TempPast" parameterType="string">
+        /* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.deleteAckc107TempPast : 과거 임시 집계 데이터를 삭제 */
+    DELETE FROM ACKC107_TEMP
+    WHERE SUBSTR(USER_ID, 1, LENGTH(USER_ID)-12) = SUBSTR(#{userId}, 1, LENGTH(#{userId})-12)
+      AND USER_ID                                                         <![CDATA[<]]> #{userId}
+  </delete>
+
+  <!-- 대상 데이터를 임시 테이블에 입력 -->
+  <insert id="insertAckc107Temp" parameterType="map">
+        /* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.insertAckc107Temp : 대상 데이터를 임시 테이블에 입력 */
+    INSERT INTO ACKC107_TEMP (
+      USER_ID, PAYMENT_ID, PAY_DATE, CST_PAY_MTHD, BNK_CDE, BNK_NME, ACCT_NBR, ACC_CDE, PAY_NOTE_NO, CURR,
+      EX_TYPE, EX_RATE, ENTERED_AMT, ACCOUNTED_AMT, CUSTNO, CUSTNM, CUST_BNK_CDE, CUST_BNK_NME, CUST_ACCT_NBR,
+      PAY_DESC, OFFICE_ID, DVS, ORG_ID, ACC_SLP_ID, GL_SLIP_NO, MK_OFFICE_ID, MK_DEPT, MK_DATE, MK_SER,
+      INV_CUS_CDE, INV_CURR, INV_EX_TYPE, INV_EX_RATE, INV_ENT_AMT, INV_ACCT_AMT, GAIN_LOSS_AMT, INV_DESC,
+      INV_ACC_CDE, PSSN_DEPT, AP_KEY, EXPTN_TGT, INVOICE_ID, PAYMENT_TERMS
+    )
+    SELECT #{asUserTempId},
+           NULL,
+           #{asPayDate},
+           H.CST_PAY_MTHD,
+           #{asBankCode},
+           F_GET_BANK_NAME(#{officeId}, #{asBankCode}),
+           #{asAcctNbr},
+           #{asAccCode},
+           '',
+           #{asCurr},
+           #{asExRateType},
+           #{asExRate},
+           DECODE(H.CURR_UNIT, #{asGCurr}, NVL(H.REQ_AMT,0)-NVL(H.PAID_AMOUNT, 0)-NVL(H.APPLIED_AMOUNT,0), NVL(H.FRGN_CURR_AMT,0)-NVL(H.PAID_FRGN_AMOUNT, 0)-NVL(H.APPLIED_FRGN_AMOUNT, 0)),
+           DECODE(H.CURR_UNIT, #{asGCurr}, NVL(H.REQ_AMT,0)-NVL(H.PAID_AMOUNT, 0)-NVL(H.APPLIED_AMOUNT,0), ROUND((NVL(H.FRGN_CURR_AMT,0)-NVL(H.PAID_FRGN_AMOUNT, 0)-NVL(H.APPLIED_FRGN_AMOUNT, 0)) * #{asExRate} / F_GET_CURR_CONV_RATE(#{officeId}, #{asCurr}), F_GET_CURR_PRECISION(#{officeId}, #{asGCurr}))),
+           H.PAY_CUS_CDE AS CUS_CDE,
+           C.CUSTNAME,
+           F_GET_CUST_BANK_CDE(#{officeId}, H.CUSTNO, F_GET_CUST_BANK_ACCT(#{officeId}, H.CUSTNO, #{asCurr})),
+           F_GET_BANK_NAME(#{officeId}, F_GET_CUST_BANK_CDE(#{officeId}, H.CUSTNO, F_GET_CUST_BANK_ACCT(#{officeId}, H.CUSTNO, #{asCurr}))),
+           F_GET_CUST_BANK_ACCT(#{officeId}, H.CUSTNO, #{asCurr}),
+           '',
+           #{officeId},
+           H.DVS,
+           H.ORG_ID,
+           NULL,
+           '',
+           H.MK_OFFICE_ID,
+           H.MK_DEPT_PAY_CERTF,
+           H.MK_DATE_PAY_CERTF,
+           H.SER_PAY_CERTF,
+           H.CUSTNO,
+           H.CURR_UNIT,
+           H.EXCHANGE_RATE_TYPE,
+           DECODE(H.EXCHANGE_RATE, NULL, 1, 0, 1, H.EXCHANGE_RATE),
+           DECODE(H.CURR_UNIT, #{asGCurr}, NVL(H.REQ_AMT,0)-NVL(H.PAID_AMOUNT, 0)-NVL(H.APPLIED_AMOUNT,0), NVL(H.FRGN_CURR_AMT,0)-NVL(H.PAID_FRGN_AMOUNT, 0)-NVL(H.APPLIED_FRGN_AMOUNT, 0)),
+           DECODE(H.CURR_UNIT, #{asGCurr}, NVL(H.REQ_AMT,0)-NVL(H.PAID_AMOUNT, 0)-NVL(H.APPLIED_AMOUNT,0), F_GET_PAYABLE_ACCT_AMT(H.MK_OFFICE_ID, H.MK_DEPT_PAY_CERTF, H.MK_DATE_PAY_CERTF, H.SER_PAY_CERTF, #{asGCurr})),
+           DECODE(H.CURR_UNIT, #{asGCurr}, 0, F_GET_PAYABLE_ACCT_AMT(H.MK_OFFICE_ID, H.MK_DEPT_PAY_CERTF, H.MK_DATE_PAY_CERTF, H.SER_PAY_CERTF, #{asGCurr}) - ROUND(F_GET_PAYABLE_ENT_AMT(H.MK_OFFICE_ID, H.MK_DEPT_PAY_CERTF, H.MK_DATE_PAY_CERTF, H.SER_PAY_CERTF, #{asGCurr}) * #{asExRate} / F_GET_CURR_CONV_RATE(#{officeId}, #{asCurr}), F_GET_CURR_PRECISION(#{officeId}, #{asGCurr}))),
+           H.DESCRIPTION,
+           H.ACC_CODE,
+           H.PSSN_DEPT,
+           ' ',
+           'N',
+           H.INVOICE_ID,
+           H.PAYMENT_TERMS
+      FROM ACPAYCTFH H
+      LEFT JOIN CD_CUSTOMER C ON H.MK_OFFICE_ID = C.OFFICE_ID AND H.PAY_CUS_CDE = C.CUSTNO
+      LEFT JOIN ACACCCDE AC ON H.MK_OFFICE_ID = AC.OFFICE_ID AND H.ACC_CODE = AC.ACC_CODE
+     WHERE H.MK_OFFICE_ID = #{officeId}
+       AND H.ORG_ID LIKE NVL(#{asOrgId}, '%')
+       AND NVL(H.BLT_DEPT_ACK_SLP, ' ') = 'MSD'
+       AND H.PAY_HOPE_DATE BETWEEN TO_DATE(#{asDatePayFr}, 'YYYYMMDD') AND TO_DATE(#{asDatePayTo}, 'YYYYMMDD')
+       AND H.GL_DATE BETWEEN TO_DATE(#{asGlDateFr}, 'YYYYMMDD') AND TO_DATE(#{asGlDateTo}, 'YYYYMMDD')
+       AND H.CST_PAY_MTHD LIKE NVL(#{asCstPayMthd}, '%')
+       AND H.PAY_CUS_CDE LIKE NVL(#{asCustNo}, '%')
+       AND NVL(H.MK_DEPT_PAY_CERTF, ' ') LIKE NVL(#{asDeptPayCertf}, '%')
+       AND H.CURR_UNIT = #{asCurr}
+       AND H.MAKE_USER_ID LIKE NVL(#{asMkUser}, '%')
+       AND AC.ACC_NAME LIKE '%' || #{asCrAcct} || '%'
+       AND DECODE(H.PAY_HOPE_MTHD, '1', NVL(H.REQ_AMT,0)-NVL(H.PAID_AMOUNT, 0)-NVL(H.APPLIED_AMOUNT,0), NVL(H.REQ_AMT,0)-NVL(H.PAID_AMOUNT, 0)) != 0
+       AND (F_GET_APPRO_STATUS_CODE(H.DOC_ID2) = 3 OR NVL(H.BRCH_MATRL, 'N') = 'Y')
+  </insert>
+
+  <!-- 임시 테이블의 데이터를 그룹핑하여 조회 -->
+  <select id="selectAckc107TempGrouped" resultType="map" parameterType="map">
+    /* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.selectAckc107TempGrouped */
+    SELECT OFFICE_ID AS "officeId"
+         , TO_DATE(PAY_DATE, 'YYYYMMDD') AS "payDate"
+         , TO_DATE(PAY_DATE, 'YYYYMMDD') AS "ackDate"
+         , CST_PAY_MTHD AS "cstPayMthd"
+         , BNK_CDE AS "bnkCde"
+         , ACCT_NBR AS "acctNbr"
+         , ACC_CDE AS "accCde"
+         , CURR AS "curr"
+         , EX_TYPE AS "exType"
+         , EX_RATE AS "exRate"
+         , SUM(ENTERED_AMT) AS "enteredAmt"
+         , SUM(ACCOUNTED_AMT) AS "accountedAmt"
+         , MAX(INV_DESC) || DECODE(COUNT(*), 1, '', ' 외 ' || TO_CHAR(COUNT(*) - 1) || ' 건') AS "description"
+         , CUSTNO AS "custno"
+         , CUST_BNK_CDE AS "custBnkCde"
+         , CUST_ACCT_NBR AS "custAcctNbr"
+         , PAY_NOTE_NO AS "payNoteNo"
+         , MIN(DVS) AS "dvs"
+         , ORG_ID AS "orgId"
+         , GRP_INVOICE_ID AS "invoiceId"
+         , MAX(PAYMENT_TERMS) AS "paymentTerms"
+      FROM (
+        SELECT TT.*
+             , DECODE(#{asRbEach, jdbcType=VARCHAR}, 'S', 0, TT.INVOICE_ID) AS GRP_INVOICE_ID
+          FROM ACKC107_TEMP TT
+         WHERE TT.USER_ID = #{asUserTempId}
+      )
+     GROUP BY OFFICE_ID, ORG_ID, PAY_DATE, CST_PAY_MTHD, BNK_CDE, ACCT_NBR, ACC_CDE, CURR, EX_TYPE, EX_RATE, CUSTNO, CUST_BNK_CDE, CUST_ACCT_NBR, PAY_NOTE_NO, GRP_INVOICE_ID
+     ORDER BY OFFICE_ID, ORG_ID, PAY_DATE, CST_PAY_MTHD, BNK_CDE, ACCT_NBR, ACC_CDE, CURR, EX_TYPE, EX_RATE, CUSTNO, CUST_BNK_CDE, CUST_ACCT_NBR, PAY_NOTE_NO, GRP_INVOICE_ID
+  </select>
+
+  <!-- 지급 임시 ID 시퀀스 조회 -->
+  <select id="selectAcpaymentTempSeq" resultType="long">
+        /* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.selectAcpaymentTempSeq : 지급 임시 ID 시퀀스 조회 */
+    SELECT ACPAYMENT_TEMP_S.NEXTVAL FROM DUAL
+  </select>
+
+  <!-- 지급 ID 시퀀스 조회 -->
+  <select id="selectAcpaymentSeq" resultType="long">
+        /* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.selectAcpaymentSeq : 지급 ID 시퀀스 조회 */
+    SELECT ACPAYMENT_S.NEXTVAL FROM DUAL
+  </select>
+
+  <!-- 고객 계좌 정보를 조회 -->
+  <select id="selectCustomerAcctInfo" resultType="map" parameterType="map">
+        /* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.selectCustomerAcctInfo : 고객 계좌 정보를 조회 */
+    SELECT BANK_CODE AS "bankCode", ACCT_NBR AS "acctNbr", DEPOSITOR AS "depositor", SWIFT_CODE AS "swiftCode"
+      FROM CD_CUSTOMER_ACCT_NBR
+     WHERE OFFICE_ID = #{officeId}
+       AND CUSTNO = #{custno}
+       AND NVL(CURR, ' ') = NVL(#{curr}, ' ')
+       AND INOUT_TYPE = '2'
+       AND NVL(DEFAULT_YN, 'N') = 'Y'
+       AND ROWNUM = 1
+  </select>
+
+  <!-- 생성된 건을 지급 임시 테이블에 삽입 -->
+  <insert id="insertAcpaymentTemp" parameterType="map">
+        /* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.insertAcpaymentTemp : 생성된 건을 지급 임시 테이블에 삽입 */
+    INSERT INTO ACPAYMENT_TEMP
+           (OFFICE_ID, PAY_DATE, ACK_DATE, CST_PAY_MTHD, BNK_CDE, ACCT_NBR, ACC_CDE, PAY_NOTE_NO,
+            CURR, EX_TYPE, EX_RATE, ENTERED_AMT, ACCOUNTED_AMT, CUSTNO, CUST_BNK_CDE, CUST_ACCT_NBR,
+            MK_DEPT, DVS, ORG_ID, USER_ID, WRK_DATE, USERID, PAY_TEMP_ID,
+            DESCRIPTION, ATTRIBUTE1, ATTRIBUTE3, INVOICE_ID, PAYMENT_TERMS, CR_ACCT)
+    VALUES (#{officeId, jdbcType=VARCHAR}, #{payDate, jdbcType=DATE}, #{ackDate, jdbcType=DATE}, #{cstPayMthd, jdbcType=VARCHAR}, #{bnkCde, jdbcType=VARCHAR}, #{acctNbr, jdbcType=VARCHAR}, #{accCde, jdbcType=VARCHAR}, #{payNoteNo, jdbcType=VARCHAR},
+            #{curr, jdbcType=VARCHAR}, #{exType, jdbcType=VARCHAR}, #{exRate, jdbcType=NUMERIC}, #{enteredAmt, jdbcType=NUMERIC}, #{accountedAmt, jdbcType=NUMERIC}, #{custno, jdbcType=VARCHAR}, #{custBnkCde, jdbcType=VARCHAR}, #{custAcctNbr, jdbcType=VARCHAR},
+            #{mkDept, jdbcType=VARCHAR}, #{dvs, jdbcType=VARCHAR}, #{orgId, jdbcType=VARCHAR}, #{userId, jdbcType=VARCHAR}, SYSDATE, #{userId, jdbcType=VARCHAR}, #{payTempId, jdbcType=NUMERIC},
+            #{description, jdbcType=VARCHAR}, #{custDepositor, jdbcType=VARCHAR}, #{custSwiftCode, jdbcType=VARCHAR}, #{invoiceId, jdbcType=NUMERIC}, #{paymentTerms, jdbcType=VARCHAR}, #{crAcct, jdbcType=VARCHAR})
+  </insert>
+
+  <!-- 해당 건에 매핑되는 결의 데이터를 지급상세 임시 테이블에 삽입 -->
+  <insert id="insertAcinvpaymentTempSelect" parameterType="map">
+        /* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.insertAcinvpaymentTempSelect : 해당 건에 매핑되는 결의 데이터를 지급상세 임시 테이블에 삽입 */
+    INSERT INTO ACINVPAYMENT_TEMP
+           (PAY_TEMP_ID, MK_OFFICE_ID, MK_DEPT, MK_DATE, MK_SER, INV_CUS_CDE, INV_CURR, INV_EX_TYPE, INVOICE_ID,
+            INV_EX_RATE, INV_ENT_AMT, INV_ACCT_AMT, GAIN_LOSS_AMT, INV_ACC_CDE, DESCRIPTION, PSSN_DEPT, USER_ID, WRK_DATE, DVS, ORG_ID)
+    SELECT #{payTempId}, TT.MK_OFFICE_ID, TT.MK_DEPT, TT.MK_DATE, TT.MK_SER, TT.INV_CUS_CDE, TT.INV_CURR, TT.INV_EX_TYPE, TT.INVOICE_ID,
+           TT.INV_EX_RATE, TT.INV_ENT_AMT, TT.INV_ACCT_AMT, TT.GAIN_LOSS_AMT, TT.INV_ACC_CDE, TT.INV_DESC, TT.PSSN_DEPT, #{userId}, SYSDATE, TT.DVS, TT.ORG_ID
+      FROM ACKC107_TEMP TT
+     WHERE TT.USER_ID = #{userId}
+       AND TO_CHAR(TO_DATE(TT.PAY_DATE, 'YYYYMMDD'), 'YYYYMMDD') = TO_CHAR(#{payDate, jdbcType=DATE}, 'YYYYMMDD')
+       AND TT.CST_PAY_MTHD = #{cstPayMthd}
+       AND NVL(TT.BNK_CDE, ' ') = NVL(#{bnkCde}, ' ')
+       AND NVL(TT.ACCT_NBR, ' ') = NVL(#{acctNbr}, ' ')
+       AND NVL(TT.CURR, ' ') = NVL(#{curr}, ' ')
+       AND NVL(TT.EX_TYPE, ' ') = NVL(#{exType}, ' ')
+       AND NVL(TT.EX_RATE, 0) = NVL(#{exRate}, 0)
+       AND NVL(TT.CUSTNO, ' ') = NVL(#{custno}, ' ')
+       AND NVL(TT.CUST_BNK_CDE, ' ') = NVL(#{custBnkCde}, ' ')
+       AND NVL(TT.CUST_ACCT_NBR, ' ') = NVL(#{custAcctNbr}, ' ')
+       AND DECODE(#{rbEach}, 'S', 0, TT.INVOICE_ID) = #{invoiceId}
+  </insert>
+
+  <!-- 지급 취소 배치용 데이터 조회 -->
+  <select id="selectAcpaymentForDelBatch" resultType="map" parameterType="map">
+        /* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.selectAcpaymentForDelBatch : 지급 취소 배치용 데이터 조회 */
+    SELECT P.OFFICE_ID, P.PAY_DATE, P.ACK_DATE, P.CST_PAY_MTHD, P.BANK_CODE, P.ACCT_NBR, P.ACC_CODE, P.PAY_NOTE_NO,
+           P.CURR, P.EX_TYPE, P.EX_RATE, P.ENTERED_AMT, P.ACCOUNTED_AMT, P.CUSTNO, P.CUST_BANK_CODE, P.CUST_ACCT_NBR,
+           P.DESCRIPTION, P.MK_DEPT, P.DVS, P.ORG_ID, P.USER_ID, P.WRK_DATE, P.PAYMENT_ID, P.ACC_SLP_ID, P.ATTRIBUTE1
+      FROM ACPAYMENT P
+     WHERE P.OFFICE_ID = #{officeId}
+       AND P.ORG_ID LIKE #{asOrgId}
+       AND P.PAY_DATE BETWEEN TO_DATE(#{asDatePayFr}, 'YYYYMMDD') AND TO_DATE(#{asDatePayTo}, 'YYYYMMDD')
+       AND P.CST_PAY_MTHD LIKE NVL(#{asCstPayMthd}, '%')
+       AND P.CUSTNO LIKE #{asCustNo}
+       AND P.CURR LIKE NVL(#{asCurr}, '%')
+       AND EXISTS (
+           SELECT 1
+             FROM ACINVPAYMENT B
+             LEFT JOIN ACPAYCTFH C ON P.PAYMENT_ID = B.PAYMENT_ID
+                                  AND B.MK_OFFICE_ID = C.MK_OFFICE_ID
+                                  AND B.MK_DEPT = C.MK_DEPT_PAY_CERTF
+                                  AND B.MK_DATE = C.MK_DATE_PAY_CERTF
+                                  AND B.MK_SER = C.SER_PAY_CERTF
+            WHERE P.PAYMENT_ID = B.PAYMENT_ID
+              AND (F_GET_APPRO_STATUS_CODE(C.DOC_ID2) = 3 OR NVL(C.BRCH_MATRL, 'N') = 'Y')
+       )
+  </select>
+
+  <!-- 지급 취소 데이터를 임시 테이블에 저장 -->
+  <insert id="insertAcpaymentTempForDel" parameterType="map">
+        /* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.insertAcpaymentTempForDel : 지급 취소 데이터를 임시 테이블에 저장 */
+    INSERT INTO ACPAYMENT_TEMP
+           (OFFICE_ID, PAY_DATE, ACK_DATE, CST_PAY_MTHD, BNK_CDE, ACCT_NBR, ACC_CDE, PAY_NOTE_NO,
+            CURR, EX_TYPE, EX_RATE, ENTERED_AMT, ACCOUNTED_AMT, CUSTNO, CUST_BNK_CDE, CUST_ACCT_NBR, DESCRIPTION,
+            MK_DEPT, DVS, ORG_ID, USER_ID, WRK_DATE, USERID, PAY_TEMP_ID, PAYMENT_ID, ACC_SLP_ID, ATTRIBUTE1)
+    VALUES (#{officeId, jdbcType=VARCHAR}, #{payDate, jdbcType=DATE}, #{ackDate, jdbcType=DATE}, #{cstPayMthd, jdbcType=VARCHAR}, #{bankCode, jdbcType=VARCHAR}, #{acctNbr, jdbcType=VARCHAR}, #{accCode, jdbcType=VARCHAR}, #{payNoteNo, jdbcType=VARCHAR},
+            #{curr, jdbcType=VARCHAR}, #{exType, jdbcType=VARCHAR}, #{exRate, jdbcType=NUMERIC}, #{enteredAmt, jdbcType=NUMERIC}, #{accountedAmt, jdbcType=NUMERIC}, #{custno, jdbcType=VARCHAR}, #{custBankCode, jdbcType=VARCHAR}, #{custAcctNbr, jdbcType=VARCHAR}, #{description, jdbcType=VARCHAR},
+            #{mkDept, jdbcType=VARCHAR}, #{dvs, jdbcType=VARCHAR}, #{orgId, jdbcType=VARCHAR}, #{userId, jdbcType=VARCHAR}, #{wrkDate, jdbcType=DATE}, #{targetUserId, jdbcType=VARCHAR}, #{payTempId, jdbcType=NUMERIC}, #{paymentId, jdbcType=NUMERIC}, #{accSlpId, jdbcType=NUMERIC}, #{attribute1, jdbcType=VARCHAR})
+  </insert>
+
+  <!-- 지급 결의 취소 데이터를 임시 테이블에 저장 -->
+  <insert id="insertAcinvpaymentTempForDel" parameterType="map">
+        /* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.insertAcinvpaymentTempForDel : 지급 결의 취소 데이터를 임시 테이블에 저장 */
+    INSERT INTO ACINVPAYMENT_TEMP
+           (PAY_TEMP_ID, MK_OFFICE_ID, MK_DEPT, MK_DATE, MK_SER, INV_CUS_CDE, INV_CURR, INV_EX_TYPE,
+            INV_EX_RATE, INV_ENT_AMT, INV_ACCT_AMT, GAIN_LOSS_AMT, INV_ACC_CDE, DESCRIPTION, PSSN_DEPT, USER_ID, WRK_DATE, INVOICE_ID)
+    SELECT #{payTempId}, TT.MK_OFFICE_ID, TT.MK_DEPT, TT.MK_DATE, TT.MK_SER, TT.INV_CUSTNO, TT.INV_CURR, TT.INV_EX_TYPE,
+           TT.INV_EX_RATE, TT.INV_ENT_AMT, TT.INV_ACCT_AMT, TT.GAIN_LOSS_AMT, TT.INV_ACC_CODE, TT.DESCRIPTION, TT.PSSN_DEPT, TT.USER_ID, TT.WRK_DATE, H.INVOICE_ID
+      FROM ACINVPAYMENT TT
+      LEFT JOIN ACPAYCTFH H ON TT.MK_OFFICE_ID = H.MK_OFFICE_ID
+                           AND TT.MK_DEPT = H.MK_DEPT_PAY_CERTF
+                           AND TT.MK_DATE = H.MK_DATE_PAY_CERTF
+                           AND TT.MK_SER = H.SER_PAY_CERTF
+     WHERE TT.PAYMENT_ID = #{paymentId}
+       AND (F_GET_APPRO_STATUS_CODE(H.DOC_ID2) = 3 OR NVL(H.BRCH_MATRL, 'N') = 'Y')
+     ORDER BY TT.MK_OFFICE_ID, TT.MK_DEPT, TT.MK_DATE, TT.MK_SER
+  </insert>
+
+  <!-- 확정용 지급 임시 데이터 조회 -->
+  <select id="selectAcpaymentTemp" resultType="map" parameterType="string">
+        /* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.selectAcpaymentTemp : 확정용 지급 임시 데이터 조회 */
+    SELECT OFFICE_ID AS "officeId", PAY_DATE AS "payDate", ACK_DATE AS "ackDate", CST_PAY_MTHD AS "cstPayMthd",
+           BNK_CDE AS "bnkCde", ACCT_NBR AS "acctNbr", ACC_CDE AS "accCde", PAY_NOTE_NO AS "payNoteNo",
+           CURR AS "curr", EX_TYPE AS "exType", EX_RATE AS "exRate", ENTERED_AMT AS "enteredAmt",
+           ACCOUNTED_AMT AS "accountedAmt", CUSTNO AS "custno", CUST_BNK_CDE AS "custBnkCde", CUST_ACCT_NBR AS "custAcctNbr",
+           DESCRIPTION AS "description", MK_DEPT AS "mkDept", DVS AS "dvs", ORG_ID AS "orgId", USERID AS "userId",
+           ATTRIBUTE1 AS "attribute1", ATTRIBUTE3 AS "attribute3", PAYMENT_TERMS AS "paymentTerms", CR_ACCT AS "crAcct"
+      FROM ACPAYMENT_TEMP 
+     WHERE PAY_TEMP_ID = #{payTempId} AND ROWNUM = 1
+  </select>
+
+  <!-- 확정 된 지급 임시 데이터를 메인 테이블로 이관 -->
+  <insert id="insertAcpaymentFromTemp" parameterType="map">
+        /* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.insertAcpaymentFromTemp : 확정 된 지급 임시 데이터를 메인 테이블로 이관 */
+    INSERT INTO ACPAYMENT
+           (PAYMENT_ID, OFFICE_ID, PAY_DATE, ACK_DATE, CST_PAY_MTHD, BANK_CODE, ACCT_NBR, ACC_CODE, PAY_NOTE_NO, CURR, EX_TYPE, EX_RATE,
+            ENTERED_AMT, ACCOUNTED_AMT, CUSTNO, CUST_BANK_CODE, CUST_ACCT_NBR, DESCRIPTION, MK_DEPT, DVS, ORG_ID, USER_ID, WRK_DATE, ATTRIBUTE1, ATTRIBUTE3,
+            PAYMENT_TERMS, ATTRIBUTE10, ATTRIBUTE8, CREATION_DATE, CREATED_BY, LAST_UPDATED_BY, LAST_UPDATE_DATE, PROGRAM_ID, TERMINAL_ID)
+    VALUES (#{paymentId}, #{officeId}, #{payDate, jdbcType=DATE}, #{ackDate, jdbcType=DATE}, #{cstPayMthd, jdbcType=VARCHAR}, #{bnkCde, jdbcType=VARCHAR}, #{acctNbr, jdbcType=VARCHAR}, #{accCde, jdbcType=VARCHAR}, #{payNoteNo, jdbcType=VARCHAR}, #{curr, jdbcType=VARCHAR}, #{exType, jdbcType=VARCHAR}, #{exRate, jdbcType=NUMERIC},
+            #{enteredAmt, jdbcType=NUMERIC}, #{accountedAmt, jdbcType=NUMERIC}, #{custno, jdbcType=VARCHAR}, #{custBnkCde, jdbcType=VARCHAR}, #{custAcctNbr, jdbcType=VARCHAR}, #{description, jdbcType=VARCHAR}, #{mkDept, jdbcType=VARCHAR}, #{dvs, jdbcType=VARCHAR}, #{orgId, jdbcType=VARCHAR}, #{targetUserId, jdbcType=VARCHAR}, SYSDATE, #{attribute1, jdbcType=VARCHAR}, #{attribute3, jdbcType=VARCHAR},
+            #{paymentTerms, jdbcType=VARCHAR}, #{crAcct, jdbcType=VARCHAR}, #{pssnDept, jdbcType=VARCHAR}, SYSDATE, #{targetUserId, jdbcType=VARCHAR}, #{targetUserId, jdbcType=VARCHAR}, SYSDATE, 'w_ap_ac107e0', 'JAVA')
+  </insert>
+
+  <!-- 확정용 지급 결의 임시 데이터 조회 -->
+  <select id="selectAcinvpaymentTemp" resultType="map" parameterType="string">
+        /* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.selectAcinvpaymentTemp : 확정용 지급 결의 임시 데이터 조회 */
+    SELECT PAY_TEMP_ID AS "payTempId", MK_OFFICE_ID AS "mkOfficeId", MK_DEPT AS "mkDept", MK_DATE AS "mkDate", MK_SER AS "mkSer",
+           INV_CUS_CDE AS "invCusCde", INV_CURR AS "invCurr", INV_EX_TYPE AS "invExType", INV_EX_RATE AS "invExRate",
+           INV_ENT_AMT AS "invEntAmt", INV_ACCT_AMT AS "invAcctAmt", GAIN_LOSS_AMT AS "gainLossAmt", INV_ACC_CDE AS "invAccCde",
+           DESCRIPTION AS "description", PSSN_DEPT AS "pssnDept", USER_ID AS "userId", WRK_DATE AS "wrkDate", DVS AS "dvs", ORG_ID AS "orgId"
+      FROM ACINVPAYMENT_TEMP 
+     WHERE PAY_TEMP_ID = #{payTempId} 
+     ORDER BY MK_OFFICE_ID, MK_DEPT, MK_DATE, MK_SER
+  </select>
+
+  <!-- 확정 된 지급 결의 임시 데이터를 메인 테이블로 이관 -->
+  <insert id="insertAcinvpaymentFromTemp" parameterType="map">
+        /* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.insertAcinvpaymentFromTemp : 확정 된 지급 결의 임시 데이터를 메인 테이블로 이관 */
+    INSERT INTO ACINVPAYMENT
+           (PAYMENT_ID, MK_OFFICE_ID, MK_DEPT, MK_DATE, MK_SER, INV_CUSTNO, INV_CURR, INV_EX_TYPE, INV_EX_RATE, INV_ENT_AMT, INV_ACCT_AMT,
+            GAIN_LOSS_AMT, INV_ACC_CODE, DESCRIPTION, PSSN_DEPT, USER_ID, WRK_DATE, DVS, ORG_ID)
+    VALUES (#{paymentId}, #{mkOfficeId}, #{mkDept}, #{mkDate}, #{mkSer}, #{invCusCde, jdbcType=VARCHAR}, #{invCurr, jdbcType=VARCHAR}, #{invExType, jdbcType=VARCHAR}, #{invExRate, jdbcType=NUMERIC}, #{invEntAmt, jdbcType=NUMERIC}, #{invAcctAmt, jdbcType=NUMERIC},
+            #{gainLossAmt, jdbcType=NUMERIC}, #{invAccCde, jdbcType=VARCHAR}, #{description, jdbcType=VARCHAR}, #{pssnDept, jdbcType=VARCHAR}, #{targetUserId, jdbcType=VARCHAR}, SYSDATE, #{dvs, jdbcType=VARCHAR}, #{orgId, jdbcType=VARCHAR})
+  </insert>
+
+  <!-- ┌──────────────────────────────────────────────────────────────────────────┐ -->
+  <!-- │ 일괄결재(formId 61) 전표 배치 생성 - P_CRT_AP_PAY_SLIP_BATCH 포팅      │ -->
+  <!-- └──────────────────────────────────────────────────────────────────────────┘ -->
+
+  <!-- doc_id 에 해당하는 ACPAYMENT 레코드 전체를 조회 (CURSOR c_acpayment 포팅) -->
+  <select id="selectAcpaymentListByDocId" resultType="map">
+        /* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.selectAcpaymentListByDocId
+           P_CRT_AP_PAY_SLIP_BATCH - CURSOR c_acpayment : doc_id 기준 복수 payment 조회 */
+        SELECT PAYMENT_ID, OFFICE_ID, PAY_DATE, ACK_DATE, CST_PAY_MTHD,
+               BANK_CODE, ACCT_NBR, ACC_CODE, PAY_NOTE_NO, CURR,
+               EX_TYPE, EX_RATE, ENTERED_AMT, ACCOUNTED_AMT, CUSTNO,
+               MK_DEPT, DVS, ORG_ID, USER_ID, DESCRIPTION, ATTRIBUTE8,
+               NVL(ACC_SLP_ID, 0) AS ACC_SLP_ID
+          FROM ACPAYMENT
+         WHERE DOC_ID = #{docId}
+  </select>
+
+  <!-- doc_id 기준 배치 GL 헤더 집계 정보 조회
+       (P_CRT_AP_PAY_SLIP_BATCH 내 GL 헤더 설정 쿼리 포팅:
+        MIN(pay_date), MIN(description)||' 외 '||COUNT||'건', MIN(payment_id)) -->
+  <select id="selectAcpaymentBatchHeader" resultType="map">
+        /* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.selectAcpaymentBatchHeader
+           P_CRT_AP_PAY_SLIP_BATCH - GL 헤더 집계: MIN(pay_date)/집약 description/MIN(payment_id) */
+        SELECT MIN(T.PAY_DATE)                                                        AS minPayDate,
+               MIN(T.DESCRIPTION) || DECODE(COUNT(*), 1, '', ' 외 ' || TO_CHAR(COUNT(T.DESCRIPTION) - 1) || '건') AS description,
+               MIN(T.PAYMENT_ID)                                                      AS minPaymentId,
+               MIN(T.OFFICE_ID)                                                       AS officeId,
+               MIN(T.CURR)                                                            AS curr,
+               MIN(T.ORG_ID)                                                          AS orgId,
+               MIN(T.MK_DEPT)                                                         AS mkDept
+          FROM ACPAYMENT T
+         WHERE T.DOC_ID = #{docId}
+  </select>
+
+  <!-- doc_id 에 해당하는 지급 내역 ACC_SLP_ID 일괄 업데이트
+       (P_CRT_AP_PAY_SLIP_BATCH 완료 후 전표번호 일괄 기록) -->
+  <update id="updateAcpaymentAccSlpIdByDocId" parameterType="map">
+        /* com.ocic.onerp.fcm.ap.payment.mapper.ApPaymentMapper.updateAcpaymentAccSlpIdByDocId
+           P_CRT_AP_PAY_SLIP_BATCH - doc_id 기준 ACC_SLP_ID 일괄 업데이트 */
+        UPDATE ACPAYMENT
+           SET ACC_SLP_ID = #{accSlpId}
+         WHERE DOC_ID = #{docId}
+  </update>
+
+</mapper>

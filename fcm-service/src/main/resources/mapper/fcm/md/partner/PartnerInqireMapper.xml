@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : PartnerInqireMapper.xml (fcm-service)
+  설명        : 거래처 조회를 위한 MyBatis 매퍼 XML 파일 (거래처등록과 분리)
+  변경이력    :
+  - 2026.03.03 : 김혜미 (PartnerInqire 전용 Mapper XML 분리)
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.fcm.md.partner.mapper.PartnerInqireMapper">
+
+    <!-- 거래처 조회 목록 조회 -->
+    <select
+            id="selectPartnerInqireList"
+            resultType="com.ocic.onerp.fcm.md.partner.dto.response.PartnerInqireListResponse"
+            parameterType="com.ocic.onerp.fcm.md.partner.dto.request.PartnerInqireSrchRequest"
+            fetchSize="1000"
+    >
+        SELECT   A.OFFICE_ID
+                ,A.CUSTNO
+                ,A.CUSTNAME
+                ,A.CUSTENAME
+                ,A.CUST_TYPE
+                ,A.CUST_AREA
+                ,A.CUST_CLASS
+                ,A.PNAME
+                ,A.REGTNO
+                ,A.ZIPCODE
+                ,A.ADDR
+                ,A.FAX
+                ,A.UPTAE
+                ,A.JONG
+                ,A.SDATE
+                ,A.SALES_MAN
+                ,A1.CUSTNAME AS PCUSTNAME
+                ,A.BANK
+                ,B1.CDE_NME  AS BANK_NAME
+                ,COALESCE(NI.BANK_CODE, '') AS RECEIPT_BANK
+                ,''         AS RECEIPT_BANK_BRANCH
+                ,B2.CDE_NME  AS RECEIPT_BANK_NAME
+                ,A.TEL
+                ,A.CUSTNO_GB
+                ,A.NTNL_CDE || ' ' || F_GET_CMETC_NAME(A.OFFICE_ID, 'DMRGCD', A.NTNL_CDE)  AS NTNL_CDE
+                ,A.STLM_TERM
+                ,A.STLM_TERM_AR
+                ,COALESCE(NO.ACCT_NBR, '')      AS ACCT_NBR
+                ,COALESCE(NI.ACCT_NBR, '')      AS RECEIPT_BANK_ACCOUNT
+                ,A.VAT_TYPE
+                ,A.USE_YNO
+                ,A.DEPOSITOR
+                ,A.ACCT_NUM1
+                ,AC1.ACC_NAME AS ACCT_NAME1
+                ,A.ACCT_NUM2
+                ,AC2.ACC_NAME AS ACCT_NAME2
+                ,A.NATIONAL_CDE
+                ,A.CIK_NO
+                ,A.CURRENCY
+                ,P.EMP_NAME AS EMPY_NME
+                ,A.PERSON_YN
+                ,A.VAT_TYPE2
+                ,T1.REMARK AS VAT_NME_AP
+                ,T2.REMARK AS VAT_NME_AR
+                ,A.BILL_TO_CUST
+                ,A.PAY_TO_CUST
+                ,A.SHIP_TO_CUST
+                ,A.PRM_SHOPCD
+                ,A.EMAIL_ID AS MAIL
+                ,A2.CUSTNAME AS BILL_TO_NAME
+                ,A3.CUSTNAME AS PAY_TO_NAME
+                ,A.REGTNO_NO
+                ,A.CREDIT_LIMIT
+                ,A.CHANNEL
+                ,A.CHANNEL2
+                ,A.CHANNEL3
+                ,A.CATEGORY1
+                ,A.CATEGORY2
+                ,A.CATEGORY3
+                ,A.CATEGORY4
+                ,A.OLD_CUSTNO
+                ,A.COLLATERAL_AMOUNT
+                ,A.OUTSOURCING_YN
+                ,A.CUST_STATUS
+                ,F_GET_CMETC_NAME3(A.OFFICE_ID, 'ICONCD', A.ICONS_CODE)  AS ICONS_CODE
+                ,A.CREATION_DATE
+                ,(SELECT MAX(Y.EMP_NAME)
+                  FROM PF_EMPLOYEE Y
+                  WHERE Y.OFFICE_ID = A.OFFICE_ID
+                    AND Y.EMP_CODE  = A.CREATED_BY) AS CREATED_NAME
+                ,(SELECT MAX(Y.EMP_NAME)
+                  FROM PF_EMPLOYEE Y
+                  WHERE Y.OFFICE_ID = A.OFFICE_ID
+                    AND Y.EMP_CODE  = A.LAST_UPDATED_BY) AS LAST_UPDATED_NAME
+                ,A.LAST_UPDATE_DATE
+        FROM         CD_CUSTOMER              A
+            INNER JOIN CD_CUSTOMER_CODE       B
+                ON A.CUSTNO_GB = B.CUSTNO_GB
+            LEFT OUTER JOIN CD_TAXCODE        T1
+                ON A.VAT_TYPE  = T1.TAX_CODE
+            LEFT OUTER JOIN CD_TAXCODE        T2
+                ON A.VAT_TYPE2 = T2.TAX_CODE
+            LEFT OUTER JOIN CD_CUSTOMER       A1
+                ON A.OFFICE_ID = A1.OFFICE_ID AND A.PCUSTNO = A1.CUSTNO
+            LEFT OUTER JOIN CD_CUSTOMER       A2
+                ON A.OFFICE_ID = A2.OFFICE_ID AND A.BILL_TO_CUST = A2.CUSTNO
+            LEFT OUTER JOIN CD_CUSTOMER       A3
+                ON A.OFFICE_ID = A3.OFFICE_ID AND A.PAY_TO_CUST = A3.CUSTNO
+            LEFT OUTER JOIN (SELECT * FROM ACACCCDE WHERE OFFICE_ID = #{asOfficeId}) AC1
+                ON A.OFFICE_ID = AC1.OFFICE_ID AND A.ACCT_NUM1 = AC1.ACC_CODE
+            LEFT OUTER JOIN (SELECT * FROM ACACCCDE WHERE OFFICE_ID = #{asOfficeId}) AC2
+                ON A.OFFICE_ID = AC2.OFFICE_ID AND A.ACCT_NUM2 = AC2.ACC_CODE
+            LEFT OUTER JOIN (SELECT OFFICE_ID, CUSTNO, ACCT_NBR, BANK_CODE
+                             FROM CD_CUSTOMER_ACCT_NBR N
+                             WHERE N.DEFAULT_YN = 'Y' AND N.INOUT_TYPE = '2') NO
+                ON A.OFFICE_ID = NO.OFFICE_ID AND A.CUSTNO = NO.CUSTNO
+            LEFT OUTER JOIN (SELECT * FROM CMETC
+                             WHERE OFFICE_ID = #{asOfficeId} AND ETC_CDE_TYPE = 'BNKCDE') B1
+                ON NO.OFFICE_ID = B1.OFFICE_ID AND NO.BANK_CODE = B1.DTL_ETC_TYPE
+            LEFT OUTER JOIN (SELECT OFFICE_ID, CUSTNO, ACCT_NBR, BANK_CODE
+                             FROM CD_CUSTOMER_ACCT_NBR N
+                             WHERE N.DEFAULT_YN = 'Y' AND N.INOUT_TYPE = '1') NI
+                ON A.OFFICE_ID = NI.OFFICE_ID AND A.CUSTNO = NI.CUSTNO
+            LEFT OUTER JOIN (SELECT * FROM CMETC
+                             WHERE OFFICE_ID = #{asOfficeId} AND ETC_CDE_TYPE = 'BNKCDE') B2
+                ON NI.OFFICE_ID = B2.OFFICE_ID AND NI.BANK_CODE = B2.DTL_ETC_TYPE
+            LEFT OUTER JOIN PF_EMPLOYEE P
+                ON A.OFFICE_ID = P.OFFICE_ID AND A.BUSINESS = P.EMP_CODE
+
+        WHERE   A.OFFICE_ID = #{asOfficeId}
+        <if test="asType != null and asType != '' and asType != 'all' and asType != @java.lang.String@valueOf('%')">
+            AND A.CUSTNO_GB = #{asType}
+        </if>
+        <if test="asCustname != null and asCustname != '' and asCustname != @java.lang.String@valueOf('%')">
+            AND (
+                (UPPER(A.CUSTNO) LIKE '%' || UPPER(TRIM(#{asCustname})) || '%')
+                OR (UPPER(A.CUSTNAME) LIKE '%' || UPPER(TRIM(#{asCustname})) || '%')
+                OR (UPPER(A.CUSTENAME) LIKE '%' || UPPER(TRIM(#{asCustname})) || '%')
+                OR (UPPER(A.CUST_ABBRV) LIKE '%' || UPPER(TRIM(#{asCustname})) || '%')
+                OR (UPPER(REPLACE(COALESCE(A.REGTNO, ' '),'-','')) LIKE '%' || UPPER(REPLACE(TRIM(#{asCustname}), '-', '')) || '%')
+                OR (UPPER(REPLACE(COALESCE(A.BIN_NO, ' '),'-','')) LIKE '%' || UPPER(REPLACE(TRIM(#{asCustname}), '-', '')) || '%')
+                OR (UPPER(COALESCE(A.PNAME,' ')) LIKE '%' || UPPER(TRIM(#{asCustname})) || '%')
+                OR (REPLACE(COALESCE(A.TEL,' '),'-','') LIKE '%' || REPLACE(TRIM(#{asCustname}), '-', '') || '%')
+                OR (UPPER(REPLACE(COALESCE(A.SHIP_TO_CUST,' '),'-','')) LIKE '%' || UPPER(REPLACE(TRIM(#{asCustname}), '-', '')) || '%')
+                OR (REPLACE(COALESCE(A.PHONE_MOBILE1,' '),'-','') LIKE '%' || REPLACE(TRIM(#{asCustname}), '-', '') || '%')
+            )
+        </if>
+    </select>
+
+</mapper>
+

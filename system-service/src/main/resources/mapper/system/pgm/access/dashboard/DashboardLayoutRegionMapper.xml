@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : DashboardLayoutRegionMapper.xml (system-service)
+  설명        : DASHBOARD_LAYOUT_REGION 매퍼 (pgm.access.dashboard 통합)
+  변경이력    :
+  - 2026.03.10 : 김민수 (최초작성)
+  - 2026.03.10 : namespace → pgm.access.dashboard
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.system.pgm.access.dashboard.mapper.DashboardLayoutRegionMapper">
+
+  <select id="selectByLayoutId" resultType="com.ocic.onerp.system.pgm.access.dashboard.dto.DashboardLayoutRegionDto">
+    SELECT
+      REGION_ID         AS regionId,
+      LAYOUT_ID         AS layoutId,
+      REGION_KEY        AS regionKey,
+      REGION_NAME       AS regionName,
+      GRID_COLUMN       AS gridColumn,
+      GRID_ROW          AS gridRow,
+      COL_SPAN          AS colSpan,
+      ROW_SPAN          AS rowSpan,
+      SORT_ORDER        AS sortOrder,
+      DEFAULT_WIDGET_ID AS defaultWidgetId
+    FROM DASHBOARD_LAYOUT_REGION
+    WHERE LAYOUT_ID = #{layoutId}
+    ORDER BY SORT_ORDER, REGION_ID
+  </select>
+
+  <delete id="deleteByLayoutId">
+    DELETE FROM DASHBOARD_LAYOUT_REGION
+    WHERE LAYOUT_ID = #{layoutId}
+  </delete>
+
+  <insert id="insert" parameterType="com.ocic.onerp.system.pgm.access.dashboard.dto.DashboardLayoutRegionDto">
+    INSERT INTO DASHBOARD_LAYOUT_REGION (
+      REGION_ID,
+      LAYOUT_ID,
+      REGION_KEY,
+      REGION_NAME,
+      GRID_COLUMN,
+      GRID_ROW,
+      COL_SPAN,
+      ROW_SPAN,
+      SORT_ORDER,
+      DEFAULT_WIDGET_ID
+    ) VALUES (
+      #{regionId},
+      #{layoutId},
+      #{regionKey},
+      #{regionName},
+      #{gridColumn, jdbcType=INTEGER},
+      #{gridRow, jdbcType=INTEGER},
+      #{colSpan, jdbcType=INTEGER},
+      #{rowSpan, jdbcType=INTEGER},
+      #{sortOrder, jdbcType=INTEGER},
+      #{defaultWidgetId, jdbcType=VARCHAR}
+    )
+  </insert>
+
+</mapper>

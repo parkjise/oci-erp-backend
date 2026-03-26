@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : PartnerEmailInqire.xml (fcm-service)
+  설명        : 거래처메일조회 MyBatis 매퍼 XML 파일
+  변경이력    :
+  - 2026.02.27 : 고은서 (최초 작성)
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.fcm.ar.taxinvoice.mapper.PartnerEmailInqireMapper">
+    <select id="selectPartnerEmailInqire" resultType="com.ocic.onerp.fcm.ar.taxinvoice.dto.response.PartnerEmailInqireResponse"
+            parameterType="com.ocic.onerp.fcm.ar.taxinvoice.dto.request.PartnerEmailInqireRequest">
+        SELECT     B.CUSTNO as custno
+        ,B.CUSTNAME as custname
+        ,B.REGTNO as regtno
+        ,B.UPTAE as uptae
+        ,B.JONG as jong
+        ,B.EMAIL_ID as emailId
+        ,B.ELEC_YN as elecYn
+        ,NVL(B.PERSON_YN, 'N') AS personYn
+        ,B.ERROR_YN as errorYn
+        ,B.REGLENGTH as regLength
+        ,B.ELEC_ERROR_YN as elecErrorYn
+        ,B.PER_ERROR_YN as perErrorYn
+        ,B.CH_FLAG as chFlag
+        FROM    (
+        SELECT A.CUSTNO
+        ,A.CUSTNAME
+        ,A.REGTNO
+        ,A.UPTAE
+        ,A.JONG
+        ,A.EMAIL_ID
+        ,A.ELEC_YN
+        ,A.PERSON_YN
+        ,CASE WHEN A.ELEC_ERROR_YN = 'N' AND A.PER_ERROR_YN ='N' THEN 'N'
+        ELSE 'Y'
+        END AS ERROR_YN
+        ,A.REGLENGTH
+        ,A.ELEC_ERROR_YN
+        ,A.PER_ERROR_YN
+        , 'N' AS CH_FLAG
+        FROM(
+        SELECT V.CUSTNO
+        ,C.CUSTNAME
+        ,C.REGTNO
+        ,C.UPTAE
+        ,C.JONG
+        ,C.EMAIL_ID
+        ,V.ELEC_YN
+        ,C.PERSON_YN
+        ,LENGTH(REPLACE(C.REGTNO,'-',''))  AS REGLENGTH
+        ,CASE WHEN V.ELEC_YN ='Y' AND C.EMAIL_ID IS NULL THEN 'Y'
+        WHEN V.ELEC_YN ='N' AND C.UPTAE IS NULL THEN 'Y'
+        WHEN V.ELEC_YN ='N' AND C.JONG IS NULL THEN 'Y'
+        WHEN V.ELEC_YN ='N' AND C.JONG IS NULL AND C.UPTAE IS NULL THEN 'Y'
+        ELSE 'N'
+        END AS ELEC_ERROR_YN
+        ,CASE WHEN C.PERSON_YN ='Y' AND LENGTH(REPLACE(C.REGTNO,'-','')) <![CDATA[<>]]> '13' THEN 'Y'
+        WHEN C.PERSON_YN ='N' AND LENGTH(REPLACE(C.REGTNO,'-','')) <![CDATA[<>]]> '10' THEN 'Y'
+        ELSE 'N'
+        END AS PER_ERROR_YN
+
+        FROM   apps.ACVAT_AR_ALL_V V,
+                CD_CUSTOMER C
+        WHERE  V.OFFICE_ID = C.OFFICE_ID (+)
+        AND    V.CUSTNO    = C.CUSTNO (+)
+        AND    V.ORG_ID LIKE #{asOrgId} || '%'
+        AND    V.DTI_WDATE BETWEEN #{asFrDate} AND #{asToDate}
+        AND   V.CUSTNO LIKE #{asCustno}
+
+        ) A
+        )B
+        WHERE B.ERROR_YN LIKE #{asErrorYn}
+
+        GROUP BY  B.CUSTNO, B.CUSTNAME, B.REGTNO, B.UPTAE, B.JONG, B.EMAIL_ID, B.ELEC_YN, B.PERSON_YN, B.ERROR_YN, B.REGLENGTH, B.ELEC_ERROR_YN, B.PER_ERROR_YN, B.CH_FLAG
+    </select>
+
+</mapper>

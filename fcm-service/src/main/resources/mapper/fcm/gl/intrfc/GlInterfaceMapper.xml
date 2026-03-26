@@ -1,0 +1,308 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : GlInterfaceMapper.xml (fcm-service)
+  설명        : GL 인터페이스 MyBatis 매퍼 XML 파일
+  변경이력    :
+  - 2025.12.03 : LeeSangChan (최초 작성)
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.fcm.gl.intrfc.mapper.GlInterfaceMapper">
+
+	<!-- GL_INTERFACE JOB_ID 생성 -->
+	<select id="getNextGlJobId" resultType="java.lang.String">
+		/* com.ocic.onerp.fcm.gl.intrfc.mapper.GlInterfaceMapper.getNextGlJobId : GL_INTERFACE JOB_ID 생성 */
+		SELECT 'GL' || LPAD(TO_CHAR(COALESCE(MAX(TO_NUMBER(SUBSTR(JOB_ID, 3))), 0) + 1), 9, '0')
+		FROM GL_INTERFACE
+		WHERE JOB_ID LIKE 'GL%'
+	</select>
+
+	<!-- GL_INTERFACE 삽입 -->
+	<insert id="insertGlInterface" parameterType="java.util.Map">
+		/* com.ocic.onerp.fcm.gl.intrfc.mapper.GlInterfaceMapper.insertGlInterface : GL_INTERFACE 삽입 */
+		INSERT INTO GL_INTERFACE
+		(JOB_ID, STATUS, USER_ID, DATE_CREATED, PROGRAM_ID, TERMINAL_ID,
+		 H_BLT_OFFICE_ID, H_BLT_DEPT_ACK_SLP, H_BLT_DATE_ACK_SLP, H_MAKE_DEPT,
+		 H_SLIP_TYPE, H_SLIP_SRC, H_ORG_ID, H_SOURCE_TABLE, H_KEY_FIELD_NAMES,
+		 H_KEY_DATA_TYPE, H_KEY_VALUE, H_REFERENCE1, H_REFERENCE2, H_REFERENCE3,
+		 H_REFERENCE4, H_REFERENCE5, H_REFERENCE6, H_REFERENCE7, H_REFERENCE8,
+		 H_REFERENCE9, H_REFERENCE10, H_CURR_UNIT, H_DESCRIPTION,
+		 D_LINE_NUMBER, D_GL_DATE, D_DR_CR_TYPE, D_ACCOUNT_CODE, D_BUDGET_CODE,
+		 D_AMOUNT, D_DESCRIPTION, D_DVS, D_PSSN_DEPT, D_ACC_MGMT_NBR1,
+		 D_ACC_MGMT_NBR2, D_ACC_MGMT_NBR3, D_OCCUR_DATE, D_MATUR_DATE, D_UNIT,
+		 D_EXCHG_RATE, D_ACC_REL_AMT, D_VAT_WTH_TAX_TYPE, D_CST_CDE, D_CURR, D_AMOUNT_FR,
+		 D_EX_RATE_TYPE, D_FROM_SOURCE, D_SOURCE_ID, D_ORG_ID)
+		VALUES
+		(#{jobId}, #{status}, #{userId}, SYSDATE, #{programId}, #{terminalId},
+		 #{hBltOfficeId}, #{hBltDeptAckSlp}, TO_DATE(#{hBltDateAckSlp}, 'YYYYMMDD'), #{hMakeDept},
+		 #{hSlipType}, #{hSlipSrc}, #{hOrgId}, #{hSourceTable}, #{hKeyFieldNames},
+		 #{hKeyDataType}, #{hKeyValue}, #{hReference1}, #{hReference2}, #{hReference3},
+		 #{hReference4}, #{hReference5}, #{hReference6}, #{hReference7}, #{hReference8},
+		 #{hReference9}, #{hReference10}, #{hCurrUnit}, #{hDescription},
+		 #{dLineNumber}, TO_DATE(#{dGlDate}, 'YYYYMMDD'), #{dDrCrType}, #{dAccountCode}, #{dBudgetCode},
+		 #{dAmount}, #{dDescription}, #{dDvs}, #{dPssnDept}, #{dAccMgmtNbr1},
+		 #{dAccMgmtNbr2}, #{dAccMgmtNbr3}, TO_DATE(#{dOccurDate}, 'YYYYMMDD'), TO_DATE(#{dMaturDate}, 'YYYYMMDD'), #{dUnit},
+		 #{dExchgRate}, #{dAccRelAmt}, #{dVatWthTaxType}, #{dCstCde}, #{dCurr}, #{dAmountFr},
+		 #{dExRateType}, #{dFromSource}, #{dSourceId}, #{dOrgId})
+	</insert>
+
+	<resultMap id="GlInterfaceHeaderMap" type="map">
+		<result column="H_BLT_OFFICE_ID" property="hBltOfficeId"/>
+		<result column="H_BLT_DEPT_ACK_SLP" property="hBltDeptAckSlp"/>
+		<result column="H_BLT_DATE_ACK_SLP" property="hBltDateAckSlp"/>
+		<result column="H_MAKE_DEPT" property="hMakeDept"/>
+		<result column="H_SLIP_TYPE" property="hSlipType"/>
+		<result column="H_SLIP_SRC" property="hSlipSrc"/>
+		<result column="H_ORG_ID" property="hOrgId"/>
+		<result column="H_SOURCE_TABLE" property="hSourceTable"/>
+		<result column="H_KEY_FIELD_NAMES" property="hKeyFieldNames"/>
+		<result column="H_KEY_DATA_TYPE" property="hKeyDataType"/>
+		<result column="H_KEY_VALUE" property="hKeyValue"/>
+		<result column="H_REFERENCE1" property="hReference1"/>
+		<result column="H_REFERENCE2" property="hReference2"/>
+		<result column="H_REFERENCE3" property="hReference3"/>
+		<result column="H_REFERENCE4" property="hReference4"/>
+		<result column="H_REFERENCE5" property="hReference5"/>
+		<result column="H_REFERENCE6" property="hReference6"/>
+		<result column="H_REFERENCE7" property="hReference7"/>
+		<result column="H_REFERENCE8" property="hReference8"/>
+		<result column="H_REFERENCE9" property="hReference9"/>
+		<result column="H_REFERENCE10" property="hReference10"/>
+		<result column="H_CURR_UNIT" property="hCurrUnit"/>
+		<result column="H_DVS" property="hDvs"/>
+		<result column="H_DESCRIPTION" property="hDescription"/>
+		<result column="TERMINAL_ID" property="terminalId"/>
+		<result column="PROGRAM_ID" property="programId"/>
+	</resultMap>
+
+	<resultMap id="GlInterfaceDetailMap" type="map">
+		<result column="D_LINE_NUMBER" property="dLineNumber"/>
+		<result column="D_GL_DATE" property="dGlDate"/>
+		<result column="D_DR_CR_TYPE" property="dDrCrType"/>
+		<result column="D_ACCOUNT_CODE" property="dAccountCode"/>
+		<result column="D_BUDGET_CODE" property="dBudgetCode"/>
+		<result column="D_AMOUNT" property="dAmount"/>
+		<result column="D_DESCRIPTION" property="dDescription"/>
+		<result column="D_DVS" property="dDvs"/>
+		<result column="D_PSSN_DEPT" property="dPssnDept"/>
+		<result column="D_ACC_MGMT_NBR1" property="dAccMgmtNbr1"/>
+		<result column="D_ACC_MGMT_NBR2" property="dAccMgmtNbr2"/>
+		<result column="D_ACC_MGMT_NBR3" property="dAccMgmtNbr3"/>
+		<result column="D_OCCUR_DATE" property="dOccurDate"/>
+		<result column="D_MATUR_DATE" property="dMaturDate"/>
+		<result column="D_UNIT" property="dUnit"/>
+		<result column="D_EXCHG_RATE" property="dExchgRate"/>
+		<result column="D_ACC_REL_AMT" property="dAccRelAmt"/>
+		<result column="D_VAT_WTH_TAX_TYPE" property="dVatWthTaxType"/>
+		<result column="D_CST_CDE" property="dCstCde"/>
+		<result column="USER_ID" property="userId"/>
+		<result column="D_BLT_DEPT_TRR_SLP" property="dBltDeptTrrSlp"/>
+		<result column="D_CURR" property="dCurr"/>
+		<result column="D_AMOUNT_FR" property="dAmountFr"/>
+		<result column="MK_OFFICE_ID" property="mkOfficeId"/>
+		<result column="MK_DEPT_ACT_CERTF" property="mkDeptActCertf"/>
+		<result column="MK_DATE_ACT_CERTF" property="mkDateActCertf"/>
+		<result column="SER_ACT_CERTF" property="serActCertf"/>
+		<result column="SEQ_ACT_CERTF" property="seqActCertf"/>
+		<result column="D_FIN_GDS_GRP_CDE" property="dFinGdsGrpCde"/>
+		<result column="D_EX_RATE_TYPE" property="dExRateType"/>
+		<result column="D_FROM_SOURCE" property="dFromSource"/>
+		<result column="D_SOURCE_ID" property="dSourceId"/>
+		<result column="D_ORG_ID" property="dOrgId"/>
+		<result column="D_PO_GUBUN" property="dPoGubun"/>
+		<result column="D_INPUT_SHEET_ID" property="dInputSheetId"/>
+		<result column="D_PURKPO_ID" property="dPurkpoId"/>
+		<result column="D_CHANNEL1" property="dChannel1"/>
+		<result column="D_CHANNEL2" property="dChannel2"/>
+		<result column="D_CHANNEL3" property="dChannel3"/>
+		<result column="D_ITEM_CODE" property="dItemCode"/>
+		<result column="D_ITEM_SEGMENT1" property="dItemSegment1"/>
+		<result column="D_ITEM_SEGMENT2" property="dItemSegment2"/>
+		<result column="D_ITEM_SEGMENT3" property="dItemSegment3"/>
+		<result column="D_INT_RATE" property="dIntRate"/>
+		<result column="D_TAX_TYPE" property="dTaxType"/>
+		<result column="D_FIN_GDS_DIST_TYPE" property="dFinGdsDistType"/>
+		<result column="D_PROJECT_CODE" property="dProjectCode"/>
+	</resultMap>
+
+	<!-- GL_INTERFACE 헤더 조회 -->
+	<select id="selectGlInterfaceHeader" resultMap="GlInterfaceHeaderMap" parameterType="java.lang.String">
+		/* com.ocic.onerp.fcm.gl.intrfc.mapper.GlInterfaceMapper.selectGlInterfaceHeader : GL_INTERFACE 헤더 조회 */
+		SELECT DISTINCT H_BLT_OFFICE_ID, H_BLT_DEPT_ACK_SLP, TRUNC(H_BLT_DATE_ACK_SLP) AS H_BLT_DATE_ACK_SLP, H_MAKE_DEPT,
+			   H_SLIP_TYPE, H_SLIP_SRC, H_ORG_ID, H_SOURCE_TABLE, H_KEY_FIELD_NAMES, H_KEY_DATA_TYPE, H_KEY_VALUE,
+			   H_REFERENCE1, H_REFERENCE2, H_REFERENCE3, H_REFERENCE4, H_REFERENCE5,
+			   H_REFERENCE6, H_REFERENCE7, H_REFERENCE8, H_REFERENCE9, H_REFERENCE10, H_CURR_UNIT,
+			   A.H_ORG_ID AS H_DVS,
+			   H_DESCRIPTION,
+			   TERMINAL_ID, PROGRAM_ID
+		FROM GL_INTERFACE A
+		WHERE A.JOB_ID = #{jobId}
+		AND A.STATUS = 'N'
+	</select>
+
+	<!-- GL_INTERFACE 상세 조회 -->
+	<select id="selectGlInterfaceDetail" resultMap="GlInterfaceDetailMap" parameterType="java.lang.String">
+		/* com.ocic.onerp.fcm.gl.intrfc.mapper.GlInterfaceMapper.selectGlInterfaceDetail : GL_INTERFACE 상세 조회 */
+		SELECT D_LINE_NUMBER, D_GL_DATE, D_DR_CR_TYPE, D_ACCOUNT_CODE, D_BUDGET_CODE, D_AMOUNT, D_DESCRIPTION, D_DVS,
+			   D_PSSN_DEPT, D_ACC_MGMT_NBR1, D_ACC_MGMT_NBR2, D_ACC_MGMT_NBR3, D_OCCUR_DATE, D_MATUR_DATE, D_UNIT,
+			   D_EXCHG_RATE, D_ACC_REL_AMT, D_VAT_WTH_TAX_TYPE, D_CST_CDE, USER_ID, D_BLT_DEPT_TRR_SLP, D_CURR, D_AMOUNT_FR,
+			   MK_OFFICE_ID, MK_DEPT_ACT_CERTF, MK_DATE_ACT_CERTF, SER_ACT_CERTF, SEQ_ACT_CERTF,
+			   D_FIN_GDS_GRP_CDE, D_EX_RATE_TYPE, D_FROM_SOURCE, D_SOURCE_ID, D_ORG_ID,
+			   D_PO_GUBUN, D_INPUT_SHEET_ID, D_PURKPO_ID, D_CHANNEL1, D_CHANNEL2, D_CHANNEL3, D_ITEM_CODE, D_ITEM_SEGMENT1, D_ITEM_SEGMENT2, D_ITEM_SEGMENT3, D_INT_RATE, D_TAX_TYPE, D_FIN_GDS_DIST_TYPE, D_PROJECT_CODE
+		FROM GL_INTERFACE A
+		WHERE A.JOB_ID = #{jobId}
+		AND A.STATUS = 'G'
+		ORDER BY A.D_LINE_NUMBER
+	</select>
+
+	<!-- GL_INTERFACE 상태 업데이트 -->
+	<update id="updateGlInterfaceStatus">
+		/* com.ocic.onerp.fcm.gl.intrfc.mapper.GlInterfaceMapper.updateGlInterfaceStatus : GL_INTERFACE 상태 업데이트 */
+		UPDATE GL_INTERFACE
+		SET STATUS = #{toStatus}
+		WHERE JOB_ID = #{jobId}
+		AND STATUS = #{fromStatus}
+	</update>
+
+	<!-- GL_INTERFACE 삭제 -->
+	<delete id="deleteGlInterface">
+		/* com.ocic.onerp.fcm.gl.intrfc.mapper.GlInterfaceMapper.deleteGlInterface : GL_INTERFACE 삭제 */
+		DELETE FROM GL_INTERFACE
+		WHERE JOB_ID = #{jobId}
+	</delete>
+
+	<!-- 전표 헤더 시퀀스 다음값 조회 -->
+	<select id="getNextSlipHeaderId" resultType="java.lang.Long">
+		/* com.ocic.onerp.fcm.gl.intrfc.mapper.GlInterfaceMapper.getNextSlipHeaderId : 전표 헤더 시퀀스 다음값 조회 */
+		SELECT ACACKSLPH_S.NEXTVAL FROM DUAL
+	</select>
+
+	<!-- 전표 일련번호 조회 -->
+	<select id="getGlSlipNextSer" resultType="java.lang.Integer">
+		/* com.ocic.onerp.fcm.gl.intrfc.mapper.GlInterfaceMapper.getGlSlipNextSer : 전표 다음 일련번호 조회 */
+		SELECT F_GET_GL_SLIP_NEXT_SER(#{bltDate}) FROM DUAL
+	</select>
+
+	<!-- 전표 헤더 삽입 -->
+	<insert id="insertSlipHeader" parameterType="java.util.Map">
+		/* com.ocic.onerp.fcm.gl.intrfc.mapper.GlInterfaceMapper.insertSlipHeader : 전표 헤더 삽입 */
+		INSERT INTO ACACKSLPH
+		(BLT_OFFICE_ID, BLT_DEPT_ACK_SLP, BLT_DATE_ACK_SLP, SER_ACK_SLP, SLP_HEADER_ID,
+		 MAKE_DEPT, SLIP_TYPE, EXPTN_TGT, SLIP_EXPTN_SRC, ORG_ID, SOURCE_TABLE,
+		 KEY_FIELD_NAMES, KEY_DATA_TYPE, KEY_VALUE, REFERENCE1, REFERENCE2, REFERENCE3,
+		 REFERENCE4, REFERENCE5, REFERENCE6, REFERENCE7, REFERENCE8, REFERENCE9, REFERENCE10,
+		 CUR_UNIT, DVS, DESCRIPTION, WRK_DATE, USER_ID, SUM_TOT_AMT, CR_DB_CNT,
+		 CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE, PROGRAM_ID, TERMINAL_ID, DOC_ID)
+		VALUES
+		(#{bltOfficeId}, #{bltDeptAckSlp}, #{bltDateAckSlp}, #{serAckSlp}, #{slpHeaderId},
+		 #{makeDept}, #{slipType}, #{exptnTgt}, #{slipExptnSrc}, #{orgId}, #{sourceTable},
+		 #{keyFieldNames}, #{keyDataType}, #{keyValue}, #{reference1}, #{reference2}, #{reference3},
+		 #{reference4}, #{reference5}, #{reference6}, #{reference7}, #{reference8}, #{reference9}, #{reference10},
+		 #{curUnit}, #{dvs}, #{description}, SYSDATE, #{userId}, #{sumTotAmt}, #{crDbCnt},
+		 #{createdBy}, SYSDATE, #{createdBy}, SYSDATE, #{programId}, #{terminalId}, #{docId})
+	</insert>
+
+	<!-- 전표 상세 삽입 -->
+	<insert id="insertSlipDetail" parameterType="java.util.Map">
+		/* com.ocic.onerp.fcm.gl.intrfc.mapper.GlInterfaceMapper.insertSlipDetail : 전표 상세 삽입 */
+		INSERT INTO ACACKSLPD
+		(BLT_OFFICE_ID, BLT_DEPT_ACK_SLP, BLT_DATE_ACK_SLP, SER_ACK_SLP, SEQ_ACK_SLP,
+		 DR_CR_TYPE, MAKE_DEPT, SLIP_TYPE, ACC_CODE, BDGT_CODE, OCCUR_AMT, REM,
+		 DVS, PSSN_DEPT, EXPTN_TGT, SLIP_EXPTN_SRC, ACC_MGMT_NBR1_TYPE, ACC_MGMT_NBR1,
+		 ACC_MGMT_NBR2_TYPE, ACC_MGMT_NBR2, ACC_MGMT_NBR3_TYPE, ACC_MGMT_NBR3,
+		 TAX_TYPE, FIN_GDS_GRP_CODE, COST_CODE,
+		 OCCUR_DATE, MATUR_DATE, UNIT, EXCHG_RATE, ACC_REL_AMT, CURR, OCCUR_AMT_FR, EX_RATE_TYPE,
+		 CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE, PROGRAM_ID, TERMINAL_ID,
+		 WRK_DATE, USER_ID, SLP_HEADER_ID, ORG_ID)
+		VALUES
+		(#{bltOfficeId}, #{bltDeptAckSlp}, #{bltDateAckSlp}, #{serAckSlp}, #{seqAckSlp},
+		 #{drCrType}, #{makeDept}, #{slipType}, #{accCode}, #{bdgtCode}, #{occurAmt}, #{rem},
+		 #{dvs}, #{pssnDept}, #{exptnTgt}, #{slipExptnSrc}, #{accMgmtNbr1Type}, #{accMgmtNbr1},
+		 #{accMgmtNbr2Type}, #{accMgmtNbr2}, #{accMgmtNbr3Type}, #{accMgmtNbr3},
+		 #{taxType}, #{finGdsGrpCode}, #{costCode},
+		 #{occurDate}, #{maturDate}, #{unit}, #{exchgRate}, #{accRelAmt}, #{curr}, #{occurAmtFr}, #{exRateType},
+		 #{createdBy}, SYSDATE, #{createdBy}, SYSDATE, #{programId}, #{terminalId},
+		 TO_CHAR(SYSDATE, 'YYYYMMDD'), #{userId}, #{slpHeaderId}, #{orgId})
+	</insert>
+
+	<!-- 전표 헤더 존재 여부 확인 -->
+	<select id="countSlipHeader" resultType="int" parameterType="java.lang.Long">
+		/* com.ocic.onerp.fcm.gl.intrfc.mapper.GlInterfaceMapper.countSlipHeader : 전표 헤더 존재 여부 확인 */
+		SELECT COUNT(*)
+		FROM ACACKSLPH
+		WHERE SLP_HEADER_ID = #{slpHeaderId}
+	</select>
+
+	<!-- 전표 전기 여부 확인 -->
+	<select id="countPostedSlip" resultType="int" parameterType="java.lang.Long">
+		/* com.ocic.onerp.fcm.gl.intrfc.mapper.GlInterfaceMapper.countPostedSlip : 전표 전기 여부 확인 */
+		SELECT 
+			(SELECT COUNT(*)
+			 FROM ACACKSLPH
+			 WHERE SLP_HEADER_ID = #{slpHeaderId}
+			 AND EXPTN_TGT <![CDATA[<>]]> 'N') +
+			(SELECT COUNT(*)
+			 FROM ACACKSLPD
+			 WHERE SLP_HEADER_ID = #{slpHeaderId}
+			 AND EXPTN_TGT <![CDATA[<>]]> 'N') AS TOTAL_COUNT
+		FROM DUAL
+	</select>
+
+	<!-- 전표 상세 삭제 -->
+	<delete id="deleteSlipDetail">
+		/* com.ocic.onerp.fcm.gl.intrfc.mapper.GlInterfaceMapper.deleteSlipDetail : 전표 상세 삭제 */
+		DELETE FROM ACACKSLPD
+		WHERE SLP_HEADER_ID = #{slpHeaderId}
+	</delete>
+
+	<!-- 전표 헤더 삭제 -->
+	<delete id="deleteSlipHeader">
+		/* com.ocic.onerp.fcm.gl.intrfc.mapper.GlInterfaceMapper.deleteSlipHeader : 전표 헤더 삭제 */
+		DELETE FROM ACACKSLPH
+		WHERE SLP_HEADER_ID = #{slpHeaderId}
+	</delete>
+
+	<resultMap id="AccountCodeMap" type="map">
+		<result column="ACC_MGMT_NBR1_OPT" property="accMgmtNbr1Opt"/>
+		<result column="ACC_MGMT_NBR1_TYPE" property="accMgmtNbr1Type"/>
+		<result column="ACC_MGMT_NBR2_OPT" property="accMgmtNbr2Opt"/>
+		<result column="ACC_MGMT_NBR2_TYPE" property="accMgmtNbr2Type"/>
+		<result column="OCCUR_DATE_OPT" property="occurDateOpt"/>
+		<result column="MATUR_DATE_OPT" property="maturDateOpt"/>
+	</resultMap>
+
+	<!-- 계정코드 정보 조회 -->
+	<select id="selectAccountCode" resultMap="AccountCodeMap">
+		/* com.ocic.onerp.fcm.gl.intrfc.mapper.GlInterfaceMapper.selectAccountCode : 계정코드 정보 조회 */
+		SELECT ACC_MGMT_NBR1_OPT, ACC_MGMT_NBR1_TYPE, ACC_MGMT_NBR2_OPT, ACC_MGMT_NBR2_TYPE, OCCUR_DATE_OPT, MATUR_DATE_OPT
+		FROM ACACCCDE
+		WHERE OFFICE_ID = #{officeId}
+		AND ACC_CODE = #{accCode}
+	</select>
+
+	<!-- 데이터베이스 함수 호출: f_get_auto_post_yn -->
+	<select id="getAutoPostYn" resultType="java.lang.String">
+		/* com.ocic.onerp.fcm.gl.intrfc.mapper.GlInterfaceMapper.getAutoPostYn : 자동전기여부 조회 */
+		SELECT COALESCE(F_GET_AUTO_POST_YN(#{officeId}, #{slipSrc}), 'N') FROM DUAL
+	</select>
+
+	<!-- GL_INTERFACE 차변/대변 금액 합계 조회 (검증용) -->
+	<select id="selectGlInterfaceAmountSum" resultType="java.util.Map" parameterType="java.lang.String">
+		/* com.ocic.onerp.fcm.gl.intrfc.mapper.GlInterfaceMapper.selectGlInterfaceAmountSum : GL_INTERFACE 차변/대변 금액 합계 조회 */
+		SELECT COALESCE(SUM(CASE A.D_DR_CR_TYPE WHEN 'D' THEN A.D_AMOUNT ELSE 0 END), 0) AS amountDr,
+			   COALESCE(SUM(CASE A.D_DR_CR_TYPE WHEN 'C' THEN A.D_AMOUNT ELSE 0 END), 0) AS amountCr
+		FROM GL_INTERFACE A
+		WHERE A.JOB_ID = #{jobId}
+		AND A.STATUS = 'G'
+	</select>
+
+	<!-- 계정코드 활성화 여부 확인 (검증용) -->
+	<select id="countActiveAccountCode" resultType="int" parameterType="java.lang.String">
+		/* com.ocic.onerp.fcm.gl.intrfc.mapper.GlInterfaceMapper.countActiveAccountCode : 계정코드 활성화 여부 확인 */
+		SELECT COUNT(*)
+		FROM ACACCCDE A
+		WHERE A.ACC_CODE = #{accCode}
+		AND A.ACT_ACC_YN = 'Y'
+	</select>
+
+</mapper>

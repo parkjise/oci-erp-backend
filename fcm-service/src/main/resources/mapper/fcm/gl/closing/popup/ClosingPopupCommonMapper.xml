@@ -1,0 +1,188 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : ClosingPopupCommonMapper.xml (fcm-service)
+  설명        : 마감 팝업 공통 Mapper XML 파일
+  변경이력    :
+  - 2025.12.12 : LeeSangChan (최초 작성)
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.fcm.gl.closing.popup.mapper.ClosingPopupCommonMapper">
+
+    <!-- 기간번호 조회 -->
+    <select id="selectPeriodNum" resultType="java.lang.Integer">
+    	/* com.ocic.onerp.fcm.gl.closing.popup.mapper.ClosingPopupCommonMapper.selectPeriodNum : 기간번호 조회 */
+    	SELECT PERIOD_NUM
+    	FROM GL_PERIODS P
+    	WHERE P.OFFICE_ID = #{rspnOfficeId}
+    	  AND P.REAL_YEAR = SUBSTR(#{realYmF}, 1, 4)
+    	  AND P.REAL_MTH = SUBSTR(#{realYmF}, 5, 2)
+    	  AND EXISTS (
+    	    SELECT 1
+    	    FROM GL_PERIODS
+    	    WHERE OFFICE_ID = #{rspnOfficeId}
+    	      AND REAL_YEAR = SUBSTR(#{realYmF}, 1, 4)
+    	      AND REAL_MTH = SUBSTR(#{realYmF}, 5, 2)
+    	    FETCH FIRST 1 ROW ONLY
+    	  )
+    	FETCH FIRST 1 ROW ONLY
+    </select>
+
+    <!-- acmthslg2 삭제 -->
+    <delete id="deleteAcmthslg2">
+    	/* com.ocic.onerp.fcm.gl.closing.popup.mapper.ClosingPopupCommonMapper.deleteAcmthslg2 : acmthslg2 삭제 */
+    	DELETE FROM ACMTHSLG2 S
+    	WHERE S.OFFICE_ID = #{officeId}
+    	  AND S.YEAR || S.MTH BETWEEN #{realYmF} AND #{realYmT}
+    	  AND COALESCE(S.DVS, ' ') LIKE #{dvs}
+    	  AND EXISTS (
+    	    SELECT 1
+    	    FROM ACMTHSLG2
+    	    WHERE OFFICE_ID = #{officeId}
+    	      AND YEAR || MTH BETWEEN #{realYmF} AND #{realYmT}
+    	      AND COALESCE(DVS, ' ') LIKE #{dvs}
+    	    FETCH FIRST 1 ROW ONLY
+    	  )
+    </delete>
+
+    <!-- acmthslg2 INSERT (초기월도 - period_num = 0) -->
+    <insert id="insertAcmthslg2Period0">
+    	/* com.ocic.onerp.fcm.gl.closing.popup.mapper.ClosingPopupCommonMapper.insertAcmthslg2Period0 : acmthslg2 INSERT (초기월도) */
+    	INSERT INTO ACMTHSLG2 (
+    	  OFFICE_ID, ACC_YEAR, PERIOD_NUM, PERIOD_NAME, YEAR, MTH, DVS,
+    	  PSSN_DEPT, ACC_CODE, CURR, SLIP_EXPTN_SRC, CUSTNO,
+    	  ACC_MGMT_NBR1_TYPE, ACC_MGMT_NBR1, ACC_MGMT_NBR2_TYPE, ACC_MGMT_NBR2,
+    	  ENTERED_DR, ENTERED_CR, ACCOUNTED_DR, ACCOUNTED_CR, ORG_ID,
+    	  ATTRIBUTE1, ATTRIBUTE2, ATTRIBUTE3, ATTRIBUTE4, ATTRIBUTE5,
+    	  ATTRIBUTE6, ATTRIBUTE7, ATTRIBUTE8, ATTRIBUTE9, ATTRIBUTE10,
+    	  CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE, PROGRAM_ID, TERMINAL_ID
+    	)
+    	SELECT S2.OFFICE_ID
+    	      ,P.ACC_YEAR
+    	      ,P.PERIOD_NUM
+    	      ,P.PERIOD_NAME
+    	      ,P.REAL_YEAR AS YEAR
+    	      ,P.REAL_MTH AS MTH
+    	      ,S2.DVS
+    	      ,S2.PSSN_DEPT
+    	      ,S2.ACC_CODE
+    	      ,S2.CURR
+    	      ,S2.SLIP_EXPTN_SRC
+    	      ,COALESCE(S2.CUSTNO, ' ') AS CUSTNO
+    	      ,S2.ACC_MGMT_NBR1_TYPE
+    	      ,S2.ACC_MGMT_NBR1
+    	      ,S2.ACC_MGMT_NBR2_TYPE
+    	      ,S2.ACC_MGMT_NBR2
+    	      ,CASE WHEN COALESCE(A.TB_BLNC_OUT_VNDR, '1') = '1' THEN SUM(S2.ENTERED_DR) - SUM(S2.ENTERED_CR) ELSE 0 END
+    	      ,CASE WHEN COALESCE(A.TB_BLNC_OUT_VNDR, '1') = '2' THEN SUM(S2.ENTERED_CR) - SUM(S2.ENTERED_DR) ELSE 0 END
+    	      ,CASE WHEN COALESCE(A.TB_BLNC_OUT_VNDR, '1') = '1' THEN SUM(S2.ACCOUNTED_DR) - SUM(S2.ACCOUNTED_CR) ELSE 0 END
+    	      ,CASE WHEN COALESCE(A.TB_BLNC_OUT_VNDR, '1') = '2' THEN SUM(S2.ACCOUNTED_CR) - SUM(S2.ACCOUNTED_DR) ELSE 0 END
+    	      ,S2.ORG_ID
+    	      ,NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL
+    	      ,#{userId}
+    	      ,SYSDATE
+    	      ,#{userId}
+    	      ,SYSDATE
+    	      ,#{programId}
+    	      ,#{terminalId}
+    	FROM ACMTHSLG2 S2
+    	LEFT JOIN (
+    	  SELECT * FROM GL_PERIODS 
+    	  WHERE ACC_YEAR = SUBSTR(#{realYmF}, 1, 4) AND PERIOD_NUM = 0
+    	) P ON S2.OFFICE_ID = P.OFFICE_ID
+    	LEFT JOIN ACACCCDE A ON S2.OFFICE_ID = A.OFFICE_ID AND S2.ACC_CODE = A.ACC_CODE
+    	WHERE S2.OFFICE_ID = #{officeId}
+    	  AND S2.ACC_YEAR = TO_CHAR(TO_NUMBER(SUBSTR(#{realYmF}, 1, 4)) - 1)
+    	  AND COALESCE(S2.DVS, ' ') LIKE #{dvs}
+    	  AND COALESCE(A.BS_OUT_YN, 'N') = 'Y'
+    	GROUP BY S2.OFFICE_ID, P.ACC_YEAR, P.PERIOD_NUM, P.PERIOD_NAME, P.REAL_YEAR, P.REAL_MTH,
+    	         S2.DVS, S2.PSSN_DEPT, S2.ACC_CODE, A.TB_BLNC_OUT_VNDR, S2.CURR, S2.SLIP_EXPTN_SRC,
+    	         COALESCE(S2.CUSTNO, ' '), S2.ACC_MGMT_NBR1_TYPE, S2.ACC_MGMT_NBR1,
+    	         S2.ACC_MGMT_NBR2_TYPE, S2.ACC_MGMT_NBR2, S2.ORG_ID
+    	ORDER BY S2.OFFICE_ID, P.ACC_YEAR, P.PERIOD_NUM, P.PERIOD_NAME, P.REAL_YEAR, P.REAL_MTH,
+    	         S2.DVS, S2.PSSN_DEPT, S2.ACC_CODE, S2.CURR, S2.SLIP_EXPTN_SRC,
+    	         COALESCE(S2.CUSTNO, ' '), S2.ACC_MGMT_NBR1_TYPE, S2.ACC_MGMT_NBR1,
+    	         S2.ACC_MGMT_NBR2_TYPE, S2.ACC_MGMT_NBR2, S2.ORG_ID
+    </insert>
+
+    <!-- acmthslg2 INSERT (일반월도) -->
+    <insert id="insertAcmthslg2Normal">
+    	/* com.ocic.onerp.fcm.gl.closing.popup.mapper.ClosingPopupCommonMapper.insertAcmthslg2Normal : acmthslg2 INSERT (일반월도) */
+    	INSERT INTO ACMTHSLG2 (
+    	  OFFICE_ID, ACC_YEAR, PERIOD_NUM, PERIOD_NAME, YEAR, MTH, DVS,
+    	  PSSN_DEPT, ACC_CODE, CURR, SLIP_EXPTN_SRC, CUSTNO,
+    	  ACC_MGMT_NBR1_TYPE, ACC_MGMT_NBR1, ACC_MGMT_NBR2_TYPE, ACC_MGMT_NBR2,
+    	  ENTERED_DR, ENTERED_CR, ACCOUNTED_DR, ACCOUNTED_CR, ORG_ID,
+    	  ATTRIBUTE1, ATTRIBUTE2, ATTRIBUTE3, ATTRIBUTE4, ATTRIBUTE5,
+    	  ATTRIBUTE6, ATTRIBUTE7, ATTRIBUTE8, ATTRIBUTE9, ATTRIBUTE10,
+    	  CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE, PROGRAM_ID, TERMINAL_ID
+    	)
+    	SELECT D.BLT_OFFICE_ID
+    	      ,P.ACC_YEAR
+    	      ,P.PERIOD_NUM
+    	      ,P.PERIOD_NAME
+    	      ,P.REAL_YEAR AS YEAR
+    	      ,P.REAL_MTH AS MTH
+    	      ,D.DVS
+    	      ,D.PSSN_DEPT
+    	      ,D.ACC_CODE
+    	      ,D.CURR
+    	      ,D.SLIP_EXPTN_SRC
+    	      ,COALESCE(D.ACC_MGMT_NBR3, ' ') AS CUSTNO
+    	      ,CASE WHEN COALESCE(A.ACC_MGMT_LVL, '0') = '0' THEN ' '
+    	            WHEN COALESCE(A.ACC_MGMT_LVL, '0') = '3' THEN ' '
+    	            ELSE D.ACC_MGMT_NBR1_TYPE END AS ACC_MGMT_NBR1_TYPE
+    	      ,CASE WHEN COALESCE(A.ACC_MGMT_LVL, '0') = '0' THEN ' '
+    	            WHEN COALESCE(A.ACC_MGMT_LVL, '0') = '3' THEN ' '
+    	            ELSE D.ACC_MGMT_NBR1 END AS ACC_MGMT_NBR1
+    	      ,CASE WHEN COALESCE(A.ACC_MGMT_LVL, '0') = '0' THEN ' '
+    	            WHEN COALESCE(A.ACC_MGMT_LVL, '0') = '1' THEN ' '
+    	            ELSE D.ACC_MGMT_NBR2_TYPE END AS ACC_MGMT_NBR2_TYPE
+    	      ,CASE WHEN COALESCE(A.ACC_MGMT_LVL, '0') = '0' THEN ' '
+    	            WHEN COALESCE(A.ACC_MGMT_LVL, '0') = '1' THEN ' '
+    	            ELSE D.ACC_MGMT_NBR2 END AS ACC_MGMT_NBR2
+    	      ,SUM(CASE WHEN COALESCE(D.CURR, 'KRW') = 'KRW' 
+    	                THEN CASE WHEN D.DR_CR_TYPE = 'D' THEN D.OCCUR_AMT ELSE 0 END
+    	                ELSE CASE WHEN D.DR_CR_TYPE = 'D' THEN D.OCCUR_AMT_FR ELSE 0 END END) AS ENTERED_DR
+    	      ,SUM(CASE WHEN COALESCE(D.CURR, 'KRW') = 'KRW' 
+    	                THEN CASE WHEN D.DR_CR_TYPE = 'C' THEN D.OCCUR_AMT ELSE 0 END
+    	                ELSE CASE WHEN D.DR_CR_TYPE = 'C' THEN D.OCCUR_AMT_FR ELSE 0 END END) AS ENTERED_CR
+    	      ,SUM(CASE WHEN D.DR_CR_TYPE = 'D' THEN D.OCCUR_AMT ELSE 0 END) AS ACCOUNTED_DR
+    	      ,SUM(CASE WHEN D.DR_CR_TYPE = 'C' THEN D.OCCUR_AMT ELSE 0 END) AS ACCOUNTED_CR
+    	      ,D.ORG_ID
+    	      ,NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL
+    	      ,#{userId}
+    	      ,SYSDATE
+    	      ,#{userId}
+    	      ,SYSDATE
+    	      ,#{programId}
+    	      ,#{terminalId}
+    	FROM ACACKSLPD D
+    	INNER JOIN ACACKSLPH H ON D.SLP_HEADER_ID = H.SLP_HEADER_ID
+    	INNER JOIN GL_PERIODS P ON D.BLT_OFFICE_ID = P.OFFICE_ID 
+    	                              AND SUBSTR(D.BLT_DATE_ACK_SLP, 1, 6) = P.REAL_YEAR || P.REAL_MTH
+    	LEFT JOIN ACACCCDE A ON D.BLT_OFFICE_ID = A.OFFICE_ID AND D.ACC_CODE = A.ACC_CODE
+    	WHERE D.BLT_OFFICE_ID = #{officeId}
+    	  AND D.BLT_DEPT_ACK_SLP = 'MSD'
+    	  AND D.BLT_DATE_ACK_SLP BETWEEN #{realYmF} AND #{realYmT} || '99'
+    	  AND COALESCE(D.DVS, ' ') LIKE #{dvs}
+    	  AND COALESCE(P.ADJUST_FLAG, 'N') = 'N'
+    	  AND H.EXPTN_TGT = 'Y'
+    	GROUP BY D.BLT_OFFICE_ID, P.ACC_YEAR, P.PERIOD_NUM, P.PERIOD_NAME, P.REAL_YEAR, P.REAL_MTH,
+    	         D.DVS, D.PSSN_DEPT, D.ACC_CODE, D.CURR, D.SLIP_EXPTN_SRC, COALESCE(D.ACC_MGMT_NBR3, ' '),
+    	         CASE WHEN COALESCE(A.ACC_MGMT_LVL, '0') = '0' THEN ' ' WHEN COALESCE(A.ACC_MGMT_LVL, '0') = '3' THEN ' ' ELSE D.ACC_MGMT_NBR1_TYPE END,
+    	         CASE WHEN COALESCE(A.ACC_MGMT_LVL, '0') = '0' THEN ' ' WHEN COALESCE(A.ACC_MGMT_LVL, '0') = '3' THEN ' ' ELSE D.ACC_MGMT_NBR1 END,
+    	         CASE WHEN COALESCE(A.ACC_MGMT_LVL, '0') = '0' THEN ' ' WHEN COALESCE(A.ACC_MGMT_LVL, '0') = '1' THEN ' ' ELSE D.ACC_MGMT_NBR2_TYPE END,
+    	         CASE WHEN COALESCE(A.ACC_MGMT_LVL, '0') = '0' THEN ' ' WHEN COALESCE(A.ACC_MGMT_LVL, '0') = '1' THEN ' ' ELSE D.ACC_MGMT_NBR2 END,
+    	         D.ORG_ID
+    	ORDER BY D.BLT_OFFICE_ID, P.ACC_YEAR, P.PERIOD_NUM, P.PERIOD_NAME, P.REAL_YEAR, P.REAL_MTH,
+    	         D.DVS, D.PSSN_DEPT, D.ACC_CODE, D.CURR, D.SLIP_EXPTN_SRC, COALESCE(D.ACC_MGMT_NBR3, ' '),
+    	         CASE WHEN COALESCE(A.ACC_MGMT_LVL, '0') = '0' THEN ' ' WHEN COALESCE(A.ACC_MGMT_LVL, '0') = '3' THEN ' ' ELSE D.ACC_MGMT_NBR1_TYPE END,
+    	         CASE WHEN COALESCE(A.ACC_MGMT_LVL, '0') = '0' THEN ' ' WHEN COALESCE(A.ACC_MGMT_LVL, '0') = '3' THEN ' ' ELSE D.ACC_MGMT_NBR1 END,
+    	         CASE WHEN COALESCE(A.ACC_MGMT_LVL, '0') = '0' THEN ' ' WHEN COALESCE(A.ACC_MGMT_LVL, '0') = '1' THEN ' ' ELSE D.ACC_MGMT_NBR2_TYPE END,
+    	         CASE WHEN COALESCE(A.ACC_MGMT_LVL, '0') = '0' THEN ' ' WHEN COALESCE(A.ACC_MGMT_LVL, '0') = '1' THEN ' ' ELSE D.ACC_MGMT_NBR2 END,
+    	         D.ORG_ID
+    </insert>
+    
+</mapper>
+

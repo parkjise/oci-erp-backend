@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : PaymentExecutionMapper.xml (fcm-service)
+  설명        : 자금집행내역 MyBatis 매퍼 XML 파일
+  변경이력    :
+  - 2026.02.05 : 윤동수 (최초 작성)
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.fcm.ap.payment.mapper.PaymentExecutionMapper">
+
+    <select
+            id="selectPaymentExecutionList"
+            resultType="com.ocic.onerp.fcm.ap.payment.dto.response.PaymentExecutionListResponse"
+            parameterType="com.ocic.onerp.fcm.ap.payment.dto.request.PaymentExecutionSrchRequest"
+    >
+            SELECT
+                TO_CHAR(H.PAY_DATE,'YYYYMMDD') AS PAY_DATE,
+                H.PAY_NOTE_NO,
+                F_GET_CUST_NAME(H.OFFICE_ID, A.CUSTNO) AS CUST_NAME,
+                F_GET_CUST_NAME(A.MK_OFFICE_ID, A.PAY_CUS_CDE) AS PAY_CUST_NAME,
+                A.PAY_CUS_CDE,
+                A.DESCRIPTION,
+                H.PAYMENT_ID,
+                F_GET_PAY_MTHD(H.OFFICE_ID, H.CST_PAY_MTHD) AS PAYGROUP,
+                H.ACCT_NBR,
+                D.INV_ENT_AMT AS ENTERED_AMT,
+                D.INV_ACCT_AMT AS ACCOUNTED_AMT,
+                H.DOC_ID2 AS DOC_ID,
+                H.EAT_KEY2 AS EAT_KEY,
+                F_GET_ORG_NAME(H.OFFICE_ID, H.ORG_ID) AS ORG_NAME,
+                H.CURR AS CURR,
+                #{dateAsDateFr} AS DATE_FR,
+                #{dateAsDateTo} AS DATE_TO,
+                F_GET_PAYGROUP_NAME(H.OFFICE_ID, H.CST_PAY_MTHD) AS CST_PAY_MTHD,
+                H.DOC_ID AS NOIDX,
+                TO_CHAR(A.GL_DATE,'YYYYMMDD') AS INV_GL_DATE,
+                A.PAYMENT_TERMS AS PAYMENT_TERMS,
+                F_GET_CUST_VALUE(H.OFFICE_ID, A.CUSTNO) AS CUST_VALUE,
+                'AP' AS TYPE,
+                NULL AS TR_ACC_SLP_ID,
+                GW2.STATUS_CODE AS CD_STATUS,
+                (SELECT DC.NAME1
+                    FROM ONERP_CODES DC
+                    WHERE DC.OFFICE_ID = H.OFFICE_ID AND DC.MODULE = 'EA' AND DC.TYPE = 'EDI008' AND DC.CODE = GW2.STATUS_CODE
+                ) AS APP_STATUS_NAME,
+                D.MK_OFFICE_ID AS ID_SEG_01,
+                D.MK_DEPT AS ID_SEG_02,
+                D.MK_DATE AS ID_SEG_03,
+                D.MK_SER AS ID_SEG_04,
+                NULL AS ID_SEG_05
+            FROM ACPAYMENT H
+                LEFT JOIN ACINVPAYMENT D
+                    ON H.PAYMENT_ID = D.PAYMENT_ID
+                LEFT JOIN ACPAYCTFH A
+                    ON D.MK_OFFICE_ID = A.MK_OFFICE_ID
+                        AND D.MK_DEPT = A.MK_DEPT_PAY_CERTF
+                        AND D.MK_DATE = A.MK_DATE_PAY_CERTF
+                        AND D.MK_SER = A.SER_PAY_CERTF
+                LEFT JOIN ONERP_APP_DOCUMENT GW
+                    ON A.DOC_ID2  = GW.DOC_ID
+                LEFT JOIN ONERP_APP_DOCUMENT GW2
+                    ON H.DOC_ID2 = GW2.DOC_ID
+            WHERE
+                <!-- 지급처리 기초데이터 내역 추가 2025-01-23 -->
+                (GW.STATUS_CODE = 3 OR COALESCE(A.BRCH_MATRL, 'N') = 'Y')
+                <if test="asOrgId != null">
+                    AND H.ORG_ID = #{asOrgId}
+                </if>
+                AND H.CURR = #{asCurr}
+                AND H.PAY_DATE >= #{dateAsDateFr}
+                AND H.PAY_DATE <![CDATA[<]]> #{dateAsDateTo}
+                AND H.ACC_SLP_ID IS NOT NULL <!-- 지급처리 전표생성된 내역만 보이게 -->
+                AND (
+                    <choose>
+                        <when test="asAllPayGroup == @java.lang.String@valueOf('Y')">
+                            H.CST_PAY_MTHD IS NOT NULL
+                        </when>
+                        <otherwise>
+                            H.CST_PAY_MTHD IN
+                            <foreach item="item" collection="asCstPayMthdList" open="(" separator="," close=")">
+                                #{item}
+                            </foreach>
+                        </otherwise>
+                    </choose>
+                )
+                <if test="asCrAcct != null">
+                    AND H.ATTRIBUTE10 = #{asCrAcct}
+                </if>
+                <if test="likeAsAcctNbr != null">
+                    AND H.ACCT_NBR LIKE #{likeAsAcctNbr}
+                </if>
+        <if test="asTrChk == @java.lang.String@valueOf('Y')">
+            UNION ALL
+
+            SELECT
+                H.BLT_DATE_ACK_SLP AS PAY_DATE,
+                NULL AS PAY_NOTE_NO,
+                F_GET_CUST_NAME(H.BLT_OFFICE_ID, D.ACC_MGMT_NBR3) AS CUST_NAME,
+                F_GET_CUST_NAME(H.BLT_OFFICE_ID, D.ACC_MGMT_NBR3) AS PAY_CUST_NAME,
+                D.ACC_MGMT_NBR3 AS PAY_CUS_CDE,
+                D.REM AS DESCRIPTION,
+                D.SLP_HEADER_ID AS PAYMENT_ID,
+                NULL AS PAYGROUP,
+                D.ACC_MGMT_NBR2 AS ACCT_NBR,
+                (CASE
+                    WHEN COALESCE(D.CURR, 'KRW') = 'KRW' THEN D.OCCUR_AMT
+                    ELSE D.OCCUR_AMT_FR
+                END) AS ENTERED_AMT,
+                D.OCCUR_AMT AS ACCOUNTED_AMT,
+                H.DOC_ID3 AS DOC_ID,
+                H.EAT_KEY3 AS EAT_KEY,
+                F_GET_ORG_NAME(H.BLT_OFFICE_ID, H.ORG_ID) AS ORG_NAME,
+                D.CURR AS CURR,
+                #{dateAsDateFr} AS DATE_FR,
+                #{dateAsDateTo} AS DATE_TO,
+                NULL AS CST_PAY_MTHD,
+                DOC_ID2 AS NOIDX,
+                H.BLT_DATE_ACK_SLP AS INV_GL_DATE,
+                NULL AS PAYMENT_TERMS,
+                NULL AS CUST_VALUE,
+                'TR' AS TYPE,
+                H.SLP_HEADER_ID AS TR_ACC_SLP_ID,
+                GW2.STATUS_CODE AS CD_STATUS,
+                (SELECT DC.NAME1
+                    FROM ONERP_CODES DC
+                    WHERE DC.OFFICE_ID = H.BLT_OFFICE_ID AND DC.MODULE = 'EA' AND DC.TYPE = 'EDI008' AND DC.CODE = GW2.STATUS_CODE
+                ) AS APP_STATUS_NAME,
+                D.BLT_OFFICE_ID AS ID_SEG_01,
+                D.MAKE_DEPT AS ID_SEG_02,
+                D.BLT_DATE_ACK_SLP AS ID_SEG_03,
+                D.SER_ACK_SLP AS ID_SEG_04,
+                D.SEQ_ACK_SLP AS ID_SEG_05
+            FROM ACCT.TR_ACACKSLPD D
+                LEFT JOIN ACCT.TR_ACACKSLPH H
+                    ON D.SLP_HEADER_ID = H.SLP_HEADER_ID
+                LEFT JOIN ONERP_APP_DOCUMENT GW
+                    ON H.DOC_ID2 = GW.DOC_ID
+                LEFT JOIN ONERP_APP_DOCUMENT GW2
+                    ON H.DOC_ID3 = GW2.DOC_ID
+            WHERE
+                GW.STATUS_CODE = 3
+                AND H.BLT_DATE_ACK_SLP >= #{basicIsoDateStringAsDateFr}
+                AND H.BLT_DATE_ACK_SLP <![CDATA[<=]]> #{basicIsoDateStringAsDateTo}
+                AND D.CURR = #{asCurr}
+                <if test="likeAsAcctNbr != null">
+                    AND D.ACC_MGMT_NBR2 LIKE #{likeAsAcctNbr}
+                </if>
+                AND H.REFERENCE4 = '출금'
+                AND D.ACC_CODE LIKE '111%'
+                AND D.DR_CR_TYPE = 'C'
+        </if>
+        ORDER BY PAY_CUST_NAME, PAY_CUS_CDE
+    </select>
+
+</mapper>

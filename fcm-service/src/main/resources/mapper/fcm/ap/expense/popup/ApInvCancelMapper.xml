@@ -1,0 +1,319 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+ * 프로젝트 명  : ONERP
+ * 파일 명     : ApInvCancelMapper.xml (fcm-service)
+ * 설명        : AP 인보이스 취소 처리 Mapper XML (AP_INV_CANCEL_PKG 대응)
+ * 변경이력    :
+ * - 2026.02.12 : LeeSangChan (최초 작성)
+ -->
+<mapper namespace="com.ocic.onerp.fcm.ap.expense.popup.mapper.ApInvCancelMapper">
+
+    <!-- 다음 일련번호 조회 -->
+    <select id="selectApInvNextSer" parameterType="map" resultType="string">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.ApInvCancelMapper.selectApInvNextSer : 다음 일련번호 조회 */
+        SELECT F_GET_AP_INV_NEXT_SER(#{glDate}) FROM DUAL
+    </select>
+
+    <!-- 다음 인보이스 ID 조회 -->
+    <select id="selectInvoiceIdNextVal" resultType="string">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.ApInvCancelMapper.selectInvoiceIdNextVal : 다음 인보이스 ID 조회 */
+        SELECT TO_CHAR(ACPAYCTFH_S.NEXTVAL) FROM DUAL
+    </select>
+
+    <!-- 다음 인보이스 라인 ID 조회 -->
+    <select id="selectInvoiceLineIdNextVal" resultType="string">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.ApInvCancelMapper.selectInvoiceLineIdNextVal : 다음 인보이스 라인 ID 조회 */
+        SELECT TO_CHAR(ACPAYCTFD_S.NEXTVAL) FROM DUAL
+    </select>
+
+    <!-- 헤더 취소(역분개) 생성 -->
+    <insert id="insertHeaderCancel" parameterType="map">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.ApInvCancelMapper.insertHeaderCancel : 헤더 취소(역분개) 생성 */
+        INSERT INTO ACPAYCTFH (
+            INVOICE_ID, MK_OFFICE_ID, MK_DEPT_PAY_CERTF, MK_DATE_PAY_CERTF, SER_PAY_CERTF
+          , DVS, REQ_PER, PAY_HOPE_DATE, PAY_HOPE_MATU_DATE, PAY_HOPE_MTHD, CST_PAY_MTHD
+          , PAY_RSLN_KIND, REM_VNDR, CUSTNO, MGMT_NBR, EXCHG_RATE, ACC_CODE
+          , REQ_AMT, CURR_UNIT, FRGN_CURR_AMT, PAY_CERT_EXPTN_SRC, PAY_SITE_DEPT, VNDR_DEPT
+          , COST_CODE, ITEM_CODE, CASH_FLOW_CODE, ORG_ID, MAKE_USER_ID, USER_ID, WRK_DATE
+          , EXCHANGE_RATE_TYPE, EXCHANGE_RATE, EXCHANGE_DATE, DESCRIPTION
+          , TAX_CODE, PAYMENT_TERMS, INVOICE_NO, GL_DATE, STATUS, PAY_CUS_CDE, PSSN_DEPT
+          , ATTRIBUTE1, ATTRIBUTE2, CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE
+          , ATTRIBUTE3, ATTRIBUTE4, ATTRIBUTE5, ATTRIBUTE6, ATTRIBUTE7, ATTRIBUTE8, ATTRIBUTE9, ATTRIBUTE10
+        )
+        SELECT 
+            #{invoiceId}, #{mkOfficeId}, #{dept}, #{glDate}, #{ser}
+          , DVS, #{userId}, PAY_HOPE_DATE, PAY_HOPE_MATU_DATE, PAY_HOPE_MTHD, CST_PAY_MTHD
+          , PAY_RSLN_KIND, REM_VNDR, CUSTNO, MGMT_NBR, EXCHG_RATE, ACC_CODE
+          , (REQ_AMT * -1), CURR_UNIT, (FRGN_CURR_AMT * -1), NULL, PAY_SITE_DEPT, NULL
+          , COST_CODE, ITEM_CODE, CASH_FLOW_CODE, ORG_ID, #{userId}, #{userId}, SYSDATE
+          , #{exType}, #{exRate}, TO_DATE(#{exDate}, 'YYYYMMDD'), 'CANCEL OF ' || INVOICE_ID
+          , TAX_CODE, PAYMENT_TERMS, INVOICE_NO, TO_DATE(#{glDate}, 'YYYYMMDD'), 'NO', PAY_CUS_CDE, PSSN_DEPT
+          , NULL, #{dept}, #{userId}, SYSDATE, #{userId}, SYSDATE
+          , ATTRIBUTE3, ATTRIBUTE4, ATTRIBUTE5, ATTRIBUTE6, ATTRIBUTE7, ATTRIBUTE8, ATTRIBUTE9, ATTRIBUTE10
+        FROM ACPAYCTFH
+        WHERE INVOICE_ID = #{oriInvoiceId}
+    </insert>
+
+    <!-- 상세 취소(역분개) 단일 라인 생성 -->
+    <insert id="insertDetailLineCancel" parameterType="map">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.ApInvCancelMapper.insertDetailLineCancel : 상세 취소(역분개) 단일 라인 생성 */
+        INSERT INTO ACPAYCTFD (
+            INVOICE_ID, INVOICE_LINE_ID, MK_OFFICE_ID, MK_DEPT_PAY_CERTF, MK_DATE_PAY_CERTF, SER_PAY_CERTF, SEQ_PAY_CERTF
+          , DR_CR_TYPE, OPT_NUM, ACC_CODE, BDGT_CODE, OCCUR_AMT, FRGN_CURR_AMT, REM, DVS, PSSN_DEPT
+          , ACC_MGMT_NBR1_TYPE, ACC_MGMT_NBR1, ACC_MGMT_NBR2_TYPE, ACC_MGMT_NBR2, ACC_MGMT_NBR3_TYPE, ACC_MGMT_NBR3
+          , FUND_ICM_EXPN_CODE, REL_CO_CODE, OCCUR_DATE, MATUR_DATE, UNIT, EXCHG_RATE, ACC_REL_AMT
+          , VAT_WTH_TAX_TYPE, TAX_AFFR_VNDR, ENT_EXPN_YN, BDGT_LIMIT_YN, COST_CODE, FIN_GDS_GRP_CODE
+          , HOPE_MATUR_DATE, CASH_FLOW_CODE, ORG_ID, MAKE_USER_ID, USER_ID, WRK_DATE
+          , TAX_TYPE, TAX_AMT, INVOICE_QTY, ASSET_YN, GL_DATE, CURRENCY
+          , CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE, CC_INTERFACE_ID
+          , ATTRIBUTE1, ATTRIBUTE2, ATTRIBUTE3, ATTRIBUTE4, ATTRIBUTE5, ATTRIBUTE6, ATTRIBUTE7, ATTRIBUTE8, ATTRIBUTE9, ATTRIBUTE10
+        )
+        SELECT 
+            #{invoiceId}, #{newInvoiceLineId}, #{mkOfficeId}, #{dept}, #{glDate}, #{ser}, SEQ_PAY_CERTF
+          , DR_CR_TYPE, NULL, ACC_CODE, BDGT_CODE, (OCCUR_AMT * -1), (FRGN_CURR_AMT * -1), REM, DVS, #{dept}
+          , ACC_MGMT_NBR1_TYPE, ACC_MGMT_NBR1, ACC_MGMT_NBR2_TYPE, ACC_MGMT_NBR2, ACC_MGMT_NBR3_TYPE, ACC_MGMT_NBR3
+          , FUND_ICM_EXPN_CODE, REL_CO_CODE, OCCUR_DATE, MATUR_DATE, UNIT, EXCHG_RATE, (ACC_REL_AMT * -1)
+          , VAT_WTH_TAX_TYPE, TAX_AFFR_VNDR, ENT_EXPN_YN, BDGT_LIMIT_YN, COST_CODE, FIN_GDS_GRP_CODE
+          , HOPE_MATUR_DATE, CASH_FLOW_CODE, ORG_ID, #{userId}, #{userId}, SYSDATE
+          , TAX_TYPE, (TAX_AMT * -1), (INVOICE_QTY * -1), ASSET_YN, TO_DATE(#{glDate}, 'YYYYMMDD'), CURRENCY
+          , #{userId}, SYSDATE, #{userId}, SYSDATE, #{ccInterfaceId}
+          , 'Y', ATTRIBUTE2, ATTRIBUTE3, ATTRIBUTE4, ATTRIBUTE5, ATTRIBUTE6, ATTRIBUTE7, ATTRIBUTE8, ATTRIBUTE9, ATTRIBUTE10
+        FROM ACPAYCTFD
+        WHERE INVOICE_LINE_ID = #{oriInvoiceLineId}
+    </insert>
+
+    <!-- 부가세 취소(역분개) 단일 라인 생성 -->
+    <insert id="insertVatLineCancel" parameterType="map">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.ApInvCancelMapper.insertVatLineCancel : 부가세 취소(역분개) 단일 라인 생성 */
+        INSERT INTO ACVAT (
+            INVOICE_ID, INVOICE_LINE_ID, MK_OFFICE_ID, MK_DEPT_PAY_CERTF, MK_DATE_PAY_CERTF, SER_PAY_CERTF, SEQ_PAY_CERTF
+          , DR_CR_TYPE, REL_ACC_CODE, REL_ACC_SUB_CODE, REL_VALUE, VAT, BILL_PSSN_DEPT, CUSTNO, VAT_NUMBER
+          , FIRM_NAME, CNT_BIL_ISSUE_DATE, VAT_TYPE, ORG_ID, USER_ID, ELEC_YN, ASSET_YN, ASSET_REASON, TRANS_YN
+          , CREATION_DATE, CREATED_BY, LAST_UPDATE_DATE, LAST_UPDATED_BY, ATTRIBUTE1
+        )
+        SELECT 
+            #{invoiceId}, #{newInvoiceLineId}, #{mkOfficeId}, #{dept}, #{glDate}, #{ser}, SEQ_PAY_CERTF
+          , DR_CR_TYPE, REL_ACC_CODE, REL_ACC_SUB_CODE, (REL_VALUE * -1), (VAT * -1), #{dept}, CUSTNO, NULL
+          , FIRM_NAME, TO_DATE(#{glDate}, 'YYYYMMDD'), VAT_TYPE, ORG_ID, #{userId}, ELEC_YN, ASSET_YN, ASSET_REASON, TRANS_YN
+          , SYSDATE, #{userId}, SYSDATE, #{userId}, 'Y'
+        FROM ACVAT
+        WHERE INVOICE_LINE_ID = #{oriInvoiceLineId}
+    </insert>
+
+    <!-- AP 인보이스 헤더 조회 -->
+    <select id="selectApInvHeader" parameterType="string" resultType="map">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.ApInvCancelMapper.selectApInvHeader : AP 인보이스 헤더 조회 */
+        SELECT * FROM ACPAYCTFH WHERE INVOICE_ID = #{invoiceId}
+    </select>
+
+    <!-- AP 인보이스 라인 목록 조회 -->
+    <select id="selectApInvLineList" parameterType="string" resultType="map">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.ApInvCancelMapper.selectApInvLineList : AP 인보이스 라인 목록 조회 */
+        SELECT * FROM ACPAYCTFD WHERE INVOICE_ID = #{invoiceId}
+    </select>
+
+    <!-- 회계 전표 헤더 조회 -->
+    <select id="selectAcAckSlpH" parameterType="object" resultType="map">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.ApInvCancelMapper.selectAcAckSlpH : 회계 전표 헤더 조회 */
+        SELECT * FROM ACACKSLPH WHERE SLP_HEADER_ID = #{accSlpId}
+    </select>
+
+    <!-- 마듈 마감 여부 확인 -->
+    <select id="checkClosingModule" parameterType="map" resultType="string">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.ApInvCancelMapper.checkClosingModule : 모듈 마감 여부 확인 */
+        SELECT F_CHK_CLOSING_MODULE(#{officeId}, #{module}, #{glDate}) FROM DUAL
+    </select>
+
+    <!-- 원본 헤더 취소 정보 업데이트 -->
+    <update id="updateOriginalHeader" parameterType="map">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.ApInvCancelMapper.updateOriginalHeader : 원본 헤더 취소 정보 업데이트 */
+        UPDATE ACPAYCTFH 
+        SET CANCEL_DATE       = TO_DATE(#{glDate}, 'YYYYMMDD'),
+            CANCEL_EX_DATE    = TO_DATE(#{exDate}, 'YYYYMMDD'),
+            CANCEL_EX_TYPE    = #{exType},
+            CANCEL_EX_RATE    = #{exRate},
+            CANCEL_INVOICE_ID = #{invoiceId},
+            CANCEL_INVOICE_NO = #{invoiceNo},
+            DESCRIPTION       = 'Canceled by No.' || #{invoiceNo} || ' ' || NVL(DESCRIPTION, ' '),
+            ATTRIBUTE1        = 'Y'
+        WHERE INVOICE_ID = #{oriInvoiceId}
+    </update>
+
+    <!-- 원본 라인 취소 여부 업데이트 -->
+    <update id="updateOriginalLines" parameterType="string">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.ApInvCancelMapper.updateOriginalLines : 원본 라인 취소 여부 업데이트 */
+        UPDATE ACPAYCTFD SET ATTRIBUTE1 = 'Y' WHERE INVOICE_ID = #{invoiceId}
+    </update>
+
+    <!-- 원본 부가세 취소 여부 업데이트 -->
+    <update id="updateOriginalVats" parameterType="string">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.ApInvCancelMapper.updateOriginalVats : 원본 부가세 취소 여부 업데이트 */
+        UPDATE ACVAT SET ATTRIBUTE1 = 'Y' WHERE INVOICE_ID = #{invoiceId}
+    </update>
+
+    <!-- PO 매칭 관련 입고 정보 업데이트 -->
+    <update id="updatePoMatchLoadShip" parameterType="map">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.ApInvCancelMapper.updatePoMatchLoadShip : PO 매칭 관련 입고 정보 업데이트 */
+        UPDATE LOAD_SHIP_D 
+        SET MK_DEPT_PAY_CERTF = #{dept},
+            MK_DATE_PAY_CERTF = #{glDate},
+            SER_PAY_CERTF     = #{ser},
+            SEQ_PAY_CERTF     = #{seq},
+            INVOICE_LINE_ID   = #{invoiceLineId},
+            MATCH_QTY         = NVL(MATCH_QTY, 0) + #{invoiceQty}
+        WHERE LOAD_SHIP_D_ID = TO_NUMBER(#{serRfndSlp})
+    </update>
+
+    <!-- PO 매칭 관련 발주 정보 업데이트 -->
+    <update id="updatePoMatchPurkpo" parameterType="map">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.ApInvCancelMapper.updatePoMatchPurkpo : PO 매칭 관련 발주 정보 업데이트 */
+        UPDATE PURKPO_D 
+        SET MK_DEPT_PAY_CERTF = #{dept},
+            MK_DATE_PAY_CERTF = #{glDate},
+            SER_PAY_CERTF     = #{ser},
+            SEQ_PAY_CERTF     = #{seq},
+            MATCH_QTY         = NVL(MATCH_QTY, 0) + #{invoiceQty}
+        WHERE PURKPO_D_ID = TO_NUMBER(#{seqRfndSlp})
+    </update>
+
+    <!-- VAT 매칭 관련 세금신고 헤더 업데이트 -->
+    <update id="updateVatMatchTaxHead" parameterType="object">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.ApInvCancelMapper.updateVatMatchTaxHead : VAT 매칭 관련 세금신고 헤더 업데이트 */
+        UPDATE ZDTV3T_AP_HEAD 
+        SET INVOICE_ID      = NULL,
+            INVOICE_LINE_ID = NULL
+        WHERE INVOICE_LINE_ID = #{invoiceLineId}
+    </update>
+
+    <!-- RC 매칭 관련 입고 정보 업데이트 -->
+    <update id="updateRcMatchInputSheet" parameterType="map">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.ApInvCancelMapper.updateRcMatchInputSheet : RC 매칭 관련 입고 정보 업데이트 */
+        UPDATE INPUT_SHEET_D 
+        SET MK_DEPT_PAY_CERTF = #{dept},
+            MK_DATE_PAY_CERTF = #{glDate},
+            SER_PAY_CERTF     = #{ser},
+            SEQ_PAY_CERTF     = #{seq},
+            INVOICE_LINE_ID   = #{invoiceLineId},
+            MATCH_QTY         = NVL(MATCH_QTY, 0) + #{invoiceQty}
+        WHERE INPUT_SHEET_D_ID = TO_NUMBER(#{serRfndSlp})
+    </update>
+
+    <!-- RC 매칭 관련 발주 정보 업데이트 -->
+    <update id="updateRcMatchPurkpo" parameterType="map">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.ApInvCancelMapper.updateRcMatchPurkpo : RC 매칭 관련 발주 정보 업데이트 */
+        UPDATE PURKPO_D 
+        SET MK_DEPT_PAY_CERTF = #{dept},
+            MK_DATE_PAY_CERTF = #{glDate},
+            SER_PAY_CERTF     = #{ser},
+            SEQ_PAY_CERTF     = #{seq},
+            MATCH_QTY         = NVL(MATCH_QTY, 0) + #{invoiceQty}
+        WHERE PURKPO_D_ID = TO_NUMBER(#{seqRfndSlp})
+    </update>
+
+    <!-- CN 매칭 관련 발주 정보 업데이트 -->
+    <update id="updateCnMatchPurkpo" parameterType="map">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.ApInvCancelMapper.updateCnMatchPurkpo : CN 매칭 관련 발주 정보 업데이트 */
+        UPDATE PURKPO_D 
+        SET MK_DEPT_PAY_CERTF = #{dept},
+            MK_DATE_PAY_CERTF = #{glDate},
+            SER_PAY_CERTF     = #{ser},
+            SEQ_PAY_CERTF     = #{seq},
+            MATCH_QTY         = NVL(MATCH_QTY, 0) + #{invoiceQty}
+        WHERE PURKPO_D_ID = TO_NUMBER(#{seqRfndSlp})
+    </update>
+
+    <!-- APPLY 매칭 관련 선급금 정보 조회 -->
+    <select id="selectPrepayApply" parameterType="object" resultType="map">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.ApInvCancelMapper.selectPrepayApply : APPLY 매칭 관련 선급금 정보 조회 */
+        SELECT * FROM ACPREPAY_APPLY WHERE APPLY_SEQ = #{applySeq}
+    </select>
+
+    <!-- APPLY 매칭 관련 선급금 취소 정보 삽입 -->
+    <insert id="insertPrepayApplyCancel" parameterType="map">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.ApInvCancelMapper.insertPrepayApplyCancel : APPLY 매칭 관련 선급금 취소 정보 삽입 */
+        INSERT INTO ACPREPAY_APPLY (
+            APPLY_SEQ, APPLY_OFFICE_ID, APPLY_DEPT_PAY_CERTF, APPLY_DATE_PAY_CERTF, APPLY_SER_PAY_CERTF, APPLY_SEQ_PAY_CERTF
+          , APPLIED_AMOUNT, APPLIED_FRGN_AMOUNT, INVOICE_NO, GAIN_LOSS, APPLIED_AMOUNT_TO
+          , MK_OFFICE_ID, MK_DEPT_PAY_CERTF, MK_DATE_PAY_CERTF, SER_PAY_CERTF, SEQ_PAY_CERTF
+          , USER_ID, WRK_DATE, PROGRAM_ID, TERMINAL_ID, CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE
+        ) VALUES (
+            ACPREPAY_APPLY_S.NEXTVAL, #{applyOfficeId}, #{applyDept}, #{applyDate}, #{applySer}, #{applySeqNum}
+          , (#{appliedAmount} * -1), (#{appliedFrgnAmount} * -1), #{invoiceNo}, (#{gainLoss} * -1), (#{appliedAmountTo} * -1)
+          , #{mkOfficeId}, #{mkDept}, #{mkDate}, #{ser}, #{seq}
+          , #{userId}, SYSDATE, #{programId}, #{terminalId}, #{userId}, SYSDATE, #{userId}, SYSDATE
+        )
+        <selectKey keyProperty="newApplySeq" resultType="string" order="AFTER">
+            SELECT ACPREPAY_APPLY_S.CURRVAL FROM DUAL
+        </selectKey>
+    </insert>
+
+    <!-- APPLY 매칭 관련 선급금 헤더 업데이트 -->
+    <update id="updatePrepayHeader" parameterType="map">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.ApInvCancelMapper.updatePrepayHeader : APPLY 매칭 관련 선급금 헤더 업데이트 */
+        UPDATE ACPAYCTFH 
+        SET APPLIED_AMOUNT      = NVL(APPLIED_AMOUNT, 0) - #{appliedAmount},
+            APPLIED_FRGN_AMOUNT = NVL(APPLIED_FRGN_AMOUNT, 0) - #{appliedFrgnAmount},
+            PREPAY_COMPLETE     = 'N'
+        WHERE MK_OFFICE_ID      = #{mkOfficeId}
+          AND MK_DEPT_PAY_CERTF = #{mkDept}
+          AND MK_DATE_PAY_CERTF = #{mkDate}
+          AND SER_PAY_CERTF     = #{ser}
+    </update>
+
+    <!-- POEXPENSE 매칭 관련 비용 헤더 업데이트 -->
+    <update id="updatePoExpenseHeader" parameterType="map">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.ApInvCancelMapper.updatePoExpenseHeader : POEXPENSE 매칭 관련 비용 헤더 업데이트 */
+        UPDATE EXPENSE_HEADERS 
+        SET MK_DEPT_PAY_CERTF = NULL,
+            MK_DATE_PAY_CERTF = NULL,
+            SER_PAY_CERTF     = NULL,
+            INVOICE_ID        = NULL
+        WHERE INVOICE_ID = #{oriInvoiceId}
+    </update>
+
+    <!-- USANCE_EXPENSE 매칭 관련 인터페이스 삭제 -->
+    <delete id="deleteUsanceInterface" parameterType="map">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.ApInvCancelMapper.deleteUsanceInterface : USANCE_EXPENSE 매칭 관련 인터페이스 삭제 */
+        DELETE FROM AP_INVOICE_INTERFACE 
+        WHERE H_MK_OFFICE_ID      = #{officeId}
+          AND H_MK_DEPT_PAY_CERTF = #{dept}
+          AND H_MK_DATE_PAY_CERTF = #{glDate}
+          AND H_SER_PAY_CERTF     = #{ser}
+    </delete>
+
+    <!-- USANCE_EXPENSE 매칭 관련 유전스 이자 정보 업데이트 -->
+    <update id="updateUsanceInterest" parameterType="map">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.updateUsanceInterest : USANCE_EXPENSE 매칭 관련 유전스 이자 정보 업데이트 */
+        UPDATE USANCE_INTEREST 
+        SET MK_DEPT_PAY_CERTF = NULL,
+            MK_DATE_PAY_CERTF = NULL,
+            SER_PAY_CERTF     = NULL,
+            INVOICE_ID        = NULL
+        WHERE INVOICE_ID = #{oriInvoiceId}
+    </update>
+
+    <!-- IMEXPENSE 매칭 관련 수출 비용 정보 업데이트 -->
+    <update id="updateExportExpense" parameterType="map">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.updateExportExpense : IMEXPENSE 매칭 관련 수출 비용 정보 업데이트 */
+        UPDATE CTD_CI_C 
+        SET MK_DEPT_PAY_CERTF = NULL,
+            MK_DATE_PAY_CERTF = NULL,
+            SER_PAY_CERTF     = NULL
+        WHERE MK_DEPT_PAY_CERTF = #{dept}
+          AND MK_DATE_PAY_CERTF = #{glDate}
+          AND SER_PAY_CERTF     = #{ser}
+    </update>
+
+    <!-- OM_FREIGHT 매칭 관련 운임 상세 정보 업데이트 -->
+    <update id="updateOmFreightDetail" parameterType="map">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.updateOmFreightDetail : OM_FREIGHT 매칭 관련 운임 상세 정보 업데이트 */
+        UPDATE COM_FREIGHT_DETAIL 
+        SET MK_DEPT_PAY_CERTF = NULL,
+            MK_DATE_PAY_CERTF = NULL,
+            SER_PAY_CERTF     = NULL
+        WHERE MK_DEPT_PAY_CERTF = #{dept}
+          AND MK_DATE_PAY_CERTF = #{glDate}
+          AND SER_PAY_CERTF     = #{ser}
+    </update>
+</mapper>

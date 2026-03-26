@@ -1,0 +1,15 @@
+/*
+ * 프로젝트 명  : ONERP
+ * 파일 명     : settings.gradle
+ * 설명        : Gradle 멀티모듈 프로젝트의 서브모듈 설정
+ * 변경이력    :
+ * - 2025.10.30 : ckkim (최초 작성)
+ */
+rootProject.name = 'backend-project'
+
+include 'common-lib'
+include 'auth-service'
+include 'system-service'
+include 'gateway-service'
+include 'fcm-service'
+include 'appr-service'

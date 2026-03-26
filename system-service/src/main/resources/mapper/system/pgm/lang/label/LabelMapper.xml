@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : LabelMapper.xml (system-service)
+  설명        : 다국어 라벨 및 메시지 조회를 위한 MyBatis 매퍼 XML 파일
+  변경이력    :
+  - 2025.11.24 : ckkim (최초작성)
+  - 2025.12.01 : ckkim (LanguageMapper.xml에서 LabelMapper.xml로 변경)
+  - 2025.12.01 : ckkim (resultMap 제거, resultType + alias로 간결화)
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.system.pgm.lang.label.mapper.LabelMapper">
+
+    <!--
+        모든 언어의 라벨 데이터 조회
+        ONERP_LANG_LABLE 테이블에서 LOCABLE(언어), L_KEY(키), LABLE(라벨 텍스트), LABLE_DESC(라벨 설명) 조회
+        단순 단어형 라벨 데이터를 조회합니다.
+        LABLE_DESC는 tooltip 등에 사용되며, translation.json에서는 {key}_desc 형식으로 별도 키로 저장됩니다.
+    -->
+    <select id="findAllLabels" resultType="com.ocic.onerp.system.pgm.lang.label.dto.LabelDto">
+        SELECT
+            LOCABLE AS locale,
+            L_KEY AS "key",
+            LABLE AS label,
+            LABLE_DESC AS "desc",
+            CREATED_BY AS createdBy,
+            CREATION_DATE AS creationDate,
+            LAST_UPDATED_BY AS lastUpdatedBy,
+            LAST_UPDATE_DATE AS lastUpdateDate,
+            PROGRAM_ID AS programId,
+            TERMINAL_ID AS terminalId
+        FROM ONERP_LANG_LABLE
+        ORDER BY LOCABLE, L_KEY
+    </select>
+
+    <!--
+        검색 조건에 따른 다국어 라벨 목록 조회
+    -->
+    <select id="selectLabelList" resultType="com.ocic.onerp.system.pgm.lang.label.dto.LabelDto" parameterType="com.ocic.onerp.system.pgm.lang.label.dto.request.LabelSearchRequest">
+        SELECT
+            LOCABLE AS locale,
+            L_KEY AS "key",
+            LABLE AS label,
+            LABLE_DESC AS "desc",
+            CREATED_BY AS createdBy,
+            CREATION_DATE AS creationDate,
+            LAST_UPDATED_BY AS lastUpdatedBy,
+            LAST_UPDATE_DATE AS lastUpdateDate,
+            PROGRAM_ID AS programId,
+            TERMINAL_ID AS terminalId
+        FROM ONERP_LANG_LABLE
+        WHERE 1=1
+        <if test="asLang != null and asLang != ''">
+            AND LOCABLE = #{asLang}
+        </if>
+        <if test="asKey != null and asKey != ''">
+            AND L_KEY LIKE '%' || #{asKey} || '%'
+        </if>
+        <if test="asWord != null and asWord != ''">
+            AND LABLE LIKE '%' || #{asWord} || '%'
+        </if>
+        ORDER BY LOCABLE, L_KEY
+    </select>
+
+    <!--
+        다국어 라벨 상세 조회
+    -->
+    <select id="selectLabelByKey" resultType="com.ocic.onerp.system.pgm.lang.label.dto.LabelDto">
+        SELECT
+            LOCABLE AS locale,
+            L_KEY AS "key",
+            LABLE AS label,
+            LABLE_DESC AS "desc",
+            CREATED_BY AS createdBy,
+            CREATION_DATE AS creationDate,
+            LAST_UPDATED_BY AS lastUpdatedBy,
+            LAST_UPDATE_DATE AS lastUpdateDate,
+            PROGRAM_ID AS programId,
+            TERMINAL_ID AS terminalId
+        FROM ONERP_LANG_LABLE
+        WHERE LOCABLE = #{locable}
+          AND L_KEY = #{lKey}
+    </select>
+
+    <!--
+        모든 언어의 메시지 데이터 조회
+        ONERP_LANG_MESSAGE 테이블에서 LANG(언어), MSG_KEY(키), MSG_CONTENTS(메시지 내용) 조회
+        메시지성 데이터를 조회합니다.
+        공통 MessageDto를 사용합니다.
+        Note: MessageDto는 다른 패키지에 있으므로 resultType 사용 (MessageMapper.xml에 resultMap이 있다면 그쪽으로 이동 고려)
+    -->
+    <select id="findAllMessages" resultType="com.ocic.onerp.system.pgm.lang.message.dto.MessageDto">
+        SELECT
+            LANG AS lang,
+            MSG_KEY AS msgKey,
+            MSG_CONTENTS AS msgContents
+        FROM ONERP_LANG_MESSAGE
+        ORDER BY LANG, MSG_KEY
+    </select>
+
+    <!--
+        다국어 라벨 등록
+    -->
+    <insert id="insertLabel" parameterType="com.ocic.onerp.system.pgm.lang.label.dto.LabelDto">
+        INSERT INTO ONERP_LANG_LABLE (
+            LOCABLE, L_KEY, LABLE, LABLE_DESC,
+            CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE,
+            PROGRAM_ID, TERMINAL_ID
+        ) VALUES (
+            #{locale}, #{key}, #{label}, #{desc},
+            COALESCE(#{createdBy}, 'SYSTEM'), CURRENT_TIMESTAMP,
+            COALESCE(#{lastUpdatedBy}, 'SYSTEM'), CURRENT_TIMESTAMP,
+            COALESCE(#{programId}, 'SYSTEM-SERVICE'), COALESCE(#{terminalId}, 'LOCAL')
+        )
+    </insert>
+
+    <!--
+        다국어 라벨 수정
+    -->
+    <update id="updateLabel" parameterType="com.ocic.onerp.system.pgm.lang.label.dto.LabelDto">
+        UPDATE ONERP_LANG_LABLE
+        SET
+            LOCABLE = #{locale},
+            L_KEY = #{key},
+            LABLE = #{label},
+            LABLE_DESC = #{desc},
+            LAST_UPDATED_BY = COALESCE(#{lastUpdatedBy}, 'SYSTEM'),
+            LAST_UPDATE_DATE = CURRENT_TIMESTAMP,
+            PROGRAM_ID = COALESCE(#{programId}, 'SYSTEM-SERVICE'),
+            TERMINAL_ID = COALESCE(#{terminalId}, 'LOCAL')
+        WHERE LOCABLE = #{oriLocable}
+          AND L_KEY = #{oriLKey}
+    </update>
+
+    <!--
+        다국어 라벨 삭제
+    -->
+    <delete id="deleteLabel">
+        DELETE FROM ONERP_LANG_LABLE
+        WHERE LOCABLE = #{locable}
+          AND L_KEY = #{lKey}
+    </delete>
+
+</mapper>
+

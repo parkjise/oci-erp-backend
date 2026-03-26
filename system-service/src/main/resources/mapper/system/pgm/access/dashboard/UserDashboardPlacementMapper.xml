@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : UserDashboardPlacementMapper.xml (system-service)
+  설명        : USER_DASHBOARD_PLACEMENT 매퍼 (첨부 '데시보드 관리.sql' 테이블 구조 기준)
+  변경이력    :
+  - 2026.03.06 : AI (최초 작성)
+  - 2026.03.06 : 테이블명/컬럼을 USER_DASHBOARD_PLACEMENT(OFFICE_ID, EMP_CODE, REGION_ID, WIDGET_ID)에 맞게 수정
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.system.pgm.access.dashboard.mapper.UserDashboardPlacementMapper">
+
+  <select id="selectByUser" resultType="com.ocic.onerp.system.pgm.access.dashboard.dto.UserDashboardPlacementDto">
+    SELECT
+      OFFICE_ID   AS officeId,
+      EMP_CODE    AS empCode,
+      LAYOUT_ID   AS layoutId,
+      REGION_ID   AS regionId,
+      WIDGET_ID   AS widgetId,
+      CREATED_AT  AS createdAt,
+      UPDATED_AT  AS updatedAt
+    FROM USER_DASHBOARD_PLACEMENT
+    WHERE OFFICE_ID = #{officeId}
+      AND EMP_CODE = #{empCode}
+      <if test="layoutId != null and layoutId != ''">
+      AND LAYOUT_ID = #{layoutId}
+      </if>
+    ORDER BY REGION_ID
+  </select>
+
+  <delete id="deleteByUser">
+    DELETE FROM USER_DASHBOARD_PLACEMENT
+    WHERE OFFICE_ID = #{officeId}
+      AND EMP_CODE = #{empCode}
+      AND LAYOUT_ID = #{layoutId}
+  </delete>
+
+  <insert id="insert" parameterType="com.ocic.onerp.system.pgm.access.dashboard.dto.UserDashboardPlacementDto">
+    INSERT INTO USER_DASHBOARD_PLACEMENT (
+      OFFICE_ID,
+      EMP_CODE,
+      LAYOUT_ID,
+      REGION_ID,
+      WIDGET_ID,
+      CREATED_AT,
+      UPDATED_AT
+    ) VALUES (
+      #{officeId},
+      #{empCode},
+      #{layoutId},
+      #{regionId},
+      #{widgetId},
+      CURRENT_TIMESTAMP,
+      CURRENT_TIMESTAMP
+    )
+  </insert>
+
+</mapper>

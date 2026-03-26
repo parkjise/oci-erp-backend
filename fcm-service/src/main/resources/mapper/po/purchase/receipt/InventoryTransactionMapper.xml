@@ -1,0 +1,264 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+ * 프로젝트 명  : ONERP
+ * 파일 명     : InventoryTransactionMapper.xml
+ * 설명        : 재고 트랜잭션 Mapper XML (트리거 대체용)
+ * 변경이력    :
+ * - 2026.02.13 : (최초 작성)
+ -->
+<mapper namespace="com.ocic.onerp.po.purchase.receipt.mapper.InventoryTransactionMapper">
+
+    <!-- ====================================================================== -->
+    <!-- 기본 정보 조회 -->
+    <!-- ====================================================================== -->
+
+    <!-- 입고 헤더 정보 조회 -->
+    <select id="selectHeaderInfo" resultType="map">
+        /* InventoryTransactionMapper.selectHeaderInfo : 입고 헤더 정보 조회 */
+        SELECT OFFICE_ID    AS officeId,
+               ORG_ID       AS orgId,
+               INPUT_DATE   AS inputDate,
+               INPUT_NO     AS inputNo,
+               DEPT_CODE    AS deptCode,
+               CUSTNO       AS custno,
+               BL_NO        AS blNo
+          FROM INPUT_SHEET_H
+         WHERE INPUT_SHEET_H_ID = #{inputSheetHId}
+    </select>
+
+    <!-- LOT 관리 여부 조회 -->
+    <select id="selectLotGb" resultType="String">
+        /* InventoryTransactionMapper.selectLotGb : LOT 관리 여부 조회 */
+        SELECT NVL(MAX(LOT_GB), 'N')
+          FROM CD_MATCODE_ORG
+         WHERE OFFICE_ID    = #{officeId}
+           AND ORG_ID       = #{orgId}
+           AND MATCODE      = #{matcode}
+           AND ENABLED_FLAG = 'Y'
+    </select>
+
+    <!-- 트랜잭션 소스 유형 ID 조회 -->
+    <select id="selectTSourceTypeId" resultType="String">
+        /* InventoryTransactionMapper.selectTSourceTypeId : 트랜잭션 소스 유형 ID 조회 */
+        SELECT T_SOURCE_TYPE_ID
+          FROM MTL_TRANSACTION_TYPE
+         WHERE OFFICE_ID = #{officeId}
+           AND T_TYPE_ID = #{tTypeId}
+    </select>
+
+    <!-- ====================================================================== -->
+    <!-- 구매 Close 복구 -->
+    <!-- ====================================================================== -->
+
+    <!-- 구매결의 Close 상태 업데이트 -->
+    <update id="updatePurkpoCloseYn">
+        /* InventoryTransactionMapper.updatePurkpoCloseYn : 구매결의 Close 상태 업데이트 */
+        UPDATE PURKPO_D
+           SET CLOSE_YN = #{closeYn}
+         WHERE PURKPO_D_ID = #{purkpoDId}
+    </update>
+
+    <!-- 선적 D ID로 구매결의 D ID 조회 -->
+    <select id="selectPurkpoDIdByLoadShipDId" resultType="Long">
+        /* InventoryTransactionMapper.selectPurkpoDIdByLoadShipDId : 선적으로부터 구매결의 ID 조회 */
+        SELECT MAX(PURKPO_D_ID)
+          FROM LOAD_SHIP_D
+         WHERE LOAD_SHIP_D_ID = #{loadShipDId}
+    </select>
+
+    <!-- ====================================================================== -->
+    <!-- 현재고(MTL_ONHAND) 처리 -->
+    <!-- ====================================================================== -->
+
+    <!-- 현재고 존재 여부 확인 -->
+    <select id="selectMtlOnhandCount" resultType="int"
+            parameterType="com.ocic.onerp.po.purchase.receipt.dto.inventory.MtlOnhandDto">
+        /* InventoryTransactionMapper.selectMtlOnhandCount : 현재고 존재 여부 확인 */
+        SELECT COUNT(*)
+          FROM MTL_ONHAND
+         WHERE OFFICE_ID = #{officeId}
+           AND ORG_ID    = #{orgId}
+           AND MATCODE   = #{matcode}
+           AND SUBINV    = #{subinv}
+           AND LOT_NO    = #{lotNo}
+           AND LOC_NO    = #{locNo}
+    </select>
+
+    <!-- 현재고 등록 -->
+    <insert id="insertMtlOnhand" parameterType="com.ocic.onerp.po.purchase.receipt.dto.inventory.MtlOnhandDto">
+        /* InventoryTransactionMapper.insertMtlOnhand : 현재고 등록 */
+        INSERT INTO MTL_ONHAND (
+            OFFICE_ID, ORG_ID, MATCODE, SUBINV, LOT_NO, LOC_NO,
+            SER_NO, QTY, CREATION_DATE, CREATION_BY, CREATE_IP, CREATE_WIN_ID
+        ) VALUES (
+            #{officeId}, #{orgId}, #{matcode}, #{subinv}, #{lotNo}, #{locNo},
+            '0', #{qty}, SYSDATE, #{createdBy}, #{terminalId}, #{programId}
+        )
+    </insert>
+
+    <!-- 현재고 가산 -->
+    <update id="updateMtlOnhandAdd" parameterType="com.ocic.onerp.po.purchase.receipt.dto.inventory.MtlOnhandDto">
+        /* InventoryTransactionMapper.updateMtlOnhandAdd : 현재고 가산 */
+        UPDATE MTL_ONHAND
+           SET QTY              = NVL(QTY, 0) + #{qty},
+               LAST_UPDATE_DATE = SYSDATE,
+               LAST_UPDATE_BY   = #{lastUpdatedBy}
+         WHERE OFFICE_ID = #{officeId}
+           AND ORG_ID    = #{orgId}
+           AND MATCODE   = #{matcode}
+           AND SUBINV    = #{subinv}
+           AND LOT_NO    = #{lotNo}
+           AND LOC_NO    = #{locNo}
+    </update>
+
+    <!-- 현재고 차감 -->
+    <update id="updateMtlOnhandSubtract" parameterType="com.ocic.onerp.po.purchase.receipt.dto.inventory.MtlOnhandDto">
+        /* InventoryTransactionMapper.updateMtlOnhandSubtract : 현재고 차감 */
+        UPDATE MTL_ONHAND
+           SET QTY              = NVL(QTY, 0) - #{qty},
+               LAST_UPDATE_DATE = SYSDATE,
+               LAST_UPDATE_BY   = #{lastUpdatedBy}
+         WHERE OFFICE_ID = #{officeId}
+           AND ORG_ID    = #{orgId}
+           AND MATCODE   = #{matcode}
+           AND SUBINV    = #{subinv}
+           AND LOT_NO    = #{lotNo}
+           AND LOC_NO    = #{locNo}
+    </update>
+
+    <!-- ====================================================================== -->
+    <!-- 수불 내역(MTL_TRANS) 처리 -->
+    <!-- ====================================================================== -->
+
+    <!-- MTL_TRANS 시퀀스 조회 -->
+    <select id="selectMtlTransNextVal" resultType="Long">
+        /* InventoryTransactionMapper.selectMtlTransNextVal : MTL_TRANS 시퀀스 조회 */
+        SELECT MTL_TRANS_S.NEXTVAL FROM DUAL
+    </select>
+
+    <!-- 수불 내역 삭제 -->
+    <delete id="deleteMtlTrans">
+        /* InventoryTransactionMapper.deleteMtlTrans : 수불 내역 삭제 */
+        DELETE FROM MTL_TRANS
+         WHERE MTL_TRANS_ID = #{mtlTransId}
+    </delete>
+
+    <!-- 수불 내역 등록 -->
+    <insert id="insertMtlTrans" parameterType="com.ocic.onerp.po.purchase.receipt.dto.inventory.MtlTransDto">
+        /* InventoryTransactionMapper.insertMtlTrans : 수불 내역 등록 */
+        INSERT INTO MTL_TRANS (
+            MTL_TRANS_ID, OFFICE_ID, ORG_ID, T_TYPE_ID, T_DATE, T_NO,
+            T_SEQ, SEQ, MATCODE, SUBINV, LOT_NO, LOC_NO, SER_NO,
+            QTY, REMARK, DEPT_CODE, T_SOURCE_TYPE_ID,
+            CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE,
+            PROGRAM_ID, TERMINAL_ID, SOURCE_ID, SOURCE_H_ID
+        ) VALUES (
+            #{mtlTransId}, #{officeId}, #{orgId}, #{tTypeId}, #{tDate}, #{tNo},
+            #{tSeq}, 1, #{matcode}, #{subinv}, #{lotNo}, #{locNo}, '0',
+            #{qty}, #{remark}, #{deptCode}, #{tSourceTypeId},
+            #{createdBy}, #{creationDate}, #{lastUpdatedBy}, #{lastUpdateDate},
+            #{programId}, #{terminalId}, #{sourceId}, #{sourceHId}
+        )
+    </insert>
+
+    <!-- ====================================================================== -->
+    <!-- LOT 수불(MTL_TRANS_LOT) 처리 -->
+    <!-- ====================================================================== -->
+
+    <!-- MTL_TRANS_LOT 시퀀스 조회 -->
+    <select id="selectMtlTransLotNextVal" resultType="Long">
+        /* InventoryTransactionMapper.selectMtlTransLotNextVal : MTL_TRANS_LOT 시퀀스 조회 */
+        SELECT MTL_TRANS_LOT_S.NEXTVAL FROM DUAL
+    </select>
+
+    <!-- LOT 수불 삭제 -->
+    <delete id="deleteMtlTransLot">
+        /* InventoryTransactionMapper.deleteMtlTransLot : LOT 수불 삭제 */
+        DELETE FROM MTL_TRANS_LOT
+         WHERE MTL_TRANS_LOT_ID = #{mtlTransLotId}
+    </delete>
+
+    <!-- LOT 수불 등록 -->
+    <insert id="insertMtlTransLot" parameterType="com.ocic.onerp.po.purchase.receipt.dto.inventory.MtlTransLotDto">
+        /* InventoryTransactionMapper.insertMtlTransLot : LOT 수불 등록 */
+        INSERT INTO MTL_TRANS_LOT (
+            MTL_TRANS_LOT_ID, MTL_TRANS_ID, OFFICE_ID, ORG_ID,
+            MATCODE, SUBINV, LOT_NO, LOC_NO, SER_NO, QTY,
+            CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE,
+            PROGRAM_ID, TERMINAL_ID, SOURCE_ID, SOURCE_H_ID
+        ) VALUES (
+            #{mtlTransLotId}, #{mtlTransId}, #{officeId}, #{orgId},
+            #{matcode}, #{subinv}, #{lotNo}, #{locNo}, '0', #{qty},
+            #{createdBy}, #{creationDate}, #{lastUpdatedBy}, #{lastUpdateDate},
+            #{programId}, #{terminalId}, #{sourceId}, #{sourceHId}
+        )
+    </insert>
+
+    <!-- ====================================================================== -->
+    <!-- 선입선출(INOUT_FIFO) 처리 -->
+    <!-- ====================================================================== -->
+
+    <!-- 선적 헤더에서 BL_NO 조회 -->
+    <select id="selectBlNoFromLoadShip" resultType="String">
+        /* InventoryTransactionMapper.selectBlNoFromLoadShip : 선적에서 BL_NO 조회 */
+        SELECT MAX(B.BL_NO)
+          FROM LOAD_SHIP_D A
+         INNER JOIN LOAD_SHIP_H B ON B.LOAD_SHIP_H_ID = A.LOAD_SHIP_H_ID
+         WHERE A.LOAD_SHIP_D_ID = #{loadShipDId}
+    </select>
+
+    <!-- INOUT_FIFO 시퀀스 조회 -->
+    <select id="selectInoutFifoNextVal" resultType="Long">
+        /* InventoryTransactionMapper.selectInoutFifoNextVal : INOUT_FIFO 시퀀스 조회 */
+        SELECT INOUT_FIFO_S.NEXTVAL FROM DUAL
+    </select>
+
+    <!-- 선입선출 체크 로그 삭제 -->
+    <delete id="deleteInoutFifoCheck">
+        /* InventoryTransactionMapper.deleteInoutFifoCheck : 선입선출 체크 로그 삭제 */
+        DELETE FROM INOUT_FIFO_CHECK
+         WHERE CHK_ID BETWEEN 100 AND 199
+    </delete>
+
+    <!-- 선입선출 삭제 -->
+    <delete id="deleteInoutFifo">
+        /* InventoryTransactionMapper.deleteInoutFifo : 선입선출 삭제 */
+        DELETE FROM INOUT_FIFO
+         WHERE RAP_TYPE    = #{rapType}
+           AND R_SOURCE_ID = #{rSourceId}
+    </delete>
+
+    <!-- 선입선출 등록 -->
+    <insert id="insertInoutFifo" parameterType="com.ocic.onerp.po.purchase.receipt.dto.inventory.InoutFifoDto">
+        /* InventoryTransactionMapper.insertInoutFifo : 선입선출 등록 */
+        INSERT INTO INOUT_FIFO (
+            FIFO_ID, RAP_DATE, RAP_TYPE, RAP_NO, RAP_SEQ,
+            MATCODE, QTY, PRICE, AMT, BL_NO,
+            CUSTNO, ON_HAND_QTY, R_SOURCE_ID, R_SOURCE_NO, R_SOURCE_SEQ,
+            KCAL_IN, KCAL_OUT, KCAL_OUT_DATE,
+            START_DATE, LAST_DATE, USER_ID, TRML_ID, WIN_ID, WRK_DATE, T_DATE
+        ) VALUES (
+            #{fifoId}, #{rapDate}, #{rapType}, #{rapNo}, #{rapSeq},
+            #{matcode}, #{qty}, #{price}, #{amt}, #{blNo},
+            #{custno}, 0, #{rSourceId}, #{rSourceNo}, #{rSourceSeq},
+            #{kcalIn}, 0, NULL,
+            #{startDate}, #{lastDate}, #{userId}, #{terminalId}, #{winId}, SYSDATE, #{tDate}
+        )
+    </insert>
+
+    <!-- 선입선출 체크 로그 등록 (에러 시) - 트리거 원본: RAP_TYPE = 'I' || I_U_D_TYPE -->
+    <insert id="insertInoutFifoCheck" parameterType="com.ocic.onerp.po.purchase.receipt.dto.inventory.InoutFifoDto">
+        /* InventoryTransactionMapper.insertInoutFifoCheck : 선입선출 체크 로그 등록 */
+        INSERT INTO INOUT_FIFO_CHECK (
+            CHK_ID, CHK_ID_SEQ, FIFO_ID, RAP_DATE, RAP_TYPE, RAP_NO, RAP_SEQ,
+            MATCODE, BL_NO, R_SOURCE_ID, R_SOURCE_NO, R_SOURCE_SEQ,
+            WRK_DATE, ATTR_V_01
+        ) VALUES (
+            100, 3, #{fifoId}, #{rapDate}, #{rapType}, #{rapNo}, #{rapSeq},
+            #{matcode}, #{blNo}, #{rSourceId}, #{rSourceNo}, #{rSourceSeq},
+            SYSDATE, 'Error at Date:' || #{rapDate}
+        )
+    </insert>
+
+</mapper>

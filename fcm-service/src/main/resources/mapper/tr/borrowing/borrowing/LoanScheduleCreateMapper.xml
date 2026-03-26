@@ -1,0 +1,280 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : LoanScheduleCreateMapper.xml (fcm-service)
+  설명        : 자금관리 > 차입금 > 차입금 > 차입금 상세일정 입력 MyBatis Mapper XML
+  변경이력    :
+  - 2026.03.11 : 윤동수 (최초 작성)
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.tr.borrowing.borrowing.mapper.LoanScheduleCreateMapper">
+
+    <select
+            id="selectCtrLoanScheduleList"
+            resultType="com.ocic.onerp.tr.borrowing.borrowing.dto.response.CtrLoanScheduleResponse"
+            parameterType="com.ocic.onerp.tr.borrowing.borrowing.dto.request.LoanScheduleCreateSearchRequest"
+    >
+        SELECT
+            S.CONFIRM_FLAG,
+            S.OFFICE_ID,
+            S.LOAN_SCHEDULE_ID,
+            S.LOAN_MASTER_ID,
+            S.LOAN_SCHEDULE_NUM,
+--             TO_CHAR(S.SCHEDULE_DATE,'YYYYMMDD') AS SCHEDULE_DATE,
+            S.SCHEDULE_DATE,
+            S.SCHEDULE_TYPE,
+            S.LAST_UPDATED_BY,
+            S.LAST_UPDATE_LOGIN,
+            S.LAST_UPDATE_DATE,
+            S.CREATION_DATE,
+            S.CREATED_BY,
+            S.CURRENCY,
+            S.EXCHANGE_RATE,
+            S.INTEREST_RATE,
+            S.AMOUNT_DEBIT,
+            S.AMOUNT_DEBIT_KRW,
+            S.AMOUNT_CREDIT,
+            S.AMOUNT_CREDIT_KRW,
+            S.REMARK,
+            S.CORPORATION_TAX,
+            S.CORPORATION_TAX_KRW,
+            S.PRINCIPAL,
+            S.PRINCIPAL_KRW,
+--             TO_CHAR(S.BEGIN_DATE,'YYYYMMDD') AS BEGIN_DATE,
+            S.BEGIN_DATE,
+--             TO_CHAR(S.END_DATE, 'YYYYMMDD') AS END_DATE,
+            S.END_DATE,
+            S.DAYS,
+            S.SETTLEMENT_AMOUNT,
+            S.SETTLEMENT_AMOUNT_KRW,
+            S.OUT_ACCT_NBR,
+            S.IN_ACCT_NBR,
+            S.ACC_SLP_ID,
+--             DECODE(S.ACC_SLP_ID, NULL, 'N', 'Y') AS ACC_SLP_YN,
+            S.ATTRIBUTE1,
+            S.ATTRIBUTE2,
+            S.ATTRIBUTE3,
+            S.ATTRIBUTE4,
+            S.ATTRIBUTE5,
+            S.ATTRIBUTE6,
+            S.ATTRIBUTE7,
+            S.ATTRIBUTE8,
+            S.ATTRIBUTE9,
+            S.ATTRIBUTE10,
+            S.PROGRAM_ID AS PROGRAM_ID,
+            S.TERMINAL_ID AS TERMINAL_ID,
+            S.BASIC_FLAG,
+--             H.BLT_DEPT_ACK_SLP||DECODE(S.ACC_SLP_ID, NULL, '', '-')||H.BLT_DATE_ACK_SLP||DECODE(S.ACC_SLP_ID, NULL, '', '-')||TO_CHAR(H.SER_ACK_SLP) AS SLP_NUMBER,
+            H.BLT_DEPT_ACK_SLP,
+            H.BLT_DATE_ACK_SLP,
+            H.SER_ACK_SLP,
+            H.EXPTN_TGT AS POST_YN
+        FROM CTR_LOAN_SCHEDULE S
+        LEFT JOIN TR_ACACKSLPH H
+            ON S.ACC_SLP_ID = H.SLP_HEADER_ID
+        WHERE
+            S.OFFICE_ID = #{asOfficeId}
+            AND S.LOAN_MASTER_ID = #{asLoanMasterId}
+        ORDER BY S.LOAN_SCHEDULE_NUM, S.SCHEDULE_DATE
+    </select>
+
+    <delete
+            id="deleteCtrLoanSchedule"
+            parameterType="com.ocic.onerp.tr.borrowing.borrowing.dto.request.LoanScheduleCreateSaveData"
+    >
+        DELETE FROM CTR_LOAN_SCHEDULE
+        WHERE LOAN_SCHEDULE_ID = #{loanScheduleId}
+          AND LOAN_MASTER_ID = #{loanMasterId}
+          AND OFFICE_ID = #{officeId}
+          AND ACC_SLP_ID IS NULL
+    </delete>
+
+    <update
+            id="updateCtrLoanSchedule"
+            parameterType="com.ocic.onerp.tr.borrowing.borrowing.dto.request.LoanScheduleCreateSaveData"
+    >
+        UPDATE CTR_LOAN_SCHEDULE
+        SET
+            SCHEDULE_DATE = #{dateScheduleDate}
+            ,SCHEDULE_TYPE = #{scheduleType}
+            ,CURRENCY = #{currency}
+            ,EXCHANGE_RATE = #{exchangeRate}
+            ,AMOUNT_DEBIT = #{amountDebit}
+            ,AMOUNT_DEBIT_KRW = #{amountDebitKrw}
+            ,AMOUNT_CREDIT = #{amountCredit}
+            ,AMOUNT_CREDIT_KRW = #{amountCreditKrw}
+            ,INTEREST_RATE = #{interestRate}
+            ,PRINCIPAL = #{principal}
+            ,PRINCIPAL_KRW = #{principalKrw}
+            ,BEGIN_DATE = #{dateBeginDate}
+            ,END_DATE = #{dateEndDate}
+            ,DAYS = #{days}
+            ,SETTLEMENT_AMOUNT = #{settlementAmount}
+            ,SETTLEMENT_AMOUNT_KRW = #{settlementAmountKrw}
+            ,OUT_ACCT_NBR = #{outAcctNbr}
+            ,IN_ACCT_NBR = #{inAcctNbr}
+            ,LAST_UPDATED_BY = #{lastUpdatedBy}
+            ,LAST_UPDATE_DATE = #{lastUpdateDate}
+            ,PROGRAM_ID = #{programId}
+            ,TERMINAL_ID = #{terminalId}
+        WHERE LOAN_SCHEDULE_ID = #{loanScheduleId}
+          AND LOAN_MASTER_ID = #{loanMasterId}
+          AND OFFICE_ID = #{officeId}
+          AND ACC_SLP_ID IS NULL
+    </update>
+
+    <insert
+            id="insertCtrLoanSchedule"
+            parameterType="com.ocic.onerp.tr.borrowing.borrowing.dto.request.LoanRegistSaveData"
+    >
+        INSERT INTO CTR_LOAN_SCHEDULE (
+            LOAN_SCHEDULE_ID
+            ,LOAN_MASTER_ID
+            ,OFFICE_ID
+            ,LOAN_SCHEDULE_NUM
+            ,SCHEDULE_DATE
+            ,SCHEDULE_TYPE
+            ,CURRENCY
+            ,EXCHANGE_RATE
+            ,AMOUNT_DEBIT
+            ,AMOUNT_DEBIT_KRW
+            ,AMOUNT_CREDIT
+            ,AMOUNT_CREDIT_KRW
+            ,INTEREST_RATE
+            ,PRINCIPAL
+            ,PRINCIPAL_KRW
+            ,BEGIN_DATE
+            ,END_DATE
+            ,DAYS
+            ,SETTLEMENT_AMOUNT
+            ,SETTLEMENT_AMOUNT_KRW
+            ,OUT_ACCT_NBR
+            ,IN_ACCT_NBR
+            ,CONFIRM_FLAG
+            ,BASIC_FLAG
+            ,CREATED_BY
+            ,CREATION_DATE
+            ,LAST_UPDATED_BY
+            ,LAST_UPDATE_DATE
+            ,PROGRAM_ID
+            ,TERMINAL_ID
+        ) VALUES (
+            CTR_LOAN_SCHEDULE_S.NEXTVAL
+            ,#{loanMasterId}
+            ,#{officeId}
+            ,#{loanScheduleNum}
+            ,#{dateScheduleDate}
+            ,#{scheduleType}
+            ,#{currency}
+            ,#{exchangeRate}
+            ,#{amountDebit}
+            ,#{amountDebitKrw}
+            ,#{amountCredit}
+            ,#{amountCreditKrw}
+            ,#{interestRate}
+            ,#{principal}
+            ,#{principalKrw}
+            ,#{dateBeginDate}
+            ,#{dateEndDate}
+            ,#{days}
+            ,#{settlementAmount}
+            ,#{settlementAmountKrw}
+            ,#{outAcctNbr}
+            ,#{inAcctNbr}
+            ,'N'
+            ,'N'
+            ,#{lastUpdatedBy}
+            ,#{lastUpdateDate}
+            ,#{lastUpdatedBy}
+            ,#{lastUpdateDate}
+            ,#{programId}
+            ,#{terminalId}
+        )
+    </insert>
+
+    <select
+            id="selectMaxLoanScheduleNum"
+            resultType="java.math.BigDecimal"
+            parameterType="com.ocic.onerp.tr.borrowing.borrowing.dto.request.LoanScheduleCreateSaveData"
+            flushCache="true" useCache="false"
+    >
+        SELECT MAX(LOAN_SCHEDULE_NUM)
+        FROM CTR_LOAN_SCHEDULE
+        WHERE LOAN_MASTER_ID = #{loanMasterId}
+          AND OFFICE_ID = #{officeId}
+    </select>
+
+    <delete
+            id="deleteOldSchedules"
+    >
+        DELETE FROM CTR_LOAN_SCHEDULE
+        WHERE LOAN_MASTER_ID = #{loanMasterId}
+          AND COALESCE(CONFIRM_FLAG, 'N') = 'N'
+          AND COALESCE(ACC_SLP_ID, 0) = 0
+          AND SCHEDULE_DATE >= #{standardDate}
+    </delete>
+
+    <select
+            id="countSchedules"
+            resultType="long"
+    >
+        SELECT COUNT(*)
+        FROM CTR_LOAN_SCHEDULE
+        WHERE LOAN_MASTER_ID = #{loanMasterId}
+    </select>
+
+    <select
+            id="selectMaxScheduleNum"
+            resultType="java.math.BigDecimal"
+    >
+        SELECT COALESCE(MAX(LOAN_SCHEDULE_NUM), 0)
+        FROM CTR_LOAN_SCHEDULE
+        WHERE LOAN_MASTER_ID = #{loanMasterId}
+    </select>
+
+    <select
+            id="selectMaxRefundSchedule"
+            resultType="com.ocic.onerp.tr.borrowing.borrowing.dto.response.MaxRefundScheduleResponse"
+    >
+        SELECT MAX(SCHEDULE_DATE) AS MAX_SCHEDULE_DATE,
+               COUNT(*) AS MAX_REFUND_COUNT
+        FROM CTR_LOAN_SCHEDULE
+        WHERE LOAN_MASTER_ID = #{loanMasterId}
+          AND SCHEDULE_TYPE = '3'
+    </select>
+
+    <select
+            id="selectBalance"
+            resultType="com.ocic.onerp.tr.borrowing.borrowing.dto.response.LoanBalanceResponse"
+    >
+        SELECT SUM(COALESCE(AMOUNT_CREDIT, 0) - COALESCE(AMOUNT_DEBIT, 0)) AS AMOUNT_BALANCE,
+               SUM(COALESCE(AMOUNT_CREDIT_KRW, 0) - COALESCE(AMOUNT_DEBIT_KRW, 0)) AS AMOUNT_BALANCE_KRW
+        FROM CTR_LOAN_SCHEDULE
+        WHERE LOAN_MASTER_ID = #{loanMasterId}
+          AND SCHEDULE_TYPE IN ('1', '3')
+    </select>
+
+    <select
+            id="selectMaxInterestSchedule"
+            resultType="com.ocic.onerp.tr.borrowing.borrowing.dto.response.MaxInterestScheduleResponse"
+    >
+        SELECT MAX(COALESCE(SCHEDULE_DATE, #{defaultScheduleDate})) AS MAX_SCHEDULE_DATE_INT,
+               COUNT(*) AS MAX_INTEREST_COUNT
+        FROM CTR_LOAN_SCHEDULE
+        WHERE LOAN_MASTER_ID = #{loanMasterId}
+          AND SCHEDULE_TYPE = '2'
+    </select>
+
+    <select
+            id="selectBeginEndDateForInterest"
+            resultType="com.ocic.onerp.tr.borrowing.borrowing.dto.response.BeginEndDateResponse"
+    >
+        SELECT MAX(BEGIN_DATE) AS BEGIN_DATE,
+               MAX(END_DATE) AS END_DATE
+        FROM CTR_LOAN_SCHEDULE
+        WHERE LOAN_MASTER_ID = #{loanMasterId}
+          AND SCHEDULE_DATE = #{scheduleDate}
+          AND SCHEDULE_TYPE = '2'
+    </select>
+
+</mapper>

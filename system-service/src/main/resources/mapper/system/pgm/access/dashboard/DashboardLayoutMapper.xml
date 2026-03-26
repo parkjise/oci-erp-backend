@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : DashboardLayoutMapper.xml (system-service)
+  설명        : DASHBOARD_LAYOUT 매퍼 (pgm.access.dashboard 통합)
+  변경이력    :
+  - 2026.03.10 : 김민수 (최초작성)
+  - 2026.03.10 : namespace → pgm.access.dashboard
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.system.pgm.access.dashboard.mapper.DashboardLayoutMapper">
+
+  <select id="selectList" resultType="com.ocic.onerp.system.pgm.access.dashboard.dto.DashboardLayoutTemplateDto">
+    SELECT
+      LAYOUT_ID    AS layoutId,
+      LAYOUT_NAME  AS layoutName,
+      DESCRIPTION  AS description,
+      USE_YN       AS useYn,
+      SORT_ORDER   AS sortOrder
+    FROM DASHBOARD_LAYOUT
+    ORDER BY SORT_ORDER, LAYOUT_ID
+  </select>
+
+  <select id="selectById" resultType="com.ocic.onerp.system.pgm.access.dashboard.dto.DashboardLayoutTemplateDto">
+    SELECT
+      LAYOUT_ID    AS layoutId,
+      LAYOUT_NAME  AS layoutName,
+      DESCRIPTION  AS description,
+      USE_YN       AS useYn,
+      SORT_ORDER   AS sortOrder
+    FROM DASHBOARD_LAYOUT
+    WHERE LAYOUT_ID = #{layoutId}
+  </select>
+
+  <insert id="insert" parameterType="com.ocic.onerp.system.pgm.access.dashboard.dto.DashboardLayoutTemplateDto">
+    INSERT INTO DASHBOARD_LAYOUT (
+      LAYOUT_ID,
+      LAYOUT_NAME,
+      DESCRIPTION,
+      USE_YN,
+      SORT_ORDER
+    ) VALUES (
+      #{layoutId},
+      #{layoutName},
+      #{description},
+      #{useYn, jdbcType=VARCHAR},
+      #{sortOrder, jdbcType=INTEGER}
+    )
+  </insert>
+
+  <update id="update" parameterType="com.ocic.onerp.system.pgm.access.dashboard.dto.DashboardLayoutTemplateDto">
+    UPDATE DASHBOARD_LAYOUT
+    SET
+      LAYOUT_NAME = #{layoutName},
+      DESCRIPTION = #{description},
+      USE_YN      = #{useYn, jdbcType=VARCHAR},
+      SORT_ORDER  = #{sortOrder, jdbcType=INTEGER}
+    WHERE LAYOUT_ID = #{layoutId}
+  </update>
+
+  <delete id="deleteById">
+    DELETE FROM DASHBOARD_LAYOUT
+    WHERE LAYOUT_ID = #{layoutId}
+  </delete>
+
+</mapper>

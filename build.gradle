@@ -1,0 +1,51 @@
+/*
+ * 프로젝트 명  : ONERP
+ * 파일 명     : build.gradle
+ * 설명        : Gradle 멀티모듈 프로젝트의 루트 빌드 스크립트 (공통 설정)
+ * 변경이력    :
+ * - 2025.10.30 : ckkim (최초 작성)
+ */
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '3.3.1' apply false
+    id 'io.spring.dependency-management' version '1.1.5'
+}
+
+allprojects {
+    group = 'com.ocic.onerp'
+    version = '0.0.1-SNAPSHOT'
+
+    apply plugin: 'java'
+
+    sourceCompatibility = '21'
+    targetCompatibility = '21'
+    
+	repositories {
+	    mavenCentral()
+	}
+	
+    tasks.withType(JavaCompile) {
+        options.encoding = 'UTF-8'
+    }
+}  
+
+subprojects {
+    configurations {
+        compileOnly {
+            extendsFrom annotationProcessor
+        }
+    }
+
+    dependencies {
+        compileOnly 'org.projectlombok:lombok'
+        annotationProcessor 'org.projectlombok:lombok'
+        testImplementation 'org.springframework.boot:spring-boot-starter-test'
+        testImplementation platform('org.junit:junit-bom:5.10.0')
+        testImplementation 'org.junit.jupiter:junit-jupiter'
+    }
+
+    test {
+        useJUnitPlatform()
+    }
+}
+

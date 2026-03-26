@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : PaymentBatchApprovalMapper.xml (fcm-service)
+  설명        : 지급처리일괄결재 MyBatis 매퍼 XML 파일
+  변경이력    :
+  - 2026.02.10 : 윤동수 (최초 작성)
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.fcm.ap.payment.mapper.PaymentBatchApprovalMapper">
+
+    <select
+            id="selectHeaderList"
+            resultType="com.ocic.onerp.fcm.ap.payment.dto.response.PaymentBatchApprovalHeaderListResponse"
+            parameterType="com.ocic.onerp.fcm.ap.payment.dto.request.PaymentBatchApprovalHeaderSrchRequest"
+    >
+        SELECT
+            V.PAYMENT_ID,
+            V.OFFICE_ID,
+--             TO_CHAR(V.PAY_DATE ,'YYYYMMDD') AS PAY_DATE,
+            V.PAY_DATE,
+            V.ACK_DATE,
+            V.CST_PAY_MTHD,
+            F_GET_PAY_MTHD(V.OFFICE_ID, V.CST_PAY_MTHD) AS CST_PAY_MTHD_NAME,
+            V.BNK_CDE,
+            V.BNK_NME,
+            V.ACCT_NBR,
+            V.ACC_CODE AS ACC_CDE,
+            V.ACC_NAME AS ACC_NME,
+            V.PAY_NOTE_NO,
+            V.NOTE_NO_CONFIRM,
+            V.NOTE_PAYABLE_ID,
+            V.NOTE_MATURE_DATE,
+            V.NOTE_ACC_SLP_ID,
+            V.NOTE_GL_SLIP_NO,
+            V.NOTE_GL_SLIP_POSTED,
+            V.CURR,
+            V.EX_TYPE,
+            V.EX_RATE,
+            V.ENTERED_AMT,
+            V.ACCOUNTED_AMT,
+            V.CUSTNO,
+            V.CUSTNAME,
+            V.REGTNO,
+            V.CUST_BNK_CDE,
+            V.CUST_BNK_NME,
+            V.CUST_ACCT_NBR,
+            V.DESCRIPTION,
+            V.PAY_PSSN_DEPT,
+            V.PAY_PSSN_DEPT_NME,
+            V.DVS,
+            V.DVS_NME,
+            V.ORG_ID,
+            V.ORG_NME,
+            V.USER_ID,
+            V.PA_EMPY_NME,
+            V.DEPT_NME,
+--             TO_CHAR(V.WRK_DATE,'YYYYMMDD') AS WRK_DATE,
+            V.WRK_DATE,
+            V.ACC_SLP_ID,
+            V.BLT_DEPT_ACK_SLP,
+            V.BLT_DATE_ACK_SLP,
+            V.SER_ACK_SLP,
+            V.GL_SLIP_NO,
+            V.GL_POSTED_YN,
+            V.ATTRIBUTE1,
+            V.ATTRIBUTE2,
+            V.ATTRIBUTE3,
+            V.ATTRIBUTE4,
+            V.ATTRIBUTE5,
+            V.PAY_PURPOSE,
+            V.CREATION_DATE,
+            V.APP_STATUS_NAME,
+            V.APP_STATUS,
+            V.DOC_ID,
+            V.EAT_KEY,
+            V.PAYMENT_TERMS
+        FROM ACPAYMENT_V2 V
+            INNER JOIN (SELECT
+                            MAX(H.DOC_ID2) AS DOC_ID2,
+                            MAX(H.BRCH_MATRL) AS BRCH_MATRL,
+                            SUM(B.INV_ACCT_AMT) AS INV_ACCT_AMT,
+                            MAX(b.payment_id) AS PAYMENT_ID
+                        FROM ACINVPAYMENT_V B
+                        LEFT JOIN ACPAYCTFH H
+                            ON B.MK_DEPT = H.MK_DEPT_PAY_CERTF
+                                AND B.MK_DATE = H.MK_DATE_PAY_CERTF
+                                AND B.MK_SER = H.SER_PAY_CERTF
+                        WHERE (F_GET_APPRO_STATUS_CODE(H.DOC_ID2) = 3 OR COALESCE(H.BRCH_MATRL, 'N') = 'Y')
+                        GROUP BY PAYMENT_ID) H
+            ON V.PAYMENT_ID = H.PAYMENT_ID
+        WHERE V.OFFICE_ID = #{asOfficeId}
+            AND V.PAY_DATE >= #{dateAsDateFr}
+            AND V.PAY_DATE <![CDATA[<]]> #{dateAsDateTo}
+            AND V.CURR = #{asCurr}
+        <if test="asOrgId != null">
+            AND V.ORG_ID = #{asOrgId}
+        </if>
+        <if test="asCustNo != null">
+            AND V.CUSTNO = #{asCustNo}
+        </if>
+        <if test="asPaymentId != null">
+            AND V.PAYMENT_ID = #{asPaymentId}
+        </if>
+        <if test="asStatus != null">
+            AND COALESCE(V.APP_STATUS, '1') = #{asStatus}
+        </if>
+        ORDER BY V.PAYMENT_ID
+    </select>
+
+    <select
+            id="selectDetailList"
+            resultType="com.ocic.onerp.fcm.ap.payment.dto.response.PaymentBatchApprovalDetailListResponse"
+            parameterType="com.ocic.onerp.fcm.ap.payment.dto.request.PaymentBatchApprovalDetailSrchRequest"
+    >
+        SELECT
+            PAYMENT_ID,
+            MK_OFFICE_ID,
+            MK_DEPT,
+            MK_DATE,
+            MK_SER,
+            INVOICE_NO,
+            MK_DEPT_NME,
+            INV_CUSTNO,
+            INV_CUS_NME,
+            INV_CURR,
+            INV_EX_TYPE,
+            INV_EX_RATE,
+            INV_ENT_AMT,
+            INV_ACCT_AMT,
+            GAIN_LOSS_AMT,
+            INV_ACC_CODE,
+            INV_ACC_NME,
+            INV_DESC,
+            INV_PSSN_DEPT,
+            USER_ID,
+            WRK_DATE,
+            ATTRIBUTE1,
+            ATTRIBUTE2,
+            ATTRIBUTE3,
+            ATTRIBUTE4,
+            ATTRIBUTE5
+        FROM ACINVPAYMENT_V
+        WHERE
+            MK_OFFICE_ID = #{asOfficeId}
+            AND PAYMENT_ID = #{asPaymentId}
+        ORDER BY PAYMENT_ID
+    </select>
+
+</mapper>

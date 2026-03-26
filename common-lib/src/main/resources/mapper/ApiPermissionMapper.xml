@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : ApiPermissionMapper.xml (common-lib)
+  설명        : API 권한 관리 MyBatis 매퍼 XML 파일
+  변경이력    :
+  - 2025.11.17 : ckkim
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.common.security.mapper.ApiPermissionMapper">
+
+    <!-- 역할 목록 중 하나라도 API 접근 권한이 있으면 true 반환 -->
+    <select id="hasPermission" resultType="boolean">
+        SELECT CASE WHEN COUNT(*) > 0 THEN 1 ELSE 0 END
+        FROM ONERP_ROLE_API RA
+        INNER JOIN ONERP_API A ON RA.API_ID = A.API_ID
+        WHERE RA.ROLE_NO IN
+        <foreach collection="roles" item="role" open="(" separator="," close=")">
+            #{role}
+        </foreach>
+        AND A.API_PATH = #{apiPath}
+        AND A.HTTP_METHOD_CODE = #{httpMethod}
+        AND RA.USE_YN = 'Y'
+        AND A.USE_YN = 'Y'
+    </select>
+
+    <!-- API 정보 조회 (경로와 메서드로) -->
+    <select id="findApiByPathAndMethod" resultType="com.ocic.onerp.common.security.model.ApiInfo">
+        SELECT
+            API_ID AS apiId,
+            API_PATH AS apiPath,
+            HTTP_METHOD_CODE AS httpMethodCode,
+            SERVICE_NAME_CODE AS serviceNameCode,
+            API_NAME AS apiName,
+            API_DESCRIPTION AS apiDescription,
+            REQUIRES_AUTH AS requiresAuth,
+            AUTO_REGISTERED AS autoRegistered,
+            USE_YN AS useYn
+        FROM ONERP_API
+        WHERE API_PATH = #{apiPath}
+          AND HTTP_METHOD_CODE = #{httpMethod}
+          AND USE_YN = 'Y'
+    </select>
+
+    <!-- 서비스의 모든 API 목록 조회 -->
+    <select id="findApisByService" resultType="com.ocic.onerp.common.security.model.ApiInfo">
+        SELECT
+            API_ID AS apiId,
+            API_PATH AS apiPath,
+            HTTP_METHOD_CODE AS httpMethodCode,
+            SERVICE_NAME_CODE AS serviceNameCode,
+            API_NAME AS apiName,
+            API_DESCRIPTION AS apiDescription,
+            REQUIRES_AUTH AS requiresAuth,
+            AUTO_REGISTERED AS autoRegistered,
+            USE_YN AS useYn
+        FROM ONERP_API
+        WHERE SERVICE_NAME_CODE = #{serviceNameCode}
+          AND USE_YN = 'Y'
+        ORDER BY API_PATH, HTTP_METHOD_CODE
+    </select>
+
+    <!-- API 정보 삽입 또는 업데이트 (MERGE) -->
+    <insert id="upsertApi" parameterType="com.ocic.onerp.common.security.model.ApiInfo">
+        MERGE INTO ONERP_API A
+        USING (SELECT #{apiId} AS API_ID FROM DUAL) B
+        ON (A.API_ID = B.API_ID)
+        WHEN MATCHED THEN
+            UPDATE SET
+                API_PATH = #{apiPath},
+                HTTP_METHOD_CODE = #{httpMethodCode},
+                SERVICE_NAME_CODE = #{serviceNameCode},
+                API_NAME = #{apiName},
+                API_DESCRIPTION = #{apiDescription},
+                AUTO_REGISTERED = COALESCE(#{autoRegistered,jdbcType=CHAR}, 'Y'),
+                USE_YN = 'Y',
+                LAST_UPDATED_BY = COALESCE(#{lastUpdatedBy}, 'SYSTEM'),
+                LAST_UPDATE_DATE = CURRENT_TIMESTAMP
+        WHEN NOT MATCHED THEN
+            INSERT (
+                API_ID, API_PATH, HTTP_METHOD_CODE, SERVICE_NAME_CODE,
+                API_NAME, API_DESCRIPTION, REQUIRES_AUTH, AUTO_REGISTERED,
+                USE_YN, CREATED_BY, CREATION_DATE, LAST_UPDATED_BY,
+                LAST_UPDATE_DATE, PROGRAM_ID, TERMINAL_ID
+            ) VALUES (
+                #{apiId}, #{apiPath}, #{httpMethodCode}, #{serviceNameCode},
+                #{apiName}, #{apiDescription}, 
+                COALESCE(#{requiresAuth,jdbcType=CHAR}, 'Y'),
+                COALESCE(#{autoRegistered,jdbcType=CHAR}, 'Y'), 'Y',
+                COALESCE(#{createdBy}, 'SYSTEM'), CURRENT_TIMESTAMP,
+                COALESCE(#{lastUpdatedBy}, 'SYSTEM'), CURRENT_TIMESTAMP,
+                COALESCE(#{programId}, 'SYSTEM-SERVICE'),
+                COALESCE(#{terminalId}, 'LOCAL')
+            )
+    </insert>
+
+</mapper>
+

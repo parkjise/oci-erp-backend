@@ -1,0 +1,395 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.system.common.list.mapper.ListMapper">
+
+  <!-- ONERP 코드 조회 (범용) -->
+  <select id="selectOnERPCodesData" resultType="com.ocic.onerp.system.common.list.dto.OnerpCodesResponse" parameterType="com.ocic.onerp.system.common.list.dto.OnerpCodesRequest">
+    SELECT OFFICE_ID, MODULE, TYPE, CODE, NAME1, NAME2, NAME_DESC, NAME_ABBRV,
+           SEGMENT1, SEGMENT2, SEGMENT3, SEGMENT4, SEGMENT5,
+           SEGMENT6, SEGMENT7, SEGMENT8, SEGMENT9, SEGMENT10,
+           SEGMENT11, SEGMENT12, SEGMENT13, SEGMENT14, SEGMENT15,
+           ENABLED_FLAG, START_DATE, END_DATE, ORG_ID
+    FROM ONERP_CODES
+    WHERE 1=1
+    <if test="officeId != null and officeId != ''">
+      AND OFFICE_ID = #{officeId}
+    </if>
+    <if test="module != null and module != ''">
+      AND MODULE = #{module}
+    </if>
+    <if test="type != null and type != ''">
+      AND TYPE = #{type}
+    </if>
+    <if test="code != null and code != ''">
+      AND CODE = #{code}
+    </if>
+    <if test="name1 != null and name1 != ''">
+      AND NAME1 LIKE '%' || #{name1} || '%'
+    </if>
+    <if test="name2 != null and name2 != ''">
+      AND NAME2 LIKE '%' || #{name2} || '%'
+    </if>
+    <if test="nameDesc != null and nameDesc != ''">
+      AND NAME_DESC LIKE '%' || #{nameDesc} || '%'
+    </if>
+    <if test="segment1 != null and segment1 != ''">
+      AND SEGMENT1 = #{segment1}
+    </if>
+    <if test="segment2 != null and segment2 != ''">
+      AND SEGMENT2 = #{segment2}
+    </if>
+    <if test="segment3 != null and segment3 != ''">
+      AND SEGMENT3 = #{segment3}
+    </if>
+    <if test="segment4 != null and segment4 != ''">
+      AND SEGMENT4 = #{segment4}
+    </if>
+    <if test="segment5 != null and segment5 != ''">
+      AND SEGMENT5 = #{segment5}
+    </if>
+    <if test="segment6 != null and segment6 != ''">
+      AND SEGMENT6 = #{segment6}
+    </if>
+    <if test="segment7 != null and segment7 != ''">
+      AND SEGMENT7 = #{segment7}
+    </if>
+    <if test="segment8 != null and segment8 != ''">
+      AND SEGMENT8 = #{segment8}
+    </if>
+    <if test="segment9 != null and segment9 != ''">
+      AND SEGMENT9 = #{segment9}
+    </if>
+    <if test="segment10 != null and segment10 != ''">
+      AND SEGMENT10 = #{segment10}
+    </if>
+    <if test="segment11 != null and segment11 != ''">
+      AND SEGMENT11 = #{segment11}
+    </if>
+    <if test="segment12 != null and segment12 != ''">
+      AND SEGMENT12 = #{segment12}
+    </if>
+    <if test="segment13 != null and segment13 != ''">
+      AND SEGMENT13 = #{segment13}
+    </if>
+    <if test="segment14 != null and segment14 != ''">
+      AND SEGMENT14 = #{segment14}
+    </if>
+    <if test="segment15 != null and segment15 != ''">
+      AND SEGMENT15 = #{segment15}
+    </if>
+    <if test="enabledFlag != null and enabledFlag != ''">
+      AND ENABLED_FLAG = #{enabledFlag}
+    </if>
+    <if test="startDate != null and startDate != ''">
+      AND START_DATE >= TO_DATE(#{startDate}, 'YYYY-MM-DD')
+    </if>
+    <if test="endDate != null and endDate != ''">
+      AND END_DATE &lt;= TO_DATE(#{endDate}, 'YYYY-MM-DD')
+    </if>
+    <if test="orgId != null and orgId != ''">
+      AND ORG_ID = #{orgId}
+    </if>
+  </select>
+
+
+  <!-- ========== 회계 관련 ========== -->
+
+  <!-- 회계 기타코드 조회 -->
+  <select id="selectAcctCmetcList" resultType="com.ocic.onerp.system.common.list.dto.ListResponse" parameterType="com.ocic.onerp.system.common.list.dto.AcctCmetcRequest">
+    SELECT DTL_ETC_TYPE AS code,
+           CDE_NME AS name,
+           CDE_DTL AS description,
+           SEGMENT1 AS additionalInfo
+    FROM ACCT.CMETC
+    WHERE OFFICE_ID = #{officeId}
+      AND ETC_CDE_TYPE = #{etcCdeType}
+      AND DTL_ETC_TYPE != ETC_CDE_TYPE
+      AND DTL_ETC_TYPE IS NOT NULL
+      AND ACTIVE = 'Y'
+    ORDER BY SORT_COL, DTL_ETC_TYPE
+  </select>
+
+  <!-- 회계 기타코드명 조회 -->
+  <select id="selectAcctCmetcNmeList" resultType="com.ocic.onerp.system.common.list.dto.ListResponse" parameterType="com.ocic.onerp.system.common.list.dto.AcctCmetcNmeRequest">
+    SELECT CODE AS code,
+           CODE || ' '|| NAME1 AS name,
+           NAME_DESC AS description
+    FROM ONERP_CODES
+    WHERE OFFICE_ID = #{officeId}
+      AND MODULE = #{module}
+      AND TYPE = #{type}
+      AND CODE != '##'
+      AND ENABLED_FLAG = 'Y'
+      AND SYSDATE BETWEEN START_DATE AND END_DATE
+  </select>
+
+  <!-- 회계 기타코드명 하위 조회 -->
+  <select id="selectAcctCmetcNmeSubList" resultType="com.ocic.onerp.system.common.list.dto.ListResponse" parameterType="com.ocic.onerp.system.common.list.dto.AcctCmetcNmeSubRequest">
+    SELECT CODE AS code,
+           NAME1 AS name,
+           NAME_DESC AS description,
+           SEGMENT1 AS additionalInfo
+    FROM ONERP_CODES
+    WHERE OFFICE_ID = #{officeId}
+      AND MODULE = #{module}
+      AND TYPE = #{type}
+      AND CODE LIKE #{code}||'%'
+      AND ENABLED_FLAG = 'Y'
+      AND NVL(SEGMENT2, 'N') = 'Y'
+      AND SYSDATE BETWEEN START_DATE AND END_DATE
+  </select>
+
+  <!-- ========== 조직/부서 관련 ========== -->
+
+  <!-- 전체 조직 목록 조회 -->
+  <select id="selectAllOrgIdList" resultType="com.ocic.onerp.system.common.list.dto.ListResponse" parameterType="com.ocic.onerp.system.common.list.dto.OrgRequest">
+    SELECT ORG_ID AS code,
+           ORG_NME AS name
+    FROM APPS.PF_ORG
+    WHERE OFFICE_ID = #{officeId}
+      AND NVL(ENABLED_FLAG,'Y') = 'Y'
+    UNION ALL
+    SELECT '%' AS code,
+           '전체' AS name
+    FROM DUAL
+  </select>
+
+  <!-- 조직 ID 조회 -->
+  <select id="selectOrgIdList" resultType="com.ocic.onerp.system.common.list.dto.ListResponse" parameterType="com.ocic.onerp.system.common.list.dto.OrgRequest">
+    SELECT A.ORG_ID AS code,
+           B.ORG_NME AS name
+    FROM APPS.PF_USER_ORG A,
+         APPS.PF_ORG B
+    WHERE A.OFFICE_ID = #{officeId}
+      AND A.EMPY_ID = #{empyId}
+      AND A.OFFICE_ID = B.OFFICE_ID
+      AND A.ORG_ID = B.ORG_ID
+    ORDER BY B.SORT_ORDER
+  </select>
+
+  <!-- 입고 사업장 조회 -->
+  <select id="selectInOrgList" resultType="com.ocic.onerp.system.common.list.dto.ListResponse" parameterType="com.ocic.onerp.system.common.list.dto.OrgRequest">
+    SELECT ORG_ID AS code,
+           ORG_NME AS name
+    FROM APPS.PF_ORG
+    WHERE OFFICE_ID = #{officeId}
+      AND INV_ORG = 'Y'
+    ORDER BY SORT_ORDER
+  </select>
+
+  <!-- 부서 코드 조회 -->
+  <select id="selectCmdeptcdList" resultType="com.ocic.onerp.system.common.list.dto.ListResponse" parameterType="com.ocic.onerp.system.common.list.dto.DeptRequest">
+    SELECT DEPT_CDE AS code,
+           DEPT_NME AS name
+    FROM APPS.CMDEPTCD
+    WHERE OFFICE_ID = #{officeId}
+      AND PA_USE_YNO = 'Y'
+    ORDER BY INTNL_DEPT_CDE_P1 || INTNL_DEPT_CDE_P2 || INTNL_DEPT_CDE_P3 || INTNL_DEPT_CDE_P4 || INTNL_DEPT_CDE_P5
+  </select>
+
+  <!-- 부서 코드(회계) 조회 -->
+  <select id="selectCmdeptcdAcctList" resultType="com.ocic.onerp.system.common.list.dto.ListResponse" parameterType="com.ocic.onerp.system.common.list.dto.DeptRequest">
+    SELECT DEPT_CDE AS code,
+           DEPT_NME AS name
+    FROM APPS.CMDEPTCD
+    WHERE OFFICE_ID = #{officeId}
+      AND AC_USE_YNO = 'Y'
+    ORDER BY INTNL_DEPT_CDE_P1 || INTNL_DEPT_CDE_P2 || INTNL_DEPT_CDE_P3 || INTNL_DEPT_CDE_P4 || INTNL_DEPT_CDE_P5
+  </select>
+
+  <!-- 전체 부서 코드 조회 -->
+  <select id="selectCmdeptcdAllList" resultType="com.ocic.onerp.system.common.list.dto.ListResponse" parameterType="com.ocic.onerp.system.common.list.dto.CommonListRequest">
+    SELECT C.OFFICE_ID||DEPT_CDE AS code,
+           P.OFFICE_ABBRV||'_'||DEPT_NME AS name
+    FROM APPS.CMDEPTCD C,
+         APPS.PF_OFFICE P
+    WHERE C.PA_USE_YNO = 'Y'
+      AND C.OFFICE_ID = P.OFFICE_ID
+    ORDER BY C.OFFICE_ID, INTNL_DEPT_CDE_P1 || INTNL_DEPT_CDE_P2 || INTNL_DEPT_CDE_P3 || INTNL_DEPT_CDE_P4 || INTNL_DEPT_CDE_P5
+  </select>
+
+  <!-- ========== 영업 관련 ========== -->
+
+  <!-- 영업 부서 조회 -->
+  <select id="selectSalesDeptList" resultType="com.ocic.onerp.system.common.list.dto.ListResponse" parameterType="com.ocic.onerp.system.common.list.dto.DeptRequest">
+    SELECT DEPT_CDE AS code,
+           DEPT_NME AS name
+    FROM APPS.CMDEPTCD
+    WHERE OFFICE_ID = #{officeId}
+      AND PA_USE_YNO = 'Y'
+      AND SL_BLT_YNO = 'Y'
+    ORDER BY OFFICE_ID, DEPT_CDE
+  </select>
+
+  <!-- 영업 부서2 조회 -->
+  <select id="selectSalesDept2List" resultType="com.ocic.onerp.system.common.list.dto.ListResponse" parameterType="com.ocic.onerp.system.common.list.dto.DeptRequest">
+    SELECT DEPT_CDE AS code,
+           DEPT_NME AS name
+    FROM APPS.CMDEPTCD
+    WHERE OFFICE_ID = #{officeId}
+      AND PA_USE_YNO = 'Y'
+    ORDER BY OFFICE_ID, DEPT_CDE
+  </select>
+
+  <!-- 영업 사원 조회 -->
+  <select id="selectSalesManList" resultType="com.ocic.onerp.system.common.list.dto.ListResponse" parameterType="com.ocic.onerp.system.common.list.dto.DeptRequest">
+    SELECT EMP_NAME AS name,
+           EMP_CODE AS code
+    FROM APPS.PF_EMPLOYEE
+    WHERE OFFICE_ID = #{officeId}
+      AND (#{deptCode} = '%' OR (#{deptCode} != '%' AND (DEPT_CODE = #{deptCode} OR HANDLE = #{deptCode})))
+      AND YSALE = 'Y'
+      AND USE_YN = 'Y'
+  </select>
+
+  <!-- 영업 담당자 조회 -->
+  <select id="selectSalesrepsList" resultType="com.ocic.onerp.system.common.list.dto.ListResponse" parameterType="com.ocic.onerp.system.common.list.dto.DeptRequest">
+    SELECT EMP_NAME AS name,
+           EMP_CODE AS code
+    FROM PF_EMPLOYEE
+    WHERE OFFICE_ID = #{officeId}
+      AND (#{deptCode} = '%' OR (#{deptCode} != '%' AND (DEPT_CODE = #{deptCode} OR HANDLE = #{deptCode})))
+      AND YSALE = 'Y'
+  </select>
+
+  <!-- 영업 담당자(AR) 조회 -->
+  <select id="selectSalesrepsArList" resultType="com.ocic.onerp.system.common.list.dto.ListResponse" parameterType="com.ocic.onerp.system.common.list.dto.DeptRequest">
+    SELECT EMP_NAME AS name,
+           EMP_CODE AS code
+    FROM PF_EMPLOYEE
+    WHERE OFFICE_ID = #{officeId}
+      AND (DEPT_CODE LIKE #{deptCode} OR HANDLE LIKE #{deptCode} OR EMP_CODE LIKE #{deptCode} OR EMP_NAME LIKE #{deptCode})
+      AND YSALE = 'Y'
+  </select>
+
+  <!-- 영업 구분 조회 -->
+  <select id="selectSalesDivList" resultType="com.ocic.onerp.system.common.list.dto.ListResponse" parameterType="com.ocic.onerp.system.common.list.dto.DeptRequest">
+    SELECT '%' AS code,
+           '전체' AS name
+    FROM DUAL
+    UNION ALL
+    SELECT INTNL_DEPT_CDE_P2||'-'||INTNL_DEPT_CDE_P3 AS code,
+           '  - '||DEPT_NME AS name
+    FROM APPS.CMDEPTCD
+    WHERE OFFICE_ID = #{officeId}
+      AND PA_USE_YNO = 'Y'
+      AND INTNL_DEPT_CDE_P2 = '300'
+      AND INTNL_DEPT_CDE_P3 = '10'
+    UNION ALL
+    SELECT INTNL_DEPT_CDE_P2||'-'||INTNL_DEPT_CDE_P3 AS code,
+           '  - '||DEPT_NME AS name
+    FROM APPS.CMDEPTCD
+    WHERE OFFICE_ID = #{officeId}
+      AND PA_USE_YNO = 'Y'
+      AND INTNL_DEPT_CDE_P2 = '600'
+      AND INTNL_DEPT_CDE_P3 = '40'
+      AND INTNL_DEPT_CDE_P4 = '42'
+      AND INTNL_DEPT_CDE_P5 IS NULL
+    UNION ALL
+    SELECT INTNL_DEPT_CDE_P2||'-'||INTNL_DEPT_CDE_P3 AS code,
+           '  - '||DEPT_NME AS name
+    FROM APPS.CMDEPTCD
+    WHERE OFFICE_ID = #{officeId}
+      AND PA_USE_YNO = 'Y'
+      AND INTNL_DEPT_CDE_P2 = '400'
+      AND INTNL_DEPT_CDE_P3 IS NULL
+    UNION ALL
+    SELECT INTNL_DEPT_CDE_P2||'-'||INTNL_DEPT_CDE_P3 AS code,
+           '    -  '||DEPT_NME AS name
+    FROM APPS.CMDEPTCD
+    WHERE OFFICE_ID = #{officeId}
+      AND PA_USE_YNO = 'Y'
+      AND INTNL_DEPT_CDE_P2 = '400'
+      AND INTNL_DEPT_CDE_P3 IS NOT NULL
+      AND INTNL_DEPT_CDE_P4 IS NULL
+  </select>
+
+  <!-- ========== 직원 관련 ========== -->
+
+  <!-- 직원 조회 -->
+  <select id="selectEmpList" resultType="com.ocic.onerp.system.common.list.dto.ListResponse" parameterType="com.ocic.onerp.system.common.list.dto.EmployeeRequest">
+    SELECT A.EMPY_NME || '(' || APPS.F_GET_DEPT_ABBRV(A.OFFICE_ID, A.DEPT_CDE) || ')' AS name,
+           A.EMPY_ID AS code,
+           A.INTNL_DEPT_CDE AS additionalInfo
+    FROM INSA.PAPEDTL A
+    WHERE A.OFFICE_ID = #{officeId}
+      AND A.EMPY_ID = #{empyId}
+      AND A.EMPY_STTS != '1'
+    UNION
+    SELECT A.EMPY_NME || '(' || APPS.F_GET_DEPT_ABBRV(A.OFFICE_ID, A.DEPT_CDE) || ')' AS name,
+           A.EMPY_ID AS code,
+           A.INTNL_DEPT_CDE AS additionalInfo
+    FROM INSA.PAPEDTL A
+    WHERE A.OFFICE_ID = #{officeId}
+      AND (SELECT PSTN_DUTY_CDE FROM INSA.PAPEDTL WHERE OFFICE_ID = #{officeId} AND EMPY_ID = #{empyId}) &lt;= 'AK'
+      AND A.EMPY_STTS != '1'
+    UNION
+    SELECT A.EMPY_NME || '(' || APPS.F_GET_DEPT_ABBRV(A.OFFICE_ID, A.DEPT_CDE) || ')' AS name,
+           A.EMPY_ID AS code,
+           A.INTNL_DEPT_CDE AS additionalInfo
+    FROM INSA.PAPEDTL A
+    WHERE A.OFFICE_ID = #{officeId}
+      AND EXISTS (SELECT * FROM (SELECT DEPT_CDE, RANK() OVER(ORDER BY (DEPT_CDE)) AS DEPT_RANK
+                                 FROM INSA.PACONDEPT
+                                 WHERE OFFICE_ID = #{officeId}
+                                   AND EMPY_ID = #{empyId}
+                                   AND START_DATE &lt;= SYSDATE
+                                   AND (END_DATE IS NULL OR END_DATE >= SYSDATE))
+                  WHERE DEPT_RANK = 1)
+      AND A.EMPY_ID IN (SELECT EMPY_ID FROM INSA.PAPEDTL
+                        WHERE INTNL_DEPT_CDE LIKE APPS.F_GET_INTNL_DEPT_CODE(#{officeId},
+                                                                              (SELECT A.DEPT_CDE FROM (SELECT DEPT_CDE, RANK() OVER(ORDER BY (DEPT_CDE)) AS DEPT_RANK
+                                                                                                      FROM INSA.PACONDEPT
+                                                                                                      WHERE OFFICE_ID = #{officeId}
+                                                                                                        AND EMPY_ID = #{empyId}
+                                                                                                        AND START_DATE &lt;= SYSDATE
+                                                                                                        AND (END_DATE IS NULL OR END_DATE >= SYSDATE)) A
+                                                                               WHERE A.DEPT_RANK = 1), 'PA') || '%'
+                          AND EMPY_STTS != '1')
+      AND A.EMPY_STTS != '1'
+  </select>
+
+  <!-- 부서 조직 직원 조회 -->
+  <select id="selectDeptOrgEmployeeList" resultType="com.ocic.onerp.system.common.list.dto.ListResponse" parameterType="com.ocic.onerp.system.common.list.dto.EmployeeRequest">
+    SELECT DISTINCT A.EMP_NAME AS name,
+           A.EMP_CODE AS code
+    FROM PF_EMPLOYEE A,
+         PF_USER_ORG B
+    WHERE A.OFFICE_ID = #{officeId}
+      AND A.DEPT_CODE LIKE #{deptCode}
+    <if test="changeYn != null and changeYn != ''">
+        AND A.CHANGE_YN = #{changeYn}
+    </if>
+      AND B.OFFICE_ID = A.OFFICE_ID
+      AND B.EMPY_ID = A.EMP_CODE
+      AND B.ORG_ID LIKE #{orgId}
+    ORDER BY A.EMP_NAME, A.EMP_CODE
+  </select>
+
+  <!-- ========== 기타 ========== -->
+
+  <!-- 사무실 조회 -->
+  <select id="selectOfficeList" resultType="com.ocic.onerp.system.common.list.dto.ListResponse" parameterType="com.ocic.onerp.system.common.list.dto.CommonListRequest">
+    SELECT OFFICE_ID AS code,
+           OFFICE_NME AS name
+    FROM APPS.PF_OFFICE
+  </select>
+
+  <!-- SCM 부서 조회 -->
+  <select id="selectScmDeptList" resultType="com.ocic.onerp.system.common.list.dto.ListResponse" parameterType="com.ocic.onerp.system.common.list.dto.OrgRequest">
+    SELECT DEPT_CDE AS code,
+           DEPT_NME AS name,
+           ORG_ID AS additionalInfo
+    FROM APPS.CMDEPTCD
+    WHERE OFFICE_ID = #{officeId}
+    <if test="orgId != null and orgId != ''">
+        AND ORG_ID = #{orgId}
+    </if>
+      AND PA_USE_YNO = 'Y'
+      AND INTNL_DEPT_CDE_P4 IS NOT NULL
+      AND INTNL_DEPT_CDE_P5 IS NULL
+    ORDER BY OFFICE_ID, DEPT_CDE
+  </select>
+
+
+</mapper>

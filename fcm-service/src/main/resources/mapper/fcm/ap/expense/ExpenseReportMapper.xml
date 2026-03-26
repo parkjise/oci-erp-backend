@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : ExpenseReportMapper.xml (fcm-service)
+  설명        : 비용내역 조회를 위한 MyBatis 매퍼 XML 파일
+  변경이력    :
+  - 2026.01.29 : 최초 작성
+  - 2026.02.05 : 파일명 변경 (ExpenseReportMasterMapper → ExpenseReportMapper) 및 Response DTO 통합
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.fcm.ap.expense.mapper.ExpenseReportMapper">
+
+    <resultMap id="ExpenseReportMasterResultMap" type="java.util.HashMap">
+        <result property="LVL_1" 			column="LVL_1"/>
+        <result property="LVL_1_NME"        column="LVL_1_NME"/>
+        <result property="LVL_2"            column="LVL_2"/>
+        <result property="LVL_3"            column="LVL_3"/>
+        <result property="LVL_4"            column="LVL_4"/>
+        <result property="LVL_5"            column="LVL_5"/>
+        <result property="CURR"             column="CURR"/>
+        <result property="AMT"              column="AMT"/>
+        <result property="E_CURR_FORMAT"    column="E_CURR_FORMAT"/>
+    </resultMap>
+
+    <!-- 비용내역 일반 마스터 조회 -->
+    <select id="selectCostMasterList" statementType="CALLABLE"
+            parameterType="com.ocic.onerp.fcm.ap.expense.dto.request.ExpenseReportRequest"
+            fetchSize="1000">
+        {call apps.acb151p0_1(
+            #{officeId, mode=IN, jdbcType=VARCHAR},
+            #{dvs, mode=IN, jdbcType=VARCHAR},
+            #{pssnDept, mode=IN, jdbcType=VARCHAR},
+            #{dateFrom, mode=IN, jdbcType=VARCHAR},
+            #{dateTo, mode=IN, jdbcType=VARCHAR},
+            #{reqPer, mode=IN, jdbcType=VARCHAR},
+            #{accCdeFrom, mode=IN, jdbcType=VARCHAR},
+            #{accCdeTo, mode=IN, jdbcType=VARCHAR},
+            #{purBasis, mode=IN, jdbcType=VARCHAR},
+            #{purType, mode=IN, jdbcType=VARCHAR},
+            #{type, mode=IN, jdbcType=VARCHAR},
+            #{approved, mode=IN, jdbcType=VARCHAR},
+            #{user, mode=IN, jdbcType=VARCHAR},
+            #{gCurr, mode=IN, jdbcType=VARCHAR},
+            #{gCurrDeci, mode=IN, jdbcType=VARCHAR},
+            #{gCurrFormat, mode=IN, jdbcType=VARCHAR},
+            #{result, mode=OUT, jdbcType=CURSOR, javaType=java.sql.ResultSet, resultMap=ExpenseReportMasterResultMap}
+        )}
+    </select>
+
+    <resultMap id="ExpenseReportDetailResultMap" type="java.util.HashMap">
+        <result property="LVL_1"               column="LVL_1"/>
+        <result property="LVL_2"               column="LVL_2"/>
+        <result property="LVL_3"               column="LVL_3"/>
+        <result property="LVL_4"               column="LVL_4"/>
+        <result property="LVL_5"               column="LVL_5"/>
+        <result property="LVL_1_NME"           column="LVL_1_NME"/>
+        <result property="LVL_2_NME"           column="LVL_2_NME"/>
+        <result property="LVL_3_NME"           column="LVL_3_NME"/>
+        <result property="LVL_4_NME"           column="LVL_4_NME"/>
+        <result property="LVL_5_NME"           column="LVL_5_NME"/>
+        <result property="SRC_KEY"             column="SRC_KEY"/>
+        <result property="SEQ"                 column="SEQ"/>
+        <result property="DESCRIPTION"         column="DESCRIPTION"/>
+        <result property="CURR"                column="CURR"/>
+        <result property="DR_AMT"              column="DR_AMT"/>
+        <result property="CR_AMT"              column="CR_AMT"/>
+        <result property="GL_KEY"              column="GL_KEY"/>
+        <result property="ACC_CDE"             column="ACC_CDE"/>
+        <result property="ACC_NME"             column="ACC_NME"/>
+        <result property="PSSN_DEPT"           column="PSSN_DEPT"/>
+        <result property="PSSN_DEPT_NME"       column="PSSN_DEPT_NME"/>
+        <result property="PROJECT"             column="PROJECT"/>
+        <result property="PROJECT_NME"         column="PROJECT_NME"/>
+        <result property="ACC_MGMT_NBR1_NME"   column="ACC_MGMT_NBR1_NME"/>
+        <result property="E_CURR_FORMAT"       column="E_CURR_FORMAT"/>
+    </resultMap>
+
+    <!-- 비용내역 일반 디테일 조회 -->
+    <select id="selectCostDetailList" statementType="CALLABLE"
+            parameterType="com.ocic.onerp.fcm.ap.expense.dto.request.ExpenseReportRequest"
+            fetchSize="1000">
+        {call apps.acb151p0_2(
+            #{officeId, mode=IN, jdbcType=VARCHAR},
+            #{dvs, mode=IN, jdbcType=VARCHAR},
+            #{pssnDept, mode=IN, jdbcType=VARCHAR},
+            #{dateFrom, mode=IN, jdbcType=VARCHAR},
+            #{dateTo, mode=IN, jdbcType=VARCHAR},
+            #{reqPer, mode=IN, jdbcType=VARCHAR},
+            #{accCdeFrom, mode=IN, jdbcType=VARCHAR},
+            #{accCdeTo, mode=IN, jdbcType=VARCHAR},
+            #{purBasis, mode=IN, jdbcType=VARCHAR},
+            #{purType, mode=IN, jdbcType=VARCHAR},
+            #{type, mode=IN, jdbcType=VARCHAR},
+            #{approved, mode=IN, jdbcType=VARCHAR},
+            #{user, mode=IN, jdbcType=VARCHAR},
+            #{lvl1, mode=IN, jdbcType=VARCHAR},
+            #{gCurr, mode=IN, jdbcType=VARCHAR},
+            #{gCurrDeci, mode=IN, jdbcType=VARCHAR},
+            #{gCurrFormat, mode=IN, jdbcType=VARCHAR},
+            #{result, mode=OUT, jdbcType=CURSOR, javaType=java.sql.ResultSet, resultMap=ExpenseReportDetailResultMap}
+        )}
+    </select>
+
+    <resultMap id="ExpenseReportMonthResultMap" type="java.util.HashMap">
+        <result property="LVL_1"          column="LVL_1"/>
+        <result property="LVL_2"          column="LVL_2"/>
+        <result property="LVL_3"          column="LVL_3"/>
+        <result property="LVL_4"          column="LVL_4"/>
+        <result property="LVL_5"          column="LVL_5"/>
+        <result property="LVL_1_NME"      column="LVL_1_NME"/>
+        <result property="LVL_2_NME"      column="LVL_2_NME"/>
+        <result property="LVL_3_NME"      column="LVL_3_NME"/>
+        <result property="LVL_4_NME"      column="LVL_4_NME"/>
+        <result property="LVL_5_NME"      column="LVL_5_NME"/>
+        <result property="CURR"           column="CURR"/>
+        <result property="E_CURR_FORMAT"  column="E_CURR_FORMAT"/>
+        <result property="YYYYMM"         column="YYYYMM"/>
+        <result property="AMT"            column="AMT"/>
+        <result property="USER"           column="USER"/>
+    </resultMap>
+
+    <!-- 비용내역 월별 조회 -->
+    <select id="selectCostMonthList" statementType="CALLABLE"
+            parameterType="com.ocic.onerp.fcm.ap.expense.dto.request.ExpenseReportRequest"
+            fetchSize="1000">
+        {call apps.acb151p0_3(
+            #{officeId, mode=IN, jdbcType=VARCHAR},
+            #{dvs, mode=IN, jdbcType=VARCHAR},
+            #{pssnDept, mode=IN, jdbcType=VARCHAR},
+            #{dateFrom, mode=IN, jdbcType=VARCHAR},
+            #{dateTo, mode=IN, jdbcType=VARCHAR},
+            #{reqPer, mode=IN, jdbcType=VARCHAR},
+            #{accCdeFrom, mode=IN, jdbcType=VARCHAR},
+            #{accCdeTo, mode=IN, jdbcType=VARCHAR},
+            #{purBasis, mode=IN, jdbcType=VARCHAR},
+            #{purType, mode=IN, jdbcType=VARCHAR},
+            #{type, mode=IN, jdbcType=VARCHAR},
+            #{approved, mode=IN, jdbcType=VARCHAR},
+            #{user, mode=IN, jdbcType=VARCHAR},
+            #{gCurr, mode=IN, jdbcType=VARCHAR},
+            #{gCurrDeci, mode=IN, jdbcType=VARCHAR},
+            #{gCurrFormat, mode=IN, jdbcType=VARCHAR},
+            #{result, mode=OUT, jdbcType=CURSOR, javaType=java.sql.ResultSet, resultMap=ExpenseReportMonthResultMap}
+        )}
+    </select>
+
+    <resultMap id="ExpenseReportProcessResultMap" type="java.util.HashMap">
+        <result property="LVL_1"         column="LVL_1"/>
+        <result property="LVL_2"         column="LVL_2"/>
+        <result property="LVL_3"         column="LVL_3"/>
+        <result property="LVL_4"         column="LVL_4"/>
+        <result property="LVL_5"         column="LVL_5"/>
+        <result property="LVL_1_NME"     column="LVL_1_NME"/>
+        <result property="LVL_2_NME"     column="LVL_2_NME"/>
+        <result property="LVL_3_NME"     column="LVL_3_NME"/>
+        <result property="LVL_4_NME"     column="LVL_4_NME"/>
+        <result property="LVL_5_NME"     column="LVL_5_NME"/>
+        <result property="CURR"          column="CURR"/>
+        <result property="E_CURR_FORMAT" column="E_CURR_FORMAT"/>
+        <result property="YYYYMM"        column="YYYYMM"/>
+        <result property="CST_CDE"       column="CST_CDE"/>
+        <result property="CST_NME"       column="CST_NME"/>
+        <result property="AMT"           column="AMT"/>
+        <result property="USER"          column="USER"/>
+    </resultMap>
+
+    <!-- 비용내역 공정별 조회 -->
+    <select id="selectCostProcessList" statementType="CALLABLE"
+            parameterType="com.ocic.onerp.fcm.ap.expense.dto.request.ExpenseReportRequest"
+            fetchSize="1000">
+        {call apps.acb151p0_4(
+            #{officeId, mode=IN, jdbcType=VARCHAR},
+            #{dvs, mode=IN, jdbcType=VARCHAR},
+            #{pssnDept, mode=IN, jdbcType=VARCHAR},
+            #{dateFrom, mode=IN, jdbcType=VARCHAR},
+            #{dateTo, mode=IN, jdbcType=VARCHAR},
+            #{reqPer, mode=IN, jdbcType=VARCHAR},
+            #{accCdeFrom, mode=IN, jdbcType=VARCHAR},
+            #{accCdeTo, mode=IN, jdbcType=VARCHAR},
+            #{purBasis, mode=IN, jdbcType=VARCHAR},
+            #{purType, mode=IN, jdbcType=VARCHAR},
+            #{type, mode=IN, jdbcType=VARCHAR},
+            #{approved, mode=IN, jdbcType=VARCHAR},
+            #{user, mode=IN, jdbcType=VARCHAR},
+            #{gCurr, mode=IN, jdbcType=VARCHAR},
+            #{gCurrDeci, mode=IN, jdbcType=VARCHAR},
+            #{gCurrFormat, mode=IN, jdbcType=VARCHAR},
+            #{result, mode=OUT, jdbcType=CURSOR, javaType=java.sql.ResultSet, resultMap=ExpenseReportProcessResultMap}
+        )}
+    </select>
+
+</mapper>

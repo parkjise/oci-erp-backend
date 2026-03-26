@@ -1,0 +1,1255 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+    프로젝트 명  : ONERP
+    파일 명     : InputSalesRegistMapper.xml (fcm-service)
+    설명        : 입력매출 등록 SQL 매퍼 (ANSI SQL 기준)
+    변경이력    :
+    - 2026.01.14 :  (최초 작성)
+-->
+<mapper namespace="com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper">
+
+    <!-- 매출 마스터 ID 시퀀스 조회 -->
+    <select id="selectSlsMstId" resultType="long">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.selectSlsMstId : 매출 마스터 ID 시퀀스 조회 */
+        SELECT SASLSMST_S.NEXTVAL FROM DUAL
+    </select>
+
+    <!-- 매출 상세 ID 시퀀스 조회 -->
+    <select id="selectSlsDtlId" resultType="long">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.selectSlsDtlId : 매출 상세 ID 시퀀스 조회 */
+        SELECT SASLSDTL_S.NEXTVAL FROM DUAL
+    </select>
+
+    <!-- 매출 헤더 조회 (AS-IS와 동일) -->
+    <select id="selectSalesHeader" resultType="com.ocic.onerp.fcm.ar.sales.dto.response.InputSalesRegistHeaderResponse">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.selectSalesHeader : 매출 헤더 조회 */
+        SELECT  M.SLS_MST_ID,
+                M.SLS_MST_PRE_ID,
+                M.OFFICE_ID,
+                M.ORG_ID,
+                M.SALES_NO,
+                M.SALES_TYPE,
+                M.INVOICE_TYPE,
+                TO_CHAR(M.SALES_DATE, 'YYYYMMDD') AS SALES_DATE,
+                M.CUSTNO,
+                C.CUSTNAME,
+                C.PNAME,
+                C.REGTNO,
+                M.BILL_CUSTNO,
+                C2.CUSTNAME AS BILL_CUSTNAME,
+                C2.PNAME AS BILL_PNAME,
+                C2.REGTNO AS BILL_REGTNO,
+                C2.BIN_NO AS BILL_BIN_NO,
+                M.PAY_CUSTNO,
+                C3.CUSTNAME AS PAY_CUSTNAME,
+                C3.REGTNO AS PAY_REGTNO,
+                M.COMPLETE,
+                M.SALES_PERSON,
+                F_GET_EMP_NAME(M.OFFICE_ID, M.SALES_PERSON) AS SALES_PERSON_NAME,
+                M.SALES_DEPT,
+                F_GET_DEPT_NAME(M.OFFICE_ID, M.SALES_DEPT) AS SALES_DEPT_NAME,
+                M.CURR,
+                M.EX_RATE_TYPE,
+                M.EX_RATE,
+                M.REVENUE_AMT,
+                M.VAT_AMT,
+                M.RECEIVABLE_AMT,
+                M.REVENUE_AMT_KR,
+                M.VAT_AMT_KR,
+                M.RECEIVABLE_AMT_KR,
+                M.ORD_TYPE,
+                F_GET_CMETC_NAME(M.OFFICE_ID, 'ORDTYP', M.ORD_TYPE) AS ORD_TYPE_NME,
+                M.ORD_KIND,
+                F_GET_CMETC_NAME(M.OFFICE_ID, 'ORDKND', M.ORD_KIND) AS ORD_KIND_NME,
+                M.PAYMENT_TERMS,
+                M.SPLIT_YN,
+                M.ACC_SLP_ID,
+                M.VAT_CODE,
+                M.RECEIPT_AMT,
+                M.RECEIPT_AMT_KR,
+                (M.RECEIVABLE_AMT - NVL(M.RECEIPT_AMT, 0)) AS REMAIN_AMT,
+                TO_CHAR(M.DUE_DATE, 'YYYYMMDD') AS DUE_DATE,
+                M.SHIP_CUSTNO,
+                C4.SHIP_ID,
+                C4.SHIP_ADDR,
+                DECODE(NVL(H.BLT_DEPT_ACK_SLP, ' '), ' ', '', H.BLT_DEPT_ACK_SLP||'-'||H.BLT_DATE_ACK_SLP||'-'||LTRIM(TO_CHAR(H.SER_ACK_SLP))) AS GL_SLIP_NO,
+                H.BLT_OFFICE_ID,
+                H.BLT_DEPT_ACK_SLP,
+                H.BLT_DATE_ACK_SLP,
+                H.SER_ACK_SLP,
+                M.DESCRIPTION,
+                M.VAT_NUMBER,
+                M.REC_ACC_CODE,
+                F_GET_ACC_NAME(M.OFFICE_ID, M.REC_ACC_CODE) AS REC_ACC_NAME,
+                F_GET_CMETC_NAME(M.OFFICE_ID, 'NATION', C.NATIONAL_CDE) AS COUNTRY_NAME,
+                C.CHANNEL,
+                M.CHANNEL1,
+                M.CHANNEL2,
+                M.CHANNEL3,
+                M.DISPOSAL_ORG_ID,
+                M.ATTRIBUTE1,
+                M.ATTRIBUTE2,
+                M.ATTRIBUTE3,
+                M.ATTRIBUTE4,
+                M.ATTRIBUTE5,
+                M.ATTRIBUTE6,
+                M.ATTRIBUTE7,
+                M.ATTRIBUTE8,
+                M.ATTRIBUTE9,
+                M.ATTRIBUTE10,
+                TO_CHAR(M.GL_DATE, 'YYYYMMDD') AS GL_DATE,
+                M.ORD_NO,
+                M.ORD_SEQ,
+                NVL(M.RECEIVABLE_AMT, 0) - NVL(M.RECEIPT_AMT, 0) AS JAN_AMT,
+                NVL(M.RECEIVABLE_AMT_KR, 0) - NVL(M.RECEIPT_AMT_KR, 0) AS JAN_KR_AMT,
+                M.DVS,
+                M.TRANS_TYPE,
+                T.TYPE_NAME AS TRANS_NAME,
+                T.TYPE_NAME AS TRANS_NAME2,
+                T.ACC_CODE AS TRANS_ACC_CODE,
+                T.REC_ACC_CODE AS TRANS_REC_ACC_CODE,
+                M.VAT_CODE AS TAX_CODE,
+                M.ASSET_CODE,
+                M.USER_ID,
+                TO_CHAR(M.WRK_DATE, 'YYYYMMDD') AS WRK_DATE,
+                F_GET_POST_YN(M.ACC_SLP_ID) AS POST_YN,
+                F_GET_ACVAT_AR_TRANS(M.OFFICE_ID, M.VAT_NUMBER) AS TAX_TRANS_YN,
+                T.ORD_KIND_CODE AS ITEM_KIND_CODE,
+                F_GET_VAT_NAME(M.OFFICE_ID, M.VAT_CODE) AS TAX_NAME,
+                F_GET_VAT_CATE1(M.OFFICE_ID, M.VAT_CODE) AS TAX_CATE1,
+                TO_CHAR(M.ATTRIBUTE7, 'YYYYMMDD') AS SHIP_DATE,
+                F_GET_MAX_EVALU(M.OFFICE_ID, 'AR', M.SLS_MST_ID) AS MAX_EVALU_DATE,
+                F_GET_CURR_FORMAT(M.OFFICE_ID, M.CURR) AS E_CURR_FORMAT,
+                F_GET_CURR_PRECISION(M.OFFICE_ID, M.CURR) AS E_CURR_DECI,
+                LPAD(#{asGCurr}, 3, ' ') AS G_CURR,
+                #{asGCurrDeci} AS G_CURR_DECI,
+                LPAD(#{asGCurrFormat}, 10, ' ') AS G_CURR_FORMAT,
+                F_GET_APPRO_STATUS(M.DOC_ID) AS STATUS,
+                M.CREATED_BY,
+                M.CREATION_DATE,
+                M.LAST_UPDATED_BY,
+                TO_CHAR(M.LAST_UPDATE_DATE, 'YYYY-MM-DD HH24:MI:SS') AS LAST_UPDATE_DATE,
+                M.PROGRAM_ID,
+                M.TERMINAL_ID,
+                M.DOC_ID,
+                M.EAT_KEY,
+                GW.STATUS_CODE AS APP_STATUS,
+                (SELECT G.NAME1 FROM ONERP_CODES G WHERE G.MODULE='EA' AND G.TYPE='EDI008' AND G.CODE=GW.STATUS_CODE) AS APP_STATUS_NAME,
+                M.USER_DEPT,
+                F_GET_DEPT_NAME(M.OFFICE_ID, NVL(M.USER_DEPT, M.SALES_DEPT)) AS USER_DEPT_NAME,
+                F_GET_ASSET_NAME(M.OFFICE_ID, M.ASSET_CODE) AS ASSET_NAME,
+                F_GET_ACC_NAME(M.OFFICE_ID, T.ACC_CODE) AS TRANS_ACC_NAME,
+                F_GET_EMP_NAME(M.OFFICE_ID, M.LAST_UPDATED_BY) AS LAST_UPDATED_BY_NAME,
+                F_GET_EMP_DEPT_NAME(M.OFFICE_ID, M.LAST_UPDATED_BY) AS LAST_UPDATED_BY_DEPT_NAME,
+                NVL(A.FIN_GDS_GRP_OPT, '2') AS FIN_GDS_GRP_OPT,
+                F_GET_AR_BALANCE(#{asSlsMstId}) AS BALANCE,
+                F_CHK_EX_EVALUATION(#{asOfficeId}, 'AR', #{asSlsMstId}) AS EX_EVALU
+        FROM    SASLSMST M
+                LEFT OUTER JOIN ONERP_APP_DOCUMENT GW ON (M.DOC_ID = GW.DOC_ID)
+                LEFT JOIN CD_CUSTOMER C ON M.OFFICE_ID = C.OFFICE_ID AND M.CUSTNO = C.CUSTNO
+                LEFT JOIN CD_CUSTOMER C2 ON M.OFFICE_ID = C2.OFFICE_ID AND M.BILL_CUSTNO = C2.CUSTNO
+                LEFT JOIN CD_CUSTOMER C3 ON M.OFFICE_ID = C3.OFFICE_ID AND M.PAY_CUSTNO = C3.CUSTNO
+                LEFT JOIN CD_CUSTOMER_SHIP C4 ON M.OFFICE_ID = C4.OFFICE_ID AND M.BILL_CUSTNO = C4.CUSTNO AND M.SHIP_CUSTNO = C4.SHIP_CUSTNO
+                LEFT JOIN ACACKSLPH H ON M.ACC_SLP_ID = H.SLP_HEADER_ID
+                LEFT JOIN TRANSACTION_TYPE T ON M.OFFICE_ID = T.OFFICE_ID AND M.TRANS_TYPE = T.TRANSACTION_ID
+                LEFT JOIN ACACCCDE A ON T.OFFICE_ID = A.OFFICE_ID AND T.ACC_CODE = A.ACC_CODE
+        WHERE   M.SLS_MST_ID = #{asSlsMstId}
+    </select>
+
+    <!-- 매출 헤더 조회 (매출번호로) -->
+    <select id="selectSalesHeaderBySalesNo" resultType="com.ocic.onerp.fcm.ar.sales.dto.response.InputSalesRegistHeaderResponse">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.selectSalesHeaderBySalesNo : 매출 헤더 조회 (매출번호로) */
+        SELECT  M.SLS_MST_ID,
+                M.SLS_MST_PRE_ID,
+                M.OFFICE_ID,
+                M.ORG_ID,
+                M.SALES_NO,
+                TO_CHAR(M.SALES_DATE, 'YYYYMMDD') AS SALES_DATE,
+                M.SALES_TYPE,
+                M.INVOICE_TYPE,
+                M.CUSTNO,
+                M.CUSTNAME,
+                M.REGTNO,
+                M.BILL_CUSTNO,
+                M.BILL_CUSTNAME,
+                M.BILL_PNAME,
+                M.BILL_REGTNO,
+                M.BILL_BIN_NO,
+                M.PAY_CUSTNO,
+                M.PAY_CUSTNAME,
+                M.PAY_REGTNO,
+                M.SHIP_CUSTNO,
+                M.SHIP_ADDR,
+                M.SALES_PERSON,
+                F_GET_EMP_NAME(M.OFFICE_ID, M.SALES_PERSON) AS SALES_PERSON_NAME,
+                M.SALES_DEPT,
+                F_GET_DEPT_NAME(M.OFFICE_ID, M.SALES_DEPT) AS SALES_DEPT_NAME,
+                M.USER_DEPT,
+                F_GET_DEPT_NAME(M.OFFICE_ID, M.USER_DEPT) AS USER_DEPT_NAME,
+                M.CURR,
+                M.EX_RATE_TYPE,
+                M.EX_RATE,
+                M.REVENUE_AMT,
+                M.VAT_AMT,
+                M.RECEIVABLE_AMT,
+                M.REVENUE_AMT_KR,
+                M.VAT_AMT_KR,
+                M.RECEIVABLE_AMT_KR,
+                M.RECEIPT_AMT,
+                M.RECEIPT_AMT_KR,
+                M.JAN_AMT,
+                M.JAN_KR_AMT,
+                M.PAYMENT_TERMS,
+                TO_CHAR(M.DUE_DATE, 'YYYYMMDD') AS DUE_DATE,
+                TO_CHAR(M.GL_DATE, 'YYYYMMDD') AS GL_DATE,
+                M.GL_SLIP_NO,
+                M.POST_YN,
+                M.VAT_NUMBER,
+                M.TAX_TRANS_YN,
+                M.TRANS_TYPE,
+                M.TRANS_NAME,
+                M.TRANS_NAME2,
+                M.TRANS_ACC_CODE,
+                F_GET_ACC_NAME(M.OFFICE_ID, M.TRANS_ACC_CODE) AS TRANS_ACC_NAME,
+                M.REC_ACC_CODE,
+                F_GET_ACC_NAME(M.OFFICE_ID, M.REC_ACC_CODE) AS REC_ACC_NAME,
+                M.VAT_CODE,
+                M.VAT_RATE,
+                M.VAT_ACCT_CODE,
+                F_GET_ACC_NAME(M.OFFICE_ID, M.VAT_ACCT_CODE) AS VAT_ACCT_NAME,
+                M.DISPOSAL_ORG_ID,
+                M.CHANNEL,
+                M.CHANNEL1,
+                M.CHANNEL2,
+                M.CHANNEL3,
+                M.COUNTRY_NAME,
+                M.ASSET_CODE,
+                M.ASSET_NAME,
+                M.ITEM_KIND_CODE,
+                M.DESCRIPTION,
+                TO_CHAR(M.SHIP_DATE, 'YYYYMMDD') AS SHIP_DATE,
+                M.ATTRIBUTE1,
+                M.ATTRIBUTE2,
+                M.ATTRIBUTE3,
+                M.ATTRIBUTE6,
+                M.ORD_NO,
+                M.ORD_SEQ,
+                M.ORD_TYPE,
+                M.ORD_TYPE_NME,
+                M.ORD_KIND,
+                F_GET_CMETC_NAME(M.OFFICE_ID, 'ORDKND', M.ORD_KIND) AS ORD_KIND_NME,
+                M.COMPLETE,
+                M.DOC_ID,
+                M.APP_STATUS,
+                M.APP_STATUS_NAME,
+                F_GET_CURR_FORMAT(M.OFFICE_ID, M.CURR) AS E_CURR_FORMAT,
+                F_GET_CURR_PRECISION(M.OFFICE_ID, M.CURR) AS E_CURR_DECI,
+                LPAD(#{asGCurr}, 3, ' ') AS G_CURR,
+                #{asGCurrDeci} AS G_CURR_DECI,
+                LPAD(#{asGCurrFormat}, 10, ' ') AS G_CURR_FORMAT,
+                M.CREATED_BY,
+                TO_CHAR(M.CREATION_DATE, 'YYYY-MM-DD HH24:MI:SS') AS CREATION_DATE,
+                M.LAST_UPDATED_BY,
+                F_GET_EMP_NAME(M.OFFICE_ID, M.LAST_UPDATED_BY) AS LAST_UPDATED_BY_NAME,
+                F_GET_EMP_DEPT_NAME(M.OFFICE_ID, M.LAST_UPDATED_BY) AS LAST_UPDATED_BY_DEPT_NAME,
+                TO_CHAR(M.LAST_UPDATE_DATE, 'YYYY-MM-DD HH24:MI:SS') AS LAST_UPDATE_DATE
+        FROM    SASLSMST M
+        WHERE   M.OFFICE_ID = #{asOfficeId}
+        AND     M.SALES_NO = #{salesNo}
+    </select>
+
+    <!-- 매출 상세 목록 조회 (AS-IS와 동일) -->
+    <select id="selectSalesDetailList" resultType="com.ocic.onerp.fcm.ar.sales.dto.response.InputSalesRegistDetailResponse">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.selectSalesDetailList : 매출 상세 목록 조회 */
+        SELECT  D.SLS_DTL_ID,
+                D.SLS_MST_ID,
+                D.MATCODE,
+                F_GET_ITEM_NAME(M.OFFICE_ID, M.ORG_ID, D.MATCODE) AS MATNAME,
+                M.ORG_ID,
+                D.ITEM_UNIT,
+                D.ITEM_QTY,
+                D.CURR,
+                D.EX_RATE_TYPE,
+                D.EX_RATE,
+                D.ITEM_PRICE,
+                D.ITEM_AMT,
+                D.VAT_CODE,
+                F_GET_VAT_NAME(M.OFFICE_ID, D.VAT_CODE) AS VAT_NAME,
+                F_GET_VAT_RATE(M.OFFICE_ID, M.VAT_CODE) AS VAT_RATE,
+                D.VAT_AMT,
+                D.ITEM_AMT_KR,
+                D.VAT_AMT_KR,
+                D.USER_ID,
+                D.WRK_DATE,
+                D.ITEM_ACCT_CODE,
+                F_GET_ACC_NAME(M.OFFICE_ID, D.ITEM_ACCT_CODE) AS ITEM_ACCT_NAME,
+                D.VAT_ACCT_CODE,
+                F_GET_ACC_NAME(M.OFFICE_ID, D.VAT_ACCT_CODE) AS VAT_ACCT_NAME,
+                D.DESCRIPTION,
+                M.COMPLETE,
+                D.DISCOUNT,
+                D.DISCOUNT_KR,
+                D.DR_CR_TYPE,
+                D.ATTRIBUTE1,
+                D.ATTRIBUTE2,
+                D.ATTRIBUTE3,
+                D.ATTRIBUTE4,
+                (SELECT MAX(NAME1)
+                 FROM CMCODE C
+                 WHERE C.GROUP_ITEM = 'ITMGRP2'
+                 AND C.CODE_ITEM = D.ATTRIBUTE4) AS ITMGRP2_NME,
+                F_GET_ITEM_MATCLASS(M.OFFICE_ID, 'MHD', D.MATCODE) AS MAT_KIND,
+                D.ATTRIBUTE5,
+                D.ATTRIBUTE6,
+                D.ATTRIBUTE7,
+                D.ATTRIBUTE9,
+                D.ATTRIBUTE10,
+                D.ORD_NO,
+                D.ORD_SEQ,
+                M.CHANNEL1,
+                M.CHANNEL2,
+                M.CHANNEL3,
+                D.ATTRIBUTE8,
+                M.ACC_SLP_ID,
+                GW.STATUS_CODE AS APP_STATUS,
+                F_GET_DEPT_NAME(M.OFFICE_ID, D.ATTRIBUTE8) AS SALES_DEPT_NAME,
+                TO_CHAR(D.ATTRIBUTE6, 'YYYYMMDD') AS SHIP_DATE,
+                F_GET_CURR_FORMAT(M.OFFICE_ID, D.CURR) AS E_CURR_FORMAT,
+                F_GET_CURR_PRECISION(M.OFFICE_ID, D.CURR) AS E_CURR_DECI,
+                LPAD(#{asGCurr}, 3, ' ') AS G_CURR,
+                #{asGCurrDeci} AS G_CURR_DECI,
+                LPAD(#{asGCurrFormat}, 10, ' ') AS G_CURR_FORMAT,
+                D.CREATED_BY,
+                D.CREATION_DATE,
+                D.LAST_UPDATED_BY,
+                D.LAST_UPDATE_DATE,
+                D.PROGRAM_ID,
+                D.TERMINAL_ID,
+                M.GL_DATE
+        FROM    SASLSDTL D
+                INNER JOIN SASLSMST M ON M.SLS_MST_ID = D.SLS_MST_ID
+                LEFT OUTER JOIN ONERP_APP_DOCUMENT GW ON (M.DOC_ID = GW.DOC_ID)
+        WHERE   M.SLS_MST_ID = #{asSlsMstId}
+        ORDER BY D.SLS_DTL_ID
+    </select>
+
+    <!-- 전자결재 조회 (AS-IS: selectApprovalList) -->
+    <select id="selectApprovalList" resultType="com.ocic.onerp.fcm.ar.sales.dto.response.InputSalesRegistApprovalResponse" fetchSize="1000">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.selectApprovalList : 전자결재 조회 */
+        SELECT ROWNUM AS seq,
+               sales_date AS salesDate,
+               sls_mst_id AS slsMstId,
+               dept1 AS dept1,
+               username AS username,
+               gl_date AS glDate,
+               ord_no AS ordNo,
+               cust AS cust,
+               due_date AS dueDate,
+               payment_terms AS paymentTerms,
+               regtno AS regtno,
+               account AS account,
+               dept AS dept,
+               curr AS curr,
+               dr_amt_fr AS drAmtFr,
+               cr_amt_fr AS crAmtFr,
+               bigo AS bigo,
+               tax_code AS taxCode,
+               rate AS rate,
+               dr_amt_kr AS drAmtKr,
+               cr_amt_kr AS crAmtKr,
+               itemgrp2_cde AS itemgrp2Cde,
+               itmgrp2_nme AS itmgrp2Nme
+        FROM (
+            SELECT TO_CHAR(M.SALES_DATE,'YYYY-MM-DD') AS sales_date,
+                   M.SLS_MST_ID AS sls_mst_id,
+                   F_GET_USER_DEPT(M.OFFICE_ID, M.CREATED_BY) AS dept1,
+                   F_GET_USER_NAME(M.OFFICE_ID, M.CREATED_BY) AS username,
+                   TO_CHAR(M.GL_DATE,'YYYY-MM-DD') AS gl_date,
+                   M.ORD_NO AS ord_no,
+                   F_GET_CUST_NAME(M.OFFICE_ID, M.CUSTNO) AS cust,
+                   TO_CHAR(M.DUE_DATE,'YYYY-MM-DD') AS due_date,
+                   M.PAYMENT_TERMS AS payment_terms,
+                   F_GET_CUST_REGTNO_B(M.OFFICE_ID, M.CUSTNO) AS regtno,
+                   M.REC_ACC_CODE || ' ' || F_GET_ACC_NAME(M.OFFICE_ID, M.REC_ACC_CODE) AS account,
+                   F_GET_DEPT_NAME(M.OFFICE_ID, M.SALES_DEPT) AS dept,
+                   M.CURR AS curr,
+                   DECODE(M.CURR, 'KRW', 0, M.RECEIVABLE_AMT) AS dr_amt_fr,
+                   NULL AS cr_amt_fr,
+                   M.DESCRIPTION AS bigo,
+                   F_GET_VAT_NAME(M.OFFICE_ID, M.VAT_CODE) AS tax_code,
+                   M.EX_RATE AS rate,
+                   M.RECEIVABLE_AMT_KR AS dr_amt_kr,
+                   NULL AS cr_amt_kr,
+                   NULL AS itemgrp2_cde,
+                   NULL AS itmgrp2_nme
+            FROM SASLSMST M
+            WHERE M.SLS_MST_ID = #{slsMstId}
+            UNION ALL
+            SELECT TO_CHAR(M.SALES_DATE,'YYYY-MM-DD') AS sales_date,
+                   M.SLS_MST_ID AS sls_mst_id,
+                   F_GET_USER_DEPT(M.OFFICE_ID, M.CREATED_BY) AS dept1,
+                   F_GET_USER_NAME(M.OFFICE_ID, M.CREATED_BY) AS username,
+                   TO_CHAR(M.GL_DATE,'YYYY-MM-DD') AS gl_date,
+                   M.ORD_NO AS ord_no,
+                   F_GET_CUST_NAME(M.OFFICE_ID, M.CUSTNO) AS cust,
+                   TO_CHAR(M.DUE_DATE,'YYYY-MM-DD') AS due_date,
+                   M.PAYMENT_TERMS AS payment_terms,
+                   F_GET_CUST_REGTNO_B(M.OFFICE_ID, M.CUSTNO) AS regtno,
+                   D.ITEM_ACCT_CODE || ' ' || F_GET_ACC_NAME(M.OFFICE_ID, D.ITEM_ACCT_CODE) AS account,
+                   F_GET_DEPT_NAME(M.OFFICE_ID, D.ATTRIBUTE8) AS dept,
+                   M.CURR AS curr,
+                   DECODE(D.ITEM_ACCT_CODE,
+                          (SELECT ACC_CODE
+                           FROM TRANSACTION_TYPE
+                           WHERE TRANSACTION_ID = 545
+                             AND ACC_CODE = D.ITEM_ACCT_CODE),
+                          DECODE(M.CURR, 'KRW', 0, (D.ITEM_AMT * -1)),
+                          NULL) AS dr_amt_fr,
+                   DECODE(D.ITEM_ACCT_CODE,
+                          (SELECT ACC_CODE
+                           FROM TRANSACTION_TYPE
+                           WHERE TRANSACTION_ID = 545
+                             AND ACC_CODE = D.ITEM_ACCT_CODE),
+                          0,
+                          DECODE(M.CURR, 'KRW', 0, D.ITEM_AMT)) AS cr_amt_fr,
+                   D.DESCRIPTION AS bigo,
+                   F_GET_VAT_NAME(M.OFFICE_ID, D.VAT_CODE) AS tax_code,
+                   M.EX_RATE AS rate,
+                   DECODE(D.ITEM_ACCT_CODE,
+                          (SELECT ACC_CODE
+                           FROM TRANSACTION_TYPE
+                           WHERE TRANSACTION_ID = 545
+                             AND ACC_CODE = D.ITEM_ACCT_CODE),
+                          (D.ITEM_AMT_KR * -1),
+                          NULL) AS dr_amt_kr,
+                   DECODE(D.ITEM_ACCT_CODE,
+                          (SELECT ACC_CODE
+                           FROM TRANSACTION_TYPE
+                           WHERE TRANSACTION_ID = 545
+                             AND ACC_CODE = D.ITEM_ACCT_CODE),
+                          0,
+                          D.ITEM_AMT_KR) AS cr_amt_kr,
+                   D.ATTRIBUTE4 AS itemgrp2_cde,
+                   (SELECT MAX(NAME1)
+                      FROM CMCODE C
+                     WHERE C.GROUP_ITEM = 'ITMGRP2'
+                       AND C.CODE_ITEM = D.ATTRIBUTE4) AS itmgrp2_nme
+            FROM SASLSMST M,
+                 SASLSDTL D
+            WHERE M.SLS_MST_ID = #{slsMstId}
+              AND M.SLS_MST_ID = D.SLS_MST_ID
+            UNION ALL
+            SELECT TO_CHAR(M.SALES_DATE,'YYYY-MM-DD') AS sales_date,
+                   M.SLS_MST_ID AS sls_mst_id,
+                   F_GET_DEPT_NAME(M.OFFICE_ID, F_GET_VAT_DEPT_ORG(M.OFFICE_ID, DISPOSAL_ORG_ID)) AS dept1,
+                   F_GET_USER_NAME(M.OFFICE_ID, M.CREATED_BY) AS username,
+                   TO_CHAR(M.GL_DATE,'YYYY-MM-DD') AS gl_date,
+                   M.ORD_NO AS ord_no,
+                   F_GET_CUST_NAME(M.OFFICE_ID, M.CUSTNO) AS cust,
+                   TO_CHAR(M.DUE_DATE,'YYYY-MM-DD') AS due_date,
+                   M.PAYMENT_TERMS AS payment_terms,
+                   F_GET_CUST_REGTNO_B(M.OFFICE_ID, M.CUSTNO) AS regtno,
+                   D.VAT_ACCT_CODE || ' ' || F_GET_ACC_NAME(M.OFFICE_ID, D.VAT_ACCT_CODE) AS account,
+                   F_GET_DEPT_NAME(M.OFFICE_ID, F_GET_VAT_DEPT_ORG(M.OFFICE_ID, M.DISPOSAL_ORG_ID)) AS dept,
+                   M.CURR AS curr,
+                   NULL AS dr_amt_fr,
+                   DECODE(M.CURR, 'KRW', 0, M.VAT_AMT) AS cr_amt_fr,
+                   D.DESCRIPTION AS bigo,
+                   F_GET_VAT_NAME(M.OFFICE_ID, D.VAT_CODE) AS tax_code,
+                   M.EX_RATE AS rate,
+                   NULL AS dr_amt_kr,
+                   D.VAT_AMT_KR AS cr_amt_kr,
+                   D.ATTRIBUTE4 AS itemgrp2_cde,
+                   (SELECT MAX(NAME1)
+                      FROM CMCODE C
+                     WHERE C.GROUP_ITEM = 'ITMGRP2'
+                       AND C.CODE_ITEM = D.ATTRIBUTE4) AS itmgrp2_nme
+            FROM SASLSMST M,
+                 SASLSDTL D
+            WHERE M.SLS_MST_ID = #{slsMstId}
+              AND M.SLS_MST_ID = D.SLS_MST_ID
+              AND D.VAT_CODE IS NOT NULL
+        )
+    </select>
+
+    <!-- 매출 헤더 등록 -->
+    <!-- 매출 헤더 등록 (AS-IS와 동일) -->
+    <insert id="insertSalesHeader" parameterType="com.ocic.onerp.fcm.ar.sales.dto.request.InputSalesRegistHeaderRequest">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.insertSalesHeader : 매출 헤더 등록 */
+        INSERT INTO SASLSMST (
+            SLS_MST_ID,
+            SLS_MST_PRE_ID,
+            OFFICE_ID,
+            ORG_ID,
+            SALES_NO,
+            SALES_TYPE,
+            INVOICE_TYPE,
+            SALES_DATE,
+            CUSTNO,
+            BILL_CUSTNO,
+            PAY_CUSTNO,
+            SHIP_CUSTNO,
+            COMPLETE,
+            SALES_PERSON,
+            SALES_DEPT,
+            CURR,
+            EX_RATE_TYPE,
+            EX_RATE,
+            REVENUE_AMT,
+            VAT_AMT,
+            RECEIVABLE_AMT,
+            REVENUE_AMT_KR,
+            VAT_AMT_KR,
+            RECEIVABLE_AMT_KR,
+            ORD_TYPE,
+            ORD_KIND,
+            USER_ID,
+            WRK_DATE,
+            DUE_DATE,
+            PAYMENT_TERMS,
+            DESCRIPTION,
+            SPLIT_YN,
+            ACC_SLP_ID,
+            VAT_CODE,
+            RECEIPT_AMT,
+            RECEIPT_AMT_KR,
+            DISPOSAL_ORG_ID,
+            VAT_NUMBER,
+            CHANNEL1,
+            CHANNEL2,
+            CHANNEL3,
+            ORD_NO,
+            ORD_SEQ,
+            GL_DATE,
+            REL_VALUE,
+            DVS,
+            TRANS_TYPE,
+            REC_ACC_CODE,
+            ATTRIBUTE1,
+            ATTRIBUTE2,
+            ATTRIBUTE3,
+            ATTRIBUTE4,
+            ATTRIBUTE5,
+            ATTRIBUTE6,
+            ATTRIBUTE7,
+            ATTRIBUTE8,
+            ATTRIBUTE9,
+            ATTRIBUTE10,
+            HEDGE_YN,
+            EAT_KEY,
+            DOC_ID,
+            ASSET_CODE,
+            USER_DEPT,
+            CREATED_BY,
+            CREATION_DATE,
+            LAST_UPDATED_BY,
+            LAST_UPDATE_DATE,
+            PROGRAM_ID,
+            TERMINAL_ID
+        ) VALUES (
+            #{slsMstId},
+            #{slsMstPreId},
+            #{officeId},
+            #{orgId},
+            #{salesNo},
+            #{salesType},
+            #{invoiceType},
+            TO_DATE(#{salesDate}, 'YYYYMMDD'),
+            #{custno},
+            #{billCustno},
+            #{payCustno},
+            #{shipCustno},
+            #{complete},
+            #{salesPerson},
+            #{salesDept},
+            #{curr},
+            #{exRateType},
+            #{exRate},
+            #{revenueAmt},
+            #{vatAmt},
+            #{receivableAmt},
+            #{revenueAmtKr},
+            #{vatAmtKr},
+            #{receivableAmtKr},
+            #{ordType},
+            #{ordKind},
+            #{userId},
+            SYSDATE,
+            TO_DATE(#{dueDate}, 'YYYYMMDD'),
+            #{paymentTerms},
+            #{description},
+            #{splitYn},
+            #{accSlpId},
+            #{vatCode},
+            #{receiptAmt},
+            #{receiptAmtKr},
+            #{disposalOrgId},
+            #{vatNumber},
+            #{channel1},
+            #{channel2},
+            #{channel3},
+            #{ordNo},
+            #{ordSeq},
+            TO_DATE(#{glDate}, 'YYYYMMDD'),
+            #{relValue},
+            #{dvs},
+            #{transType},
+            #{recAccCode},
+            #{attribute1},
+            #{attribute2},
+            #{attribute3},
+            #{attribute4},
+            #{attribute5},
+            #{attribute6},
+            #{attribute7},
+            #{attribute8},
+            #{attribute9},
+            #{attribute10},
+            #{hedgeYn},
+            #{eatKey},
+            #{docId},
+            #{assetCode},
+            #{userDept},
+            #{createdBy},
+            SYSDATE,
+            #{lastUpdatedBy},
+            SYSDATE,
+            #{programId},
+            #{terminalId}
+        )
+    </insert>
+
+    <!-- 매출 헤더 수정 (AS-IS와 동일) -->
+    <update id="updateSalesHeader" parameterType="com.ocic.onerp.fcm.ar.sales.dto.request.InputSalesRegistHeaderRequest">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.updateSalesHeader : 매출 헤더 수정 */
+        UPDATE SASLSMST
+        SET  SLS_MST_PRE_ID = #{slsMstPreId},
+            OFFICE_ID = #{officeId},
+            ORG_ID = #{orgId},
+            SALES_NO = #{salesNo},
+            SALES_TYPE = #{salesType},
+            INVOICE_TYPE = #{invoiceType},
+            SALES_DATE = TO_DATE(#{salesDate}, 'YYYYMMDD'),
+            CUSTNO = #{custno},
+            BILL_CUSTNO = #{billCustno},
+            PAY_CUSTNO = #{payCustno},
+            SHIP_CUSTNO = #{shipCustno},
+            COMPLETE = #{complete},
+            SALES_PERSON = #{salesPerson},
+            SALES_DEPT = #{salesDept},
+            CURR = #{curr},
+            EX_RATE_TYPE = #{exRateType},
+            EX_RATE = #{exRate},
+            REVENUE_AMT = #{revenueAmt},
+            VAT_AMT = #{vatAmt},
+            RECEIVABLE_AMT = #{receivableAmt},
+            REVENUE_AMT_KR = #{revenueAmtKr},
+            VAT_AMT_KR = #{vatAmtKr},
+            RECEIVABLE_AMT_KR = #{receivableAmtKr},
+            ORD_TYPE = #{ordType},
+            ORD_KIND = #{ordKind},
+            USER_ID = #{userId},
+            <!-- WRK_DATE는 업데이트하지 않음 (AS-IS 주석 처리됨) -->
+            DUE_DATE = TO_DATE(#{dueDate}, 'YYYYMMDD'),
+            PAYMENT_TERMS = #{paymentTerms},
+            DESCRIPTION = #{description},
+            SPLIT_YN = #{splitYn},
+            ACC_SLP_ID = #{accSlpId},
+            VAT_CODE = #{vatCode},
+            RECEIPT_AMT = #{receiptAmt},
+            RECEIPT_AMT_KR = #{receiptAmtKr},
+            DISPOSAL_ORG_ID = #{disposalOrgId},
+            VAT_NUMBER = #{vatNumber},
+            CHANNEL1 = #{channel1},
+            CHANNEL2 = #{channel2},
+            CHANNEL3 = #{channel3},
+            ORD_NO = #{ordNo},
+            ORD_SEQ = #{ordSeq},
+            GL_DATE = TO_DATE(#{glDate}, 'YYYYMMDD'),
+            REL_VALUE = #{relValue},
+            DVS = #{dvs},
+            TRANS_TYPE = #{transType},
+            REC_ACC_CODE = #{recAccCode},
+            ATTRIBUTE1 = #{attribute1},
+            ATTRIBUTE2 = #{attribute2},
+            ATTRIBUTE3 = #{attribute3},
+            ATTRIBUTE4 = #{attribute4},
+            ATTRIBUTE5 = #{attribute5},
+            ATTRIBUTE6 = #{attribute6},
+            ATTRIBUTE7 = #{attribute7},
+            ATTRIBUTE8 = #{attribute8},
+            ATTRIBUTE9 = #{attribute9},
+            ATTRIBUTE10 = #{attribute10},
+            HEDGE_YN = #{hedgeYn},
+            EAT_KEY = #{eatKey},
+            DOC_ID = #{docId},
+            ASSET_CODE = #{assetCode},
+            USER_DEPT = #{userDept},
+            LAST_UPDATED_BY = #{lastUpdatedBy},
+            LAST_UPDATE_DATE = SYSDATE,
+            PROGRAM_ID = #{programId},
+            TERMINAL_ID = #{terminalId}
+        WHERE SLS_MST_ID = #{slsMstId}
+    </update>
+
+    <!-- 매출 헤더 삭제 (AS-IS와 동일) -->
+    <delete id="deleteSalesHeader" parameterType="long">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.deleteSalesHeader : 매출 헤더 삭제 */
+        DELETE
+        FROM SASLSMST
+        WHERE SLS_MST_ID = #{slsMstId}
+    </delete>
+
+    <!-- 매출 상세 등록 (AS-IS와 동일) -->
+    <insert id="insertSalesDetail" parameterType="com.ocic.onerp.fcm.ar.sales.dto.request.InputSalesRegistDetailRequest">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.insertSalesDetail : 매출 상세 등록 */
+        INSERT INTO SASLSDTL (
+            SLS_DTL_ID,
+            SLS_MST_ID,
+            MATCODE,
+            ITEM_UNIT,
+            ITEM_QTY,
+            CURR,
+            EX_RATE_TYPE,
+            EX_RATE,
+            ITEM_PRICE,
+            ITEM_AMT,
+            VAT_CODE,
+            VAT_AMT,
+            ITEM_AMT_KR,
+            VAT_AMT_KR,
+            USER_ID,
+            WRK_DATE,
+            ITEM_ACCT_CODE,
+            VAT_ACCT_CODE,
+            DESCRIPTION,
+            DISCOUNT,
+            DISCOUNT_KR,
+            DR_CR_TYPE,
+            ORD_NO,
+            ORD_SEQ,
+            ATTRIBUTE1,
+            ATTRIBUTE2,
+            ATTRIBUTE3,
+            ATTRIBUTE4,
+            ATTRIBUTE5,
+            ATTRIBUTE6,
+            ATTRIBUTE7,
+            ATTRIBUTE8,
+            ATTRIBUTE9,
+            ATTRIBUTE10,
+            SHIP_ID,
+            END_USER,
+            CREATED_BY,
+            CREATION_DATE,
+            LAST_UPDATED_BY,
+            LAST_UPDATE_DATE,
+            PROGRAM_ID,
+            TERMINAL_ID
+        ) VALUES (
+            #{slsDtlId},
+            #{slsMstId},
+            #{matcode},
+            #{itemUnit},
+            #{itemQty},
+            #{curr},
+            #{exRateType},
+            #{exRate},
+            #{itemPrice},
+            #{itemAmt},
+            #{vatCode},
+            #{vatAmt},
+            #{itemAmtKr},
+            #{vatAmtKr},
+            #{userId},
+            SYSDATE,
+            #{itemAcctCode},
+            #{vatAcctCode},
+            #{description},
+            #{discount},
+            #{discountKr},
+            #{drCrType},
+            #{ordNo},
+            #{ordSeq},
+            #{attribute1},
+            #{attribute2},
+            #{attribute3},
+            #{attribute4},
+            #{attribute5},
+            #{attribute6},
+            #{attribute7},
+            #{attribute8},
+            #{attribute9},
+            #{attribute10},
+            #{shipId},
+            #{endUser},
+            #{createdBy},
+            SYSDATE,
+            #{lastUpdatedBy},
+            SYSDATE,
+            #{programId},
+            #{terminalId}
+        )
+    </insert>
+
+    <!-- 매출 상세 수정 (AS-IS와 동일) -->
+    <update id="updateSalesDetail" parameterType="com.ocic.onerp.fcm.ar.sales.dto.request.InputSalesRegistDetailRequest">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.updateSalesDetail : 매출 상세 수정 */
+        UPDATE SASLSDTL
+        SET MATCODE = #{matcode},
+            ITEM_UNIT = #{itemUnit},
+            ITEM_QTY = #{itemQty},
+            CURR = #{curr},
+            EX_RATE_TYPE = #{exRateType},
+            EX_RATE = #{exRate},
+            ITEM_PRICE = #{itemPrice},
+            ITEM_AMT = #{itemAmt},
+            VAT_CODE = #{vatCode},
+            VAT_AMT = #{vatAmt},
+            ITEM_AMT_KR = #{itemAmtKr},
+            VAT_AMT_KR = #{vatAmtKr},
+            USER_ID = #{userId},
+            <!-- WRK_DATE는 업데이트하지 않음 (AS-IS 주석 처리됨) -->
+            ITEM_ACCT_CODE = #{itemAcctCode},
+            VAT_ACCT_CODE = #{vatAcctCode},
+            DESCRIPTION = #{description},
+            DISCOUNT = #{discount},
+            DISCOUNT_KR = #{discountKr},
+            DR_CR_TYPE = #{drCrType},
+            ORD_NO = #{ordNo},
+            ORD_SEQ = #{ordSeq},
+            ATTRIBUTE1 = #{attribute1},
+            ATTRIBUTE2 = #{attribute2},
+            ATTRIBUTE3 = #{attribute3},
+            ATTRIBUTE4 = #{attribute4},
+            ATTRIBUTE5 = #{attribute5},
+            ATTRIBUTE6 = #{attribute6},
+            ATTRIBUTE7 = #{attribute7},
+            ATTRIBUTE8 = #{attribute8},
+            ATTRIBUTE9 = #{attribute9},
+            ATTRIBUTE10 = #{attribute10},
+            SHIP_ID = #{shipId},
+            END_USER = #{endUser},
+            LAST_UPDATED_BY = #{lastUpdatedBy},
+            LAST_UPDATE_DATE = SYSDATE,
+            PROGRAM_ID = #{programId},
+            TERMINAL_ID = #{terminalId}
+        WHERE SLS_DTL_ID = #{slsDtlId}
+          AND SLS_MST_ID = #{slsMstId}
+    </update>
+
+    <!-- 매출 상세 삭제 (AS-IS와 동일) -->
+    <delete id="deleteSalesDetail" parameterType="map">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.deleteSalesDetail : 매출 상세 삭제 */
+        DELETE
+        FROM SASLSDTL
+        WHERE SLS_MST_ID = #{slsMstId}
+          AND SLS_DTL_ID = #{slsDtlId}
+    </delete>
+
+    <!-- 매출 상세 전체 삭제 (AS-IS와 동일) -->
+    <delete id="deleteSalesDetailAll" parameterType="map">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.deleteSalesDetailAll : 매출 상세 전체 삭제 */
+        DELETE
+        FROM SASLSDTL
+        WHERE SLS_MST_ID = #{slsMstId}
+          AND SLS_DTL_ID = #{slsDtlId}
+    </delete>
+
+    <!-- 매출 확정 처리 -->
+    <update id="updateSalesComplete">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.updateSalesComplete : 매출 확정 처리 */
+        UPDATE SASLSMST SET
+            COMPLETE = #{complete},
+            LAST_UPDATED_BY = #{lastUpdatedBy},
+            LAST_UPDATE_DATE = SYSDATE
+        WHERE SLS_MST_ID = #{slsMstId}
+    </update>
+
+    <!-- 매출 전기 처리 -->
+    <update id="updateSalesPost" parameterType="Map">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.updateSalesPost : 매출 전기 처리 */
+        UPDATE SASLSMST SET
+            POST_YN = #{postYn},
+            ACC_SLP_ID = #{accSlpId},
+            GL_SLIP_NO = #{glSlipNo},
+            LAST_UPDATED_BY = #{lastUpdatedBy},
+            LAST_UPDATE_DATE = SYSDATE
+        WHERE SLS_MST_ID = #{slsMstId}
+    </update>
+
+    <!-- 매출처 관련 정보 조회 (AS-IS: selectCustnoEtc) -->
+    <select id="selectCustomerInfo" resultType="com.ocic.onerp.fcm.ar.sales.dto.response.CustomerInfoResponse">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.selectCustomerInfo : 매출처 관련 정보 조회 */
+        SELECT  MAX(B.SHIP_CUSTNO) AS SHIP_CUSTNO,
+                MAX(A.REGTNO) AS REGTNO,
+                MAX(NVL(B.SHIP_ADDR, A.ADDR)) AS SHIP_ADDR,
+                MAX(A.STLM_TERM_AR) AS TERM,
+                MAX(A.CHANNEL) AS CHANNEL,
+                MAX(A.VAT_TYPE2) AS VAT_CODE,
+                MAX(A.SALES_MAN) AS SALES_MAN,
+                MAX(A.CURRENCY) AS CURRENCY,
+                F_GET_DUE_DATE(#{asOfficeId}, TO_DATE(#{asGldate}, 'YYYYMMDD'), MAX(A.STLM_TERM_AR)) AS DUE_DATE,
+                MAX(D.CDE_NME) AS CHANNEL_NAME
+        FROM    CD_CUSTOMER A
+                LEFT JOIN CD_CUSTOMER_SHIP B ON A.CUSTNO = B.CUSTNO AND B.PRIMARY_CHK = 'Y'
+                LEFT JOIN (SELECT CDE_NME, CDE FROM SAETC WHERE CDE_TYPE = 'CHANEL') D ON A.CHANNEL = D.CDE
+        WHERE   A.CUSTNO = #{asCustno}
+    </select>
+
+    <!-- 수금예정일 조회 (AS-IS와 동일) -->
+    <select id="selectDueDate" resultType="String">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.selectDueDate : 수금예정일 조회 */
+        SELECT TO_CHAR(F_GET_DUE_DATE(#{asOfficeId}, TO_DATE(#{asGldate}, 'YYYYMMDD'), #{asPaymentTerms}), 'YYYYMMDD') AS DUE_DATE
+        FROM DUAL
+    </select>
+
+    <!-- 영업부서 관련 정보 조회 (AS-IS: selectSalesDeptEtc) -->
+    <select id="selectSalesDeptInfo" resultType="com.ocic.onerp.fcm.ar.sales.dto.response.SalesDeptInfoResponse">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.selectSalesDeptInfo : 영업부서 관련 정보 조회 */
+        SELECT  NVL(ORG_ID, HIGH_LVL_EXPTN_DEPT) AS ORG_ID,
+                NVL(HIGH_LVL_EXPTN_DEPT, ORG_ID) AS DVS,
+                NVL(PSSN_DEPT, DEPT_CDE) AS PSSN_DEPT,
+                F_GET_DEPT_NAME(#{asOfficeId}, NVL(PSSN_DEPT, DEPT_CDE)) AS PSSN_DEPT_NAME
+        FROM    CMDEPTCD
+        WHERE   DEPT_CDE = #{asUserDept}
+    </select>
+
+    <!-- 종사업장 정보 조회 (AS-IS: selectDisposalOrgId) -->
+    <select id="selectDisposalOrgInfo" resultType="com.ocic.onerp.fcm.ar.sales.dto.response.DisposalOrgInfoResponse">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.selectDisposalOrgInfo : 종사업장 정보 조회 */
+        SELECT  DEFAULT_VAT_DEPT,
+                F_GET_DEPT_NAME(#{asOfficeId}, DEFAULT_VAT_DEPT) AS VAT_DEPT_NAME,
+                F_GET_DVS_CDE(#{asOfficeId}, DEFAULT_VAT_DEPT) AS LINE_ORG_ID
+        FROM    PF_ORG
+        WHERE   ORG_ID = #{asDisposalOrgId}
+    </select>
+
+    <!-- 영업사원 조직 구분 조회 (AS-IS와 동일) -->
+    <select id="selectSalesPersonOrgDvs" resultType="com.ocic.onerp.fcm.ar.sales.dto.response.SalesPersonOrgDvsResponse">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.selectSalesPersonOrgDvs : 영업사원 조직 구분 조회 */
+        SELECT  F_GET_DVS_CDE(#{asOfficeId}, #{asSalesDept}) AS SALES_DVS,
+                F_GET_ORG_CDE(#{asOfficeId}, #{asSalesDept}) AS SALES_ORG_ID
+        FROM    DUAL
+    </select>
+
+    <!-- DVS 코드 조회 -->
+    <select id="selectDvsCode" resultType="String">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.selectDvsCode : DVS 코드 조회 */
+        SELECT F_GET_DVS_CDE(#{officeId}, #{deptCode})
+        FROM DUAL
+    </select>
+
+    <!-- 부가세 정보 조회 (AS-IS: selectVat) -->
+    <select id="selectVatInfo" resultType="com.ocic.onerp.fcm.ar.sales.dto.response.VatInfoResponse">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.selectVatInfo : 부가세 정보 조회 */
+        SELECT  NVL(A.DESCRIPTION, '') AS VAT_NAME,
+                A.TAX_RATE AS VAT_RATE,
+                A.ACCOUNT_CODE AS ACCT_CODE,
+                B.ACC_NAME
+        FROM    CD_TAXCODE A
+                LEFT JOIN ACACCCDE B ON A.ACCOUNT_CODE = B.ACC_CODE
+        WHERE   A.OFFICE_ID = #{asOfficeId}
+        AND     A.TAX_CODE = #{asVatCode}
+        AND     A.TAX_TYPE = 'AR'
+    </select>
+
+    <!-- ========================================== -->
+    <!-- Credit & Copy 관련 추가 쿼리              -->
+    <!-- ========================================== -->
+
+    <!-- Detail 금액 합계 조회 (차이 계산용) -->
+    <select id="selectDetailSummary" resultType="Map" parameterType="long">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.selectDetailSummary : Detail 금액 합계 조회 */
+        SELECT  SUM(D.ITEM_AMT) AS TOTAL_ITEM_AMT,
+                SUM(D.VAT_AMT) AS TOTAL_VAT_AMT,
+                MIN(D.SLS_DTL_ID) AS MIN_SLS_DTL_ID
+        FROM    SASLSDTL D
+        WHERE   D.SLS_MST_ID = #{slsMstId}
+    </select>
+
+    <!-- Detail 금액 차이 보정 -->
+    <update id="updateDetailAmountDifference" parameterType="Map">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.updateDetailAmountDifference : Detail 금액 차이 보정 */
+        UPDATE SASLSDTL SET
+            ITEM_AMT = ITEM_AMT + #{itemDiff},
+            ITEM_AMT_KR = CASE 
+                WHEN CURR = #{baseCurr} THEN ITEM_AMT + #{itemDiff}
+                ELSE ROUND((ITEM_AMT + #{itemDiff}) * EX_RATE, #{baseCurrDeci})
+            END,
+            VAT_AMT = VAT_AMT + #{taxDiff},
+            VAT_AMT_KR = CASE 
+                WHEN CURR = #{baseCurr} THEN VAT_AMT + #{taxDiff}
+                ELSE ROUND((VAT_AMT + #{taxDiff}) * EX_RATE, #{baseCurrDeci})
+            END,
+            LAST_UPDATED_BY = #{lastUpdatedBy},
+            LAST_UPDATE_DATE = SYSDATE
+        WHERE SLS_DTL_ID = #{slsDtlId}
+    </update>
+
+    <!-- Master 금액 재집계 (Detail 합계 기준) -->
+    <update id="updateHeaderAmountsFromDetails" parameterType="long">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.updateHeaderAmountsFromDetails : Master 금액 재집계 */
+        UPDATE SASLSMST M SET
+            (M.REVENUE_AMT, M.VAT_AMT, M.RECEIVABLE_AMT, 
+             M.REVENUE_AMT_KR, M.VAT_AMT_KR, M.RECEIVABLE_AMT_KR) = 
+            (
+                SELECT  SUM(D.ITEM_AMT),
+                        SUM(D.VAT_AMT),
+                        SUM(D.ITEM_AMT + D.VAT_AMT),
+                        SUM(D.ITEM_AMT_KR),
+                        SUM(D.VAT_AMT_KR),
+                        SUM(D.ITEM_AMT_KR + D.VAT_AMT_KR)
+                FROM    SASLSDTL D
+                WHERE   D.SLS_MST_ID = #{slsMstId}
+            )
+        WHERE M.SLS_MST_ID = #{slsMstId}
+    </update>
+
+    <!-- 원본 매출 Receipt 금액 업데이트 (Apply 합계 기준) -->
+    <update id="updateHeaderReceiptAmounts" parameterType="long">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.updateHeaderReceiptAmounts : Receipt 금액 업데이트 */
+        UPDATE SASLSMST M SET
+            (M.RECEIPT_AMT, M.RECEIPT_AMT_KR) = 
+            (
+                SELECT  NVL(SUM(A.APPLY_AMT), 0),
+                        NVL(SUM(A.APPLY_AMT_KR), 0)
+                FROM    SASLSMST_APPLY A
+                WHERE   A.SLS_MST_ID = #{slsMstId}
+            )
+        WHERE M.SLS_MST_ID = #{slsMstId}
+    </update>
+
+    <!-- 출하 데이터 상태 복원 (매출이관 취소) -->
+    <update id="updateShipStatusToConfirmed" parameterType="Map">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.updateShipStatusToConfirmed : 출하 데이터 상태 복원 */
+        UPDATE SASHIP_D SET
+            STATUS = '14',
+            SLS_MST_PRE_ID = NULL,
+            DOC_ID_1 = NULL
+        WHERE STATUS = '21'
+        AND OFFICE_ID = #{officeId}
+        AND ORG_ID = #{orgId}
+        AND DOC_ID_1 = #{oldDocId}
+    </update>
+
+    <!-- Apply ID 시퀀스 조회 -->
+    <select id="selectApplyId" resultType="long">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.selectApplyId : Apply ID 시퀀스 조회 */
+        SELECT SASLSMST_APPLY_S.NEXTVAL FROM DUAL
+    </select>
+
+    <!-- Apply 정보 생성 (Credit 정산) -->
+    <insert id="insertApply" parameterType="Map">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.insertApply : Apply 정보 생성 */
+        INSERT INTO SASLSMST_APPLY (
+            APPLY_ID, SLS_MST_ID, SALES_NO, RECEIPT_ID, APPLY_TYPE,
+            SALE_DATE, SALE_CURR, SALE_EX_TYPE, SALE_EX_RATE,
+            RECEIPT_DATE, RECEIPT_CURR, RECEIPT_EX_TYPE, RECEIPT_EX_RATE,
+            APPLY_AMT, APPLY_AMT_KR, GAIN_LOSS_AMT,
+            BILL_CUSTNO, PAY_CUSTNO, USER_ID, WRK_DATE,
+            GL_DATE, SALES_APPLY_AMT_KR,
+            CROSS_CURR_RATE, ALLOCATED_RECEIPT_AMT, ALLOCATED_RECEIPT_AMT_KR,
+            APPLY_EVALU_AMT_KR, EVALU_GAIN_LOSS_AMT, EVALU_EX_RATE,
+            CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE, 
+            PROGRAM_ID, TERMINAL_ID
+        ) VALUES (
+            #{applyId}, #{slsMstId}, #{salesNo}, 0, 'Credit',
+            TO_DATE(#{saleDate}, 'YYYYMMDD'), #{saleCurr}, #{saleExType}, #{saleExRate},
+            TO_DATE(#{receiptDate}, 'YYYYMMDD'), #{receiptCurr}, #{receiptExType}, #{receiptExRate},
+            #{applyAmt}, #{applyAmtKr}, #{gainLossAmt},
+            #{billCustno}, #{payCustno}, #{userId}, SYSDATE,
+            TO_DATE(#{glDate}, 'YYYYMMDD'), #{salesApplyAmtKr},
+            1, #{allocatedReceiptAmt}, #{allocatedReceiptAmtKr},
+            #{applyEvaluAmtKr}, #{evaluGainLossAmt}, #{evaluExRate},
+            #{createdBy}, SYSDATE, #{lastUpdatedBy}, SYSDATE,
+            #{programId}, #{terminalId}
+        )
+    </insert>
+
+    <!-- Master에 Apply ID 기록 -->
+    <update id="updateHeaderAttribute9" parameterType="Map">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.updateHeaderAttribute9 : Apply ID 기록 */
+        UPDATE SASLSMST SET
+            ATTRIBUTE9 = #{applyId},
+            LAST_UPDATED_BY = #{lastUpdatedBy},
+            LAST_UPDATE_DATE = SYSDATE
+        WHERE SLS_MST_ID = #{slsMstId}
+    </update>
+
+    <!-- Credit 가능 금액 조회 -->
+    <select id="selectCreditAvailableAmount" resultType="com.ocic.onerp.fcm.ar.sales.dto.response.InputSalesRegistCreditAvailableResponse" parameterType="long">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.selectCreditAvailableAmount : Credit 가능 금액 조회 */
+        SELECT  ROUND(M.REVENUE_AMT - (NVL(M.RECEIPT_AMT, 0) * M.REVENUE_AMT / M.RECEIVABLE_AMT), 0) AS originalRevenueAmt,
+                ROUND(M.VAT_AMT - (NVL(M.RECEIPT_AMT, 0) * M.VAT_AMT / M.RECEIVABLE_AMT), 0) AS originalVatAmt,
+                M.ATTRIBUTE8 AS itemType,
+                CASE 
+                    WHEN M.ATTRIBUTE8 = 'Point' THEN 'Y'
+                    ELSE 'N'
+                END AS pointYn
+        FROM    SASLSMST M
+        WHERE   M.SLS_MST_ID = #{asOldSlsMstId}
+    </select>
+
+    <!-- 계정코드 옵션 조회 (관리항목/제품군) -->
+    <select id="selectAcctCodeOptions" resultType="Map">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.selectAcctCodeOptions : 계정코드 옵션 조회 */
+        SELECT  ACC_CODE AS "accCode",
+                ACC_MGMT_NBR1_OPT AS "accMgmtNbr1Opt",
+                ACC_MGMT_NBR1_TYPE AS "accMgmtNbr1Type",
+                ACC_MGMT_NBR2_OPT AS "accMgmtNbr2Opt",
+                ACC_MGMT_NBR2_TYPE AS "accMgmtNbr2Type",
+                FIN_GDS_GRP_OPT AS "finGdsGrpOpt"
+        FROM    ACACCCDE
+        WHERE   OFFICE_ID = #{officeId}
+        AND     ACC_CODE IN
+        <foreach item="code" collection="accCodes" open="(" separator="," close=")">
+            #{code}
+        </foreach>
+    </select>
+
+    <!-- 부가세 전용 부서 조회 -->
+    <select id="selectVatDeptOrg" resultType="String">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.selectVatDeptOrg : 부가세 전용 부서 조회 */
+        SELECT F_GET_VAT_DEPT_ORG(#{officeId}, #{orgId}) FROM DUAL
+    </select>
+
+    <!-- ======================================== -->
+    <!-- 회계전표 생성 관련 쿼리                   -->
+    <!-- ======================================== -->
+
+    <!-- GL Interface Sequence 조회 -->
+    <select id="selectGlInterfaceSeq" resultType="long">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.selectGlInterfaceSeq : GL Interface Sequence 조회 */
+        SELECT GL_INTERFACE_S.NEXTVAL FROM DUAL
+    </select>
+
+    <!-- GL Interface 데이터 INSERT -->
+    <insert id="insertGlInterface" parameterType="com.ocic.onerp.fcm.ar.sales.dto.accounting.GlInterfaceDto">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.insertGlInterface : GL Interface INSERT */
+        INSERT INTO GL_INTERFACE (
+            JOB_ID,
+            H_BLT_OFFICE_ID, H_BLT_DEPT_ACK_SLP, H_BLT_DATE_ACK_SLP,
+            H_MAKE_DEPT, H_SLIP_TYPE, H_SLIP_SRC, H_ORG_ID,
+            H_SOURCE_TABLE, H_KEY_FIELD_NAMES, H_KEY_DATA_TYPE, H_KEY_VALUE,
+            H_REFERENCE1, H_CURR_UNIT, H_DESCRIPTION,
+            D_LINE_NUMBER, D_GL_DATE, D_DR_CR_TYPE, D_ACCOUNT_CODE,
+            D_AMOUNT, D_AMOUNT_FR, D_CURR, D_EXCHG_RATE, D_EX_RATE_TYPE,
+            D_DESCRIPTION, D_DVS, D_PSSN_DEPT, D_ORG_ID,
+            D_ACC_MGMT_NBR1_TYPE, D_ACC_MGMT_NBR1,
+            D_ACC_MGMT_NBR2_TYPE, D_ACC_MGMT_NBR2,
+            D_ACC_MGMT_NBR3, D_ACC_REL_AMT,
+            D_TAX_TYPE, D_FIN_GDS_GRP_CDE, D_CST_CDE,
+            D_FROM_SOURCE, D_SOURCE_ID,
+            STATUS, USER_ID, DATE_CREATED, PROGRAM_ID, TERMINAL_ID
+        ) VALUES (
+            #{jobId},
+            #{hBltOfficeId}, #{hBltDeptAckSlp}, #{hBltDateAckSlp},
+            #{hMakeDept}, #{hSlipType}, #{hSlipSrc}, #{hOrgId},
+            #{hSourceTable}, #{hKeyFieldNames}, #{hKeyDataType}, #{hKeyValue},
+            #{hReference1}, #{hCurrUnit}, #{hDescription},
+            #{dLineNumber}, #{dGlDate}, #{dDrCrType}, #{dAccountCode},
+            #{dAmount}, #{dAmountFr}, #{dCurr}, #{dExchgRate}, #{dExRateType},
+            #{dDescription}, #{dDvs}, #{dPssnDept}, #{dOrgId},
+            #{dAccMgmtNbr1Type}, #{dAccMgmtNbr1},
+            #{dAccMgmtNbr2Type}, #{dAccMgmtNbr2},
+            #{dAccMgmtNbr3}, #{dAccRelAmt},
+            #{dTaxType}, #{dFinGdsGrpCde}, #{dCstCde},
+            #{dFromSource}, #{dSourceId},
+            #{status}, #{userId}, SYSDATE, #{programId}, #{terminalId}
+        )
+    </insert>
+
+    <!-- 매출 마스터에 전표 ID 업데이트 -->
+    <update id="updateSalesSlipId" parameterType="Map">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.updateSalesSlipId : 매출 마스터 전표 ID 업데이트 */
+        UPDATE SASLSMST SET
+            ACC_SLP_ID = #{accSlpId},
+            LAST_UPDATED_BY = #{lastUpdatedBy},
+            LAST_UPDATE_DATE = SYSDATE
+        WHERE SLS_MST_ID = #{slsMstId}
+    </update>
+
+    <!-- 매출 전표 초기화 (확정 취소) -->
+    <update id="resetSalesSlip" parameterType="Map">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.resetSalesSlip : 매출 전표 초기화 */
+        UPDATE SASLSMST SET
+            ACC_SLP_ID = NULL,
+            COMPLETE = 'N',
+            DOC_ID = '',
+            LAST_UPDATED_BY = #{lastUpdatedBy},
+            LAST_UPDATE_DATE = SYSDATE
+        WHERE SLS_MST_ID = #{slsMstId}
+    </update>
+
+    <!-- 자동전기 여부 조회 -->
+    <select id="selectAutoPostYn" resultType="String" fetchSize="1000">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.selectAutoPostYn : 자동전기 여부 조회 */
+        SELECT F_GET_AUTO_POST_YN(#{officeId}, #{postType})
+        FROM DUAL
+    </select>
+
+    <!-- 전표 전기 여부 조회 -->
+    <select id="selectPostYn" resultType="String" fetchSize="1000">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.selectPostYn : 전표 전기 여부 조회 */
+        SELECT F_GET_POST_YN(#{accSlpId})
+        FROM DUAL
+    </select>
+
+    <!-- 전표 라인 삭제 -->
+    <delete id="deleteSlipLines" parameterType="Map">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.deleteSlipLines : 전표 라인 삭제 */
+        DELETE
+        FROM ACACKSLPD
+        WHERE SLP_HEADER_ID = #{accSlpId}
+    </delete>
+
+    <!-- 전표 헤더 삭제 -->
+    <delete id="deleteSlipHeader" parameterType="Map">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.deleteSlipHeader : 전표 헤더 삭제 */
+        DELETE
+        FROM ACACKSLPH
+        WHERE SLP_HEADER_ID = #{accSlpId}
+    </delete>
+
+    <!-- Apply 정보 조회 (Credit 삭제용) -->
+    <select id="selectApplyInfo" resultType="Map" fetchSize="1000">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.selectApplyInfo : Apply 정보 조회 */
+        SELECT APPLY_ID,
+               SLS_MST_ID,
+               SLP_HEADER_ID
+        FROM SASLSMST_APPLY
+        WHERE APPLY_ID = #{applyId}
+    </select>
+
+    <!-- Apply 삭제 (Credit 삭제용) -->
+    <delete id="deleteApplyById" parameterType="Map">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.deleteApplyById : Apply 삭제 */
+        DELETE
+        FROM SASLSMST_APPLY
+        WHERE APPLY_ID = #{applyId}
+    </delete>
+
+    <!-- 원본 매출 수금금액 복구 (Credit 삭제용) -->
+    <update id="updateReceiptAmountsForDeleteCredit" parameterType="Map">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.updateReceiptAmountsForDeleteCredit : 수금금액 복구 */
+        UPDATE SASLSMST SET
+            RECEIPT_AMT = ROUND(RECEIPT_AMT, #{currDeci}) + ROUND(#{receivableAmt}, #{currDeci}),
+            RECEIPT_AMT_KR = ROUND(RECEIPT_AMT_KR, #{gCurrDeci}) + ROUND(#{receivableAmtKr}, #{gCurrDeci}),
+            LAST_UPDATED_BY = #{lastUpdatedBy},
+            LAST_UPDATE_DATE = SYSDATE
+        WHERE SLS_MST_ID = #{slsMstId}
+    </update>
+
+
+    <!-- Transaction Type 조회 (차대구분) -->
+    <select id="selectTransactionType" resultType="Map" parameterType="Map">
+        /* com.ocic.onerp.fcm.ar.sales.mapper.InputSalesRegistMapper.selectTransactionType : Transaction Type 조회 */
+        SELECT  REVENUE_DR_CR
+        FROM    TRANSACTION_TYPE
+        WHERE   TRANSACTION_ID = #{transactionId}
+        AND     ACC_CODE = #{accCode}
+    </select>
+
+</mapper>

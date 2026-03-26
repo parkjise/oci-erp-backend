@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : CalculateTaxMapper.xml (fcm-service)
+  설명        : P_ACCRD_CAL_TAX MyBatis 매퍼 XML 파일
+  변경이력    :
+  - 2026.03.03 : 윤동수 (최초 작성)
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.fcm.ap.evidence.mapper.CalculateTaxMapper">
+
+    <!-- 초기 정보 조회 -->
+    <select
+            id="selectVatInitInfo"
+            parameterType="com.ocic.onerp.fcm.ap.evidence.dto.request.CalculateTaxRequest"
+            resultType="com.ocic.onerp.fcm.ap.evidence.dto.response.VatInitInfoDto"
+    >
+        SELECT COALESCE(MAX(D.SEQ_PAY_CERTF), 0) AS maxSeq
+             , F_GET_CURR_PRECISION(#{officeId}, #{gCurr}) AS gCurrDeci
+             , COUNT(DISTINCT D.ORG_ID) AS orgCnt
+        FROM ACPAYCTFD D
+        WHERE D.MK_OFFICE_ID = #{officeId}
+          AND D.MK_DEPT_PAY_CERTF = #{dept}
+          AND D.MK_DATE_PAY_CERTF = #{date}
+          AND D.SER_PAY_CERTF = #{ser}
+    </select>
+
+    <!-- 부가세 대상 목록 조회 (ANSI SQL) -->
+    <select
+            id="selectVatTargetList"
+            parameterType="com.ocic.onerp.fcm.ap.evidence.dto.request.CalculateTaxRequest"
+            resultType="com.ocic.onerp.fcm.ap.evidence.dto.response.VatTargetDto"
+    >
+        /* 불공아닌것 (71) */
+        SELECT D.INVOICE_ID AS invoiceId
+             , MAX(COALESCE(D.ORG_ID, ' ')) AS pOrg
+             , MAX(COALESCE(D.ORG_ID, ' ')) AS orgId
+             , MAX(COALESCE(D.DVS, ' ')) AS dvs
+             , COALESCE(D.TAX_TYPE, ' ') AS taxType
+             , MAX(COALESCE(D.TAX_RATE, 0)) AS taxRate
+             , MAX(COALESCE(D.TAX_ACC_CODE, ' ')) AS taxAccCde
+             , MAX(COALESCE(D.DEF_ELEC_YN, 'N')) AS defElecYn
+             , MAX(COALESCE(D.ACC_MGMT_NBR1_TYPE, ' ')) AS accMgmtNbr1Type
+             , MAX(COALESCE(D.ACC_MGMT_NBR1, ' ')) AS accMgmtNbr1
+             , MAX(COALESCE(D.ACC_MGMT_NBR2_TYPE, ' ')) AS accMgmtNbr2Type
+             , MAX(COALESCE(D.ACC_MGMT_NBR2, ' ')) AS accMgmtNbr2
+             , MAX(COALESCE(D.ACC_MGMT_NBR3, ' ')) AS accMgmtNbr3
+             , ' ' AS costCode
+             , MAX(D.CUSTNO) AS cusCde
+             , MAX(D.CUSTNAME) AS custname
+             , MAX(D.REGTNO) AS regtno
+             , MAX(D.CURR_UNIT) AS currUnit
+             , SUM(COALESCE(D.DR_FRGN_AMT, 0) - COALESCE(D.CR_FRGN_AMT, 0)) AS frgnCurrAmt
+             , SUM(D.DR_AMT - D.CR_AMT) AS occurAmt
+             , MAX(D.DR_ACC_CODE) AS relAccCde
+             , D.PSSN_DEPT AS pssnDept
+             , MAX(D.REM) AS hRem
+             , MAX(D.CURR_UNIT) AS eCurr
+             , F_GET_CURR_PRECISION(#{officeId}, MAX(D.CURR_UNIT)) AS eCurrDeci
+             , MAX(D.CR_EX_RATE) AS exRate
+             , MAX(COALESCE(D.NON_DEDUCT, 'N')) AS nonDeduct
+             , MAX(COALESCE(D.ENT_EXPN_YN, ' ')) AS entExpnYn
+             , MAX(COALESCE(D.EXP_EVD, ' ')) AS expEvd
+             , CASE WHEN MAX(COALESCE(D.TAX_ACC_CODE, ' ')) = '1190504' THEN 'Y' ELSE 'N' END AS assetYn
+             , MAX(D.PSSN_DEPT_H) AS pssnDeptH
+             , D.SEQ_PAY_CERTF AS seqPayCertf
+        FROM ACPAYCTFD_ALL_V D
+        WHERE D.MK_OFFICE_ID = #{officeId}
+          AND D.MK_DEPT_PAY_CERTF = #{dept}
+          AND D.MK_DATE_PAY_CERTF = #{date}
+          AND D.SER_PAY_CERTF = #{ser}
+          AND COALESCE(D.OPT_NUM, 'N') = 'N'
+          AND COALESCE(D.VAT_WTH_TAX_TYPE, ' ') != '1'
+          AND D.TAX_TYPE = '71'
+          AND D.TAX_TYPE IS NOT NULL
+        GROUP BY D.INVOICE_ID, D.SEQ_PAY_CERTF, COALESCE(D.TAX_TYPE, ' '), D.PSSN_DEPT
+
+        UNION ALL
+
+        /* 불공인것 (73) */
+        SELECT D.INVOICE_ID AS invoiceId
+             , MAX(COALESCE(D.ORG_ID, ' ')) AS pOrg
+             , MAX(COALESCE(D.ORG_ID, ' ')) AS orgId
+             , MAX(COALESCE(D.DVS, ' ')) AS dvs
+             , COALESCE(D.TAX_TYPE, ' ') AS taxType
+             , MAX(COALESCE(D.TAX_RATE, 0)) AS taxRate
+             , MAX(COALESCE(D.TAX_ACC_CODE, ' ')) AS taxAccCde
+             , MAX(COALESCE(D.DEF_ELEC_YN, 'N')) AS defElecYn
+             , MAX(COALESCE(D.ACC_MGMT_NBR1_TYPE, ' ')) AS accMgmtNbr1Type
+             , MAX(COALESCE(D.ACC_MGMT_NBR1, ' ')) AS accMgmtNbr1
+             , MAX(COALESCE(D.ACC_MGMT_NBR2_TYPE, ' ')) AS accMgmtNbr2Type
+             , MAX(COALESCE(D.ACC_MGMT_NBR2, ' ')) AS accMgmtNbr2
+             , MAX(COALESCE(D.ACC_MGMT_NBR3, ' ')) AS accMgmtNbr3
+             , MAX(COALESCE(D.COST_CODE, ' ')) AS costCode
+             , MAX(D.CUSTNO) AS cusCde
+             , MAX(D.CUSTNAME) AS custname
+             , MAX(D.REGTNO) AS regtno
+             , MAX(D.CURR_UNIT) AS currUnit
+             , SUM(COALESCE(D.DR_FRGN_AMT, 0) - COALESCE(D.CR_FRGN_AMT, 0)) AS frgnCurrAmt
+             , SUM(D.DR_AMT - D.CR_AMT) AS occurAmt
+             , MAX(D.DR_ACC_CODE) AS relAccCde
+             , D.PSSN_DEPT AS pssnDept
+             , MAX(D.REM) AS hRem
+             , MAX(D.CURR_UNIT) AS eCurr
+             , F_GET_CURR_PRECISION(#{officeId}, MAX(D.CURR_UNIT)) AS eCurrDeci
+             , MAX(D.CR_EX_RATE) AS exRate
+             , MAX(COALESCE(D.NON_DEDUCT, 'N')) AS nonDeduct
+             , MAX(COALESCE(D.ENT_EXPN_YN, ' ')) AS entExpnYn
+             , MAX(COALESCE(D.EXP_EVD, ' ')) AS expEvd
+             , CASE WHEN MAX(COALESCE(D.TAX_ACC_CODE, ' ')) = '1190504' THEN 'Y' ELSE 'N' END AS assetYn
+             , MAX(D.PSSN_DEPT_H) AS pssnDeptH
+             , D.SEQ_PAY_CERTF AS seqPayCertf
+        FROM ACPAYCTFD_ALL_V D
+        WHERE D.MK_OFFICE_ID = #{officeId}
+          AND D.MK_DEPT_PAY_CERTF = #{dept}
+          AND D.MK_DATE_PAY_CERTF = #{date}
+          AND D.SER_PAY_CERTF = #{ser}
+          AND COALESCE(D.OPT_NUM, 'N') = 'N'
+          AND COALESCE(D.VAT_WTH_TAX_TYPE, ' ') != '1'
+          AND COALESCE(D.NON_DEDUCT, 'N') = 'Y'
+          AND D.TAX_TYPE = '73'
+          AND D.TAX_TYPE IS NOT NULL
+        GROUP BY D.INVOICE_ID, D.SEQ_PAY_CERTF, COALESCE(D.TAX_TYPE, ' '), D.PSSN_DEPT
+    </select>
+
+    <!-- GL_DATE 조회 -->
+    <select
+            id="selectApInvGlDate"
+            resultType="java.time.LocalDate"
+    >
+        SELECT F_GET_AP_INV_GL_DATE(#{officeId}, #{dept}, #{date}, #{ser}) FROM DUAL
+    </select>
+
+    <!-- 시퀀스 조회 -->
+    <select
+            id="selectAcpayctfdNextVal"
+            resultType="java.lang.Long"
+            flushCache="true" useCache="false"
+    >
+        SELECT ACPAYCTFD_S.NEXTVAL FROM DUAL
+    </select>
+
+    <!-- 인터페이스 정보 조회 -->
+    <select
+            id="selectVatInterfaceData"
+            resultType="com.ocic.onerp.fcm.ap.evidence.dto.response.ApInvoiceInterfaceVatDto"
+    >
+        SELECT D_VAT_ITEM_AMT
+             , V_EX_DEDUCT_REASON
+             , D_TAX_AFFR_VNDR
+             , D_VAT_REGTNO
+        FROM AP_INVOICE_INTERFACE
+        WHERE H_MK_OFFICE_ID = #{officeId}
+          AND H_MK_DEPT_PAY_CERTF = #{dept}
+          AND H_MK_DATE_PAY_CERTF = #{date}
+          AND H_SER_PAY_CERTF = #{ser}
+          AND D_SEQ_PAY_CERTF = #{seq}
+    </select>
+
+    <!-- 부가세 라인 삽입 -->
+    <insert
+            id="insertAcpayctfd"
+            parameterType="com.ocic.onerp.fcm.ap.evidence.dto.request.AcpayctfdDto"
+    >
+        INSERT INTO ACPAYCTFD
+        (
+            MK_OFFICE_ID, MK_DEPT_PAY_CERTF, MK_DATE_PAY_CERTF, SER_PAY_CERTF, SEQ_PAY_CERTF,
+            DR_CR_TYPE, OPT_NUM, ACC_CODE, EXCHG_RATE, FRGN_CURR_AMT, OCCUR_AMT, REM,
+            ACC_MGMT_NBR1_TYPE, ACC_MGMT_NBR1, ACC_MGMT_NBR2_TYPE, ACC_MGMT_NBR2, ACC_MGMT_NBR3,
+            UNIT, ORG_ID, MAKE_USER_ID, USER_ID, WRK_DATE, GL_DATE, REL_ACC_CDE,
+            VAT_WTH_TAX_TYPE, TAX_TYPE, DVS, PSSN_DEPT, INVOICE_ID, INVOICE_LINE_ID, CURRENCY, COST_CODE, PROJECT_CODE, ENT_EXPN_YN, EXP_EVD,
+            CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE, PROGRAM_ID, TERMINAL_ID
+        )
+        VALUES
+        (
+            #{mkOfficeId}, #{mkDeptPayCertf}, #{mkDatePayCertf}, #{serPayCertf}, #{seqPayCertf},
+            #{drCrType}, #{optNum}, #{accCode}, #{exchgRate}, #{frgnCurrAmt}, #{occurAmt}, #{rem},
+            #{accMgmtNbr1Type}, #{accMgmtNbr1}, #{accMgmtNbr2Type}, #{accMgmtNbr2}, #{accMgmtNbr3},
+            #{unit}, #{orgId}, #{makeUserId}, #{userId}, #{wrkDate}, #{glDate}, #{relAccCde},
+            #{vatWthTaxType}, #{taxType}, #{dvs}, #{pssnDept}, #{invoiceId}, #{invoiceLineId}, #{currency}, #{costCode}, #{projectCode}, #{entExpnYn}, #{expEvd},
+            #{lastUpdatedBy}, #{lastUpdateDate}, #{lastUpdatedBy}, #{lastUpdateDate}, #{programId}, #{terminalId}
+        )
+    </insert>
+
+    <!-- 부가세 데이터 삽입 -->
+    <insert
+            id="insertAcvat"
+            parameterType="com.ocic.onerp.fcm.ap.evidence.dto.request.AcvatData"
+    >
+        INSERT INTO ACVAT
+        (
+            MK_OFFICE_ID, MK_DEPT_PAY_CERTF, MK_DATE_PAY_CERTF, SER_PAY_CERTF, SEQ_PAY_CERTF,
+            DR_CR_TYPE, REL_ACC_CODE, REL_ACC_SUB_CODE, REL_VALUE, VAT, BILL_PSSN_DEPT, CUSTNO,
+            CO_ID, FIRM_NAME, CNT_BIL_ISSUE_DATE, VAT_TYPE,
+            ORG_ID, USER_ID, WRK_DATE, VAT_NUMBER, ELEC_YN, EX_DEDUCT_REASON,
+            ASSET_YN, ASSET_REASON, TRANS_YN, INVOICE_ID, INVOICE_LINE_ID,
+            CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE, PROGRAM_ID, TERMINAL_ID
+        )
+        VALUES
+        (
+            #{mkOfficeId}, #{mkDeptPayCertf}, #{mkDatePayCertf}, #{serPayCertf}, #{seqPayCertf},
+            #{drCrType}, #{relAccCode}, #{relAccSubCode}, #{relValue}, #{vat}, #{billPssnDept}, #{custno},
+            #{coId}, #{firmName}, #{cntBilIssueDate}, #{vatType},
+            #{orgId}, #{userId}, #{wrkDate}, #{vatNumber}, #{elecYn}, #{exDeductReason},
+            #{assetYn}, #{assetReason}, #{transYn}, #{invoiceId}, #{invoiceLineId},
+            #{lastUpdatedBy}, #{lastUpdateDate}, #{lastUpdatedBy}, #{lastUpdateDate}, #{programId}, #{terminalId}
+        )
+    </insert>
+
+    <!-- 자동계산 Flag 갱신 -->
+    <update id="updateAcpayctfdOptNum">
+        UPDATE ACPAYCTFD D
+        SET D.OPT_NUM = 'Y'
+        WHERE D.MK_OFFICE_ID = #{officeId}
+          AND D.MK_DEPT_PAY_CERTF = #{dept}
+          AND D.MK_DATE_PAY_CERTF = #{date}
+          AND D.SER_PAY_CERTF = #{ser}
+          AND COALESCE(D.TAX_TYPE, ' ') = #{taxType}
+    </update>
+
+    <!-- 지결 헤더 합계 금액 갱신 -->
+    <update
+            id="updateAcpayctfhAmt"
+            parameterType="com.ocic.onerp.fcm.ap.evidence.dto.request.CalculateTaxRequest"
+    >
+        UPDATE ACPAYCTFH H
+        SET (H.REQ_AMT, H.FRGN_CURR_AMT) = (
+            SELECT SUM(COALESCE(D.OCCUR_AMT, 0)), SUM(COALESCE(D.FRGN_CURR_AMT, 0))
+            FROM ACPAYCTFD D
+            WHERE D.MK_OFFICE_ID = #{officeId}
+              AND D.MK_DEPT_PAY_CERTF = #{dept}
+              AND D.MK_DATE_PAY_CERTF = #{date}
+              AND D.SER_PAY_CERTF = #{ser}
+              AND D.DR_CR_TYPE = 'D'
+        )
+        WHERE H.MK_OFFICE_ID = #{officeId}
+          AND H.MK_DEPT_PAY_CERTF = #{dept}
+          AND H.MK_DATE_PAY_CERTF = #{date}
+          AND H.SER_PAY_CERTF = #{ser}
+    </update>
+
+    <select
+            id="getVatDeptOrg"
+            resultType="String"
+    >
+        SELECT F_GET_VAT_DEPT_ORG(#{officeId}, #{orgId}) FROM DUAL
+    </select>
+
+    <select
+            id="getOrgCde"
+            resultType="String"
+    >
+        SELECT F_GET_ORG_CDE(#{officeId}, #{pssnDept}) FROM DUAL
+    </select>
+
+    <select
+            id="getAccName"
+            resultType="String"
+    >
+        SELECT F_GET_ACC_NAME(#{officeId}, #{taxAccCde}) FROM DUAL
+    </select>
+
+    <!-- 부가세 로직 관련 DB 함수 결과 통합 조회 -->
+    <select
+            id="selectVatLogicInfo"
+            resultType="com.ocic.onerp.fcm.ap.evidence.dto.response.VatLogicInfoDto"
+    >
+        SELECT F_GET_ORG_NAME(#{officeId}, #{taxOrg}) AS orgName
+             , F_GET_VAT_REMARK(#{officeId}, #{taxType}) AS taxRemark
+        FROM DUAL
+    </select>
+
+</mapper>

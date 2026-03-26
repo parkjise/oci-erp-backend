@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+ * 프로젝트 명  : ONERP
+ * 파일 명     : PrepaidSettlementPopupMapper.xml (fcm-service)
+ * 설명        : 선급금정산 팝업 Mapper XML
+ * 변경이력    :
+ * - 2026.02.03 : LeeSangChan (최초 작성)
+-->
+<mapper namespace="com.ocic.onerp.fcm.ap.expense.popup.mapper.PrepaidSettlementPopupMapper">
+
+  <!-- 선급금정산 대상 목록 조회 -->
+  <select id="selectPrepaidSettlementPopupList" parameterType="com.ocic.onerp.fcm.ap.expense.popup.dto.request.PrepaidSettlementPopupSearchRequest" resultType="com.ocic.onerp.fcm.ap.expense.popup.dto.response.PrepaidSettlementPopupResponse">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.PrepaidSettlementPopupMapper.selectPrepaidSettlementPopupList : 선급금정산 대상 목록 조회 */
+        SELECT  NVL(INVH.PAID_AMOUNT,0)                                     AS paidAmount
+               ,NVL(INVH.PAID_FRGN_AMOUNT,0)                                AS paidFrgnAmount
+               ,0                                                           AS unappliedBaseAmt
+               ,0                                                           AS unappliedFrgnAmt
+               ,NVL(INVD.OCCUR_AMT,0)      - NVL(INVD.APPLIED_AMT,0)        AS unappliedBaseAmtOrig
+               ,NVL(INVD.FRGN_CURR_AMT,0) - NVL(INVD.APPLIED_FRGN_AMT,0)    AS unappliedFrgnAmtOrig
+               ,NVL(INVD.OCCUR_AMT,0)      - NVL(INVD.APPLIED_AMT,0)        AS unappliedBaseAmtRem
+               ,NVL(INVD.FRGN_CURR_AMT,0) - NVL(INVD.APPLIED_FRGN_AMT,0)    AS unappliedFrgnAmtRem
+               ,NVL(INVH.CURR_UNIT,#{gCurr})                                AS curr
+               ,INVH.MK_DEPT_PAY_CERTF                                      AS mkDept
+               ,INVH.ACC_CODE                                               AS accCodeH
+               ,INVD.ACC_CODE                                               AS accCode
+               ,INVH.MK_OFFICE_ID                                           AS officeId
+               ,INVH.MK_DATE_PAY_CERTF                                      AS mkDate
+               ,INVH.SER_PAY_CERTF                                          AS ser
+               ,INVD.SEQ_PAY_CERTF                                          AS seq
+               ,INVH.INVOICE_NO                                             AS invoiceNo
+               ,NVL(INVD.APPLIED_AMT,0)                                     AS appliedBaseAmt
+               ,NVL(INVD.APPLIED_FRGN_AMT,0)                                AS appliedFrgnAmt
+               ,INVD.ACC_MGMT_NBR1_TYPE                                     AS accMgmtNbr1Type
+               ,INVD.ACC_MGMT_NBR1                                          AS accMgmtNbr1
+               ,INVD.ACC_MGMT_NBR2_TYPE                                     AS accMgmtNbr2Type
+               ,INVD.ACC_MGMT_NBR2                                          AS accMgmtNbr2
+               ,INVD.ACC_MGMT_NBR3_TYPE                                     AS accMgmtNbr3Type
+               ,INVD.ACC_MGMT_NBR3                                          AS accMgmtNbr3
+               ,APPS.F_GET_DEPT_NAME(INVD.MK_OFFICE_ID, INVD.PSSN_DEPT)     AS deptName
+               ,INVH.DESCRIPTION                                            AS description
+               ,0                                                           AS baseAmt
+               ,0                                                           AS frgnAmt
+               ,INVH.EXCHANGE_RATE_TYPE                                     AS exchangeRateType
+               ,INVH.EXCHANGE_RATE                                          AS exchangeRate
+               ,INVD.EXP_EVD                                                AS expEvd
+               ,INVD.INVOICE_LINE_ID                                        AS invoiceLineId
+               ,INVD.INVOICE_ID                                             AS invoiceId
+               ,INVD.PSSN_DEPT                                              AS pssnDept
+               ,INVD.REM                                                    AS rem
+               ,INVD.DVS                                                    AS dvs
+               ,INVD.ORG_ID                                                 AS orgId
+               ,APPS.F_GET_ACC_NAME(INVD.MK_OFFICE_ID, INVD.ACC_CODE)       AS accName
+        FROM ACCT.ACPAYCTFH INVH
+        JOIN ACCT.ACPAYCTFD INVD ON INVH.MK_OFFICE_ID      = INVD.MK_OFFICE_ID
+                                AND INVH.MK_DEPT_PAY_CERTF = INVD.MK_DEPT_PAY_CERTF
+                                AND INVH.MK_DATE_PAY_CERTF = INVD.MK_DATE_PAY_CERTF
+                                AND INVH.SER_PAY_CERTF     = INVD.SER_PAY_CERTF
+        JOIN ACCT.ACINVPAYMENT T ON T.MK_DEPT||'-'||T.MK_DATE||'-'||TO_CHAR(T.MK_SER) = INVH.INVOICE_NO
+        JOIN ACCT.ACPAYMENT AP ON AP.PAYMENT_ID = T.PAYMENT_ID
+        WHERE INVH.MK_OFFICE_ID = #{officeId}
+          AND NVL(INVH.CURR_UNIT,#{gCurr}) = #{curr}
+          AND INVH.CUSTNO = #{custNo}
+          AND INVH.PAY_HOPE_MTHD = '2'  /* Prepayment */
+          AND INVH.PAY_CERTF_ACK_DATE IS NOT NULL
+          AND AP.ACC_SLP_ID IS NOT NULL
+          AND INVD.ACC_CODE IN (SELECT ACC_CODE FROM ACCT.ACACCCDE A WHERE A.USE_YN = 'Y' AND A.PREPAY_AMT_YN = 'Y')
+          AND NVL(INVH.PAID_AMOUNT,0) + NVL(INVH.PAID_FRGN_AMOUNT,0)                                         <![CDATA[>]]> 0
+          AND DECODE(NVL(INVH.CURR_UNIT,#{gCurr}), #{gCurr}, NVL(INVD.OCCUR_AMT,0), NVL(INVD.FRGN_CURR_AMT,0))
+            - DECODE(NVL(INVH.CURR_UNIT,#{gCurr}), #{gCurr}, NVL(INVD.APPLIED_AMT,0), NVL(INVD.APPLIED_FRGN_AMT,0))                                             <![CDATA[>]]> 0
+        UNION ALL
+        SELECT  NVL(INVH.PAID_AMOUNT,0)                                     AS paidAmount
+               ,NVL(INVH.PAID_FRGN_AMOUNT,0)                                AS paidFrgnAmount
+               ,0                                                           AS unappliedBaseAmt
+               ,0                                                           AS unappliedFrgnAmt
+               ,NVL(INVD.OCCUR_AMT,0)      - NVL(INVD.APPLIED_AMT,0)        AS unappliedBaseAmtOrig
+               ,NVL(INVD.FRGN_CURR_AMT,0) - NVL(INVD.APPLIED_FRGN_AMT,0)    AS unappliedFrgnAmtOrig
+               ,NVL(INVD.OCCUR_AMT,0)      - NVL(INVD.APPLIED_AMT,0)        AS unappliedBaseAmtRem
+               ,NVL(INVD.FRGN_CURR_AMT,0) - NVL(INVD.APPLIED_FRGN_AMT,0)    AS unappliedFrgnAmtRem
+               ,NVL(INVH.CURR_UNIT,'KRW')                                   AS curr
+               ,INVH.MK_DEPT_PAY_CERTF                                      AS mkDept
+               ,INVH.ACC_CODE                                               AS accCodeH
+               ,INVD.ACC_CODE                                               AS accCode
+               ,INVH.MK_OFFICE_ID                                           AS officeId
+               ,INVH.MK_DATE_PAY_CERTF                                      AS mkDate
+               ,INVH.SER_PAY_CERTF                                          AS ser
+               ,INVD.SEQ_PAY_CERTF                                          AS seq
+               ,INVH.INVOICE_NO                                             AS invoiceNo
+               ,NVL(INVD.APPLIED_AMT,0)                                     AS appliedBaseAmt
+               ,NVL(INVD.APPLIED_FRGN_AMT,0)                                AS appliedFrgnAmt
+               ,INVD.ACC_MGMT_NBR1_TYPE                                     AS accMgmtNbr1Type
+               ,INVD.ACC_MGMT_NBR1                                          AS accMgmtNbr1
+               ,INVD.ACC_MGMT_NBR2_TYPE                                     AS accMgmtNbr2Type
+               ,INVD.ACC_MGMT_NBR2                                          AS accMgmtNbr2
+               ,INVD.ACC_MGMT_NBR3_TYPE                                     AS accMgmtNbr3Type
+               ,INVD.ACC_MGMT_NBR3                                          AS accMgmtNbr3
+               ,APPS.F_GET_DEPT_NAME(INVD.MK_OFFICE_ID, INVD.PSSN_DEPT)     AS deptName
+               ,INVH.DESCRIPTION                                            AS description
+               ,0                                                           AS baseAmt
+               ,0                                                           AS frgnAmt
+               ,INVH.EXCHANGE_RATE_TYPE                                     AS exchangeRateType
+               ,INVH.EXCHANGE_RATE                                          AS exchangeRate
+               ,INVD.EXP_EVD                                                AS expEvd
+               ,INVD.INVOICE_LINE_ID                                        AS invoiceLineId
+               ,INVD.INVOICE_ID                                             AS invoiceId
+               ,INVD.PSSN_DEPT                                              AS pssnDept
+               ,INVD.REM                                                    AS rem
+               ,INVD.DVS                                                    AS dvs
+               ,INVD.ORG_ID                                                 AS orgId
+               ,APPS.F_GET_ACC_NAME(INVD.MK_OFFICE_ID, INVD.ACC_CODE)       AS accName
+        FROM ACCT.ACPAYCTFH INVH
+        JOIN ACCT.ACPAYCTFD INVD ON INVH.MK_OFFICE_ID      = INVD.MK_OFFICE_ID
+                                AND INVH.MK_DEPT_PAY_CERTF = INVD.MK_DEPT_PAY_CERTF
+                                AND INVH.MK_DATE_PAY_CERTF = INVD.MK_DATE_PAY_CERTF
+                                AND INVH.SER_PAY_CERTF     = INVD.SER_PAY_CERTF
+        WHERE INVH.MK_OFFICE_ID = #{officeId}
+          AND NVL(INVH.CURR_UNIT,'KRW') = #{curr}
+          AND INVH.CUSTNO = #{custNo}
+          AND INVH.PAY_HOPE_MTHD = '2'  /* Prepayment */
+          AND NVL(INVH.BRCH_MATRL,'N') = 'Y'
+          AND INVH.PAY_CERTF_ACK_DATE IS NOT NULL
+          AND INVD.ACC_CODE IN (SELECT ACC_CODE FROM ACCT.ACACCCDE A WHERE A.USE_YN = 'Y' AND A.PREPAY_AMT_YN = 'Y')
+          AND NVL(INVH.PAID_AMOUNT,0) + NVL(INVH.PAID_FRGN_AMOUNT,0)                                         <![CDATA[>]]> 0
+          AND DECODE(NVL(INVH.CURR_UNIT,'KRW'), 'KRW', NVL(INVD.OCCUR_AMT,0), NVL(INVD.FRGN_CURR_AMT,0))
+            - DECODE(NVL(INVH.CURR_UNIT,'KRW'), 'KRW', NVL(INVD.APPLIED_AMT,0), NVL(INVD.APPLIED_FRGN_AMT,0))                                             <![CDATA[>]]> 0
+        ORDER BY mkDate, ser, seq
+  </select>
+
+</mapper>

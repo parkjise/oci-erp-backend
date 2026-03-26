@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : BookmarkMapper.xml (system-service)
+  설명        : ONERP_BOOKMARK 즐겨찾기 매퍼
+  변경이력    :
+  - 2026.01.20 : AI (최초 작성)
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.system.pgm.access.bookmark.mapper.BookmarkMapper">
+
+  <select id="selectBookmarks" resultType="com.ocic.onerp.system.pgm.access.bookmark.dto.BookmarkDto">
+    SELECT
+      OFFICE_ID,
+      USER_ID,
+      PGM_NO,
+      ORDER_SEQ,
+      GROUP_ID,
+      GROUP_NAME,
+      CREATED_BY
+    FROM ONERP_BOOKMARK
+    WHERE OFFICE_ID = #{officeId}
+      AND USER_ID = #{userId}
+      AND GROUP_ID = #{groupId}
+    ORDER BY ORDER_SEQ, PGM_NO
+  </select>
+
+  <insert id="insertBookmark" parameterType="com.ocic.onerp.system.pgm.access.bookmark.dto.BookmarkDto">
+    INSERT INTO ONERP_BOOKMARK (
+      OFFICE_ID,
+      USER_ID,
+      PGM_NO,
+      ORDER_SEQ,
+      GROUP_ID,
+      GROUP_NAME,
+      CREATED_BY
+    ) VALUES (
+      #{officeId},
+      #{userId},
+      #{pgmNo},
+      #{orderSeq,jdbcType=INTEGER},
+      #{groupId},
+      #{groupName},
+      #{createdBy}
+    )
+  </insert>
+
+  <delete id="deleteBookmark">
+    DELETE FROM ONERP_BOOKMARK
+    WHERE OFFICE_ID = #{officeId}
+      AND USER_ID = #{userId}
+      AND GROUP_ID = #{groupId}
+      AND PGM_NO = #{pgmNo}
+  </delete>
+
+</mapper>
+

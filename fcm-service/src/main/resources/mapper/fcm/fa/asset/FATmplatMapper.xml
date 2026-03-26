@@ -1,0 +1,193 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : FATmplatMapper.xml (fcm-service)
+  설명        : 고정자산 템플릿 MyBatis 매퍼 XML 파일
+  변경이력    :
+  - 2026.01.06 : 윤동수 (최초 작성)
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.fcm.fa.asset.mapper.FATmplatMapper">
+
+    <!-- 고정자산 템플릿 목록 조회 -->
+    <select
+            id="selectFATmplatList"
+            resultType="com.ocic.onerp.fcm.fa.asset.dto.response.FATmplatListResponse"
+    >
+        SELECT
+            A.INTERFACE_ID
+            ,A.OFFICE_ID
+            ,A.DESCRIPTION
+            ,A.SCODE
+            ,(SELECT MAX(SCODE_NAME) FROM FIX_SCODE B WHERE B.SCODE = A.SCODE) AS SCODE_NAME
+            ,A.ORG_CODE
+            ,A.ACQUISITION_DATE
+            ,A.DEPRN_FLAG
+            ,A.ASSETS_COST
+            ,A.ASSETS_UNITS
+            ,A.INVOICE_QTY
+            ,A.CUST_NO
+            ,A.INVOICE_ACCOUNT
+            ,A.ASSET_DEPT_CD
+            ,A.CST_CDE
+            ,A.PROJECT_CODE
+            ,A.PO_NUMBER
+            ,A.LCODE
+            ,A.COST_CODE_CHK
+            ,A.EXPENSE_ACCOUNT
+            ,A.GOVERNMENT_SUBSIDIES_YN
+            ,A.LIFE_TERM
+            ,A.FIX_CATEGORY
+            ,A.IO_CHK
+        FROM FIX_INTERFACE A
+        WHERE A.ASSET_TYPE = 'MANUAL'
+        ORDER BY A.INTERFACE_ID
+    </select>
+
+    <!-- 고정자산 템플릿 생성용 시퀀스 조회 -->
+    <select
+            id="selectSequenceNextVal"
+            resultType="Long"
+            flushCache="true" useCache="false"
+    >
+        SELECT FIX_INTERFACE_S.NEXTVAL FROM DUAL
+    </select>
+
+    <!-- 고정자산 템플릿 생성 -->
+    <insert
+            id="insertFixTemplate"
+            parameterType="com.ocic.onerp.fcm.fa.asset.dto.request.FATmplatSaveData"
+    >
+        INSERT INTO FIX_INTERFACE
+        (
+             FIX_CODE
+            ,DESCRIPTION
+            ,ORG_CODE
+            ,LIFE_TERM
+            ,FIX_CATEGORY
+            ,IO_CHK
+            ,ASSET_YYMM
+            ,ACQUISITION_DATE
+            ,ASSETS_COST
+            ,CAPITAL_EXPEND
+            ,INVOICE_QTY
+            ,ASSETS_UNITS
+            ,FIX_NUMBER
+            ,INVOICE_ACCOUNT
+            ,EXPENSE_ACCOUNT
+            ,PO_NUMBER
+            ,PAYABLES_COST
+            ,ASSET_TYPE
+            ,OFFICE_ID
+            ,INTERFACE_ID
+            ,DEPRN_FLAG
+            ,CUST_NO
+            ,CST_CDE
+            ,COST_CENTER
+            ,ASSET_DEPT_CD
+            ,PROJECT_CODE
+            ,SCODE
+            ,COST_CODE_CHK
+            ,LCODE
+            ,GOVERNMENT_SUBSIDIES_YN
+            ,SALVAGE_VALUE
+            ,CREATED_BY
+            ,CREATION_DATE
+            ,LAST_UPDATED_BY
+            ,LAST_UPDATE_DATE
+            ,PROGRAM_ID
+            ,TERMINAL_ID
+        )
+        VALUES
+        (
+             #{fixCode}
+            ,#{description}
+            ,#{orgCode}
+            ,#{decimalLifeTerm}
+            ,'new_asset'
+            ,'N'
+            ,#{assetYymm}
+            ,#{acquisitionDate}
+            ,#{decimalAssetsCost}
+            ,0
+            ,#{decimalInvoiceQty}
+            ,#{assetsUnits}
+            ,#{fixCode}
+            ,#{invoiceAccount}
+            ,#{expenseAccount}
+            ,#{poNumber}
+            ,#{decimalAssetsCost}
+            ,'MANUAL'
+            ,#{officeId}
+            ,#{longInterfaceId}
+            ,#{deprnFlag}
+            ,#{custNo}
+            ,#{cstCde}
+            ,#{cstCde}
+            ,#{assetDeptCd}
+            ,#{projectCode}
+            ,#{scode}
+            ,#{costCodeChk}
+            ,#{lcode}
+            ,'N'
+            ,(
+                SELECT TO_NUMBER(TRIM(COALESCE(NAME_DESC,'0')))
+                FROM ONERP_CODES
+                WHERE TYPE = 'ASSETC'
+                  AND CODE = 'DEF_SALVAGE'
+                  AND COALESCE(DEFAULT_YN,'N') = 'Y'
+            )
+            ,#{lastUpdatedBy}
+            ,#{lastUpdateDate}
+            ,#{lastUpdatedBy}
+            ,#{lastUpdateDate}
+            ,#{programId}
+            ,#{terminalId}
+        )
+    </insert>
+
+    <!-- 고정자산 템플릿에서 기존 항목 수정/삭제 불가능. -->
+<!--    <update-->
+<!--            id="updateFixTemplate"-->
+<!--            parameterType="com.ocic.onerp.fcm.fa.asset.dto.request.FATmplatSaveData"-->
+<!--    >-->
+<!--        UPDATE FIX_INTERFACE-->
+<!--        SET    FIX_CODE                = #{fixCode}-->
+<!--              ,DESCRIPTION             = #{description}-->
+<!--              ,LIFE_TERM               = #{decimalLifeTerm}-->
+<!--              ,ASSET_YYMM              = #{assetYymm}-->
+<!--              ,ACQUISITION_DATE        = #{acquisitionDate}-->
+<!--              ,ASSETS_COST             = #{decimalAssetsCost}-->
+<!--              ,INVOICE_QTY             = #{decimalInvoiceQty}-->
+<!--              ,ASSETS_UNITS            = #{assetsUnits}-->
+<!--              ,FIX_NUMBER              = #{fixCode}-->
+<!--              ,INVOICE_ACCOUNT         = #{invoiceAccount}-->
+<!--              ,EXPENSE_ACCOUNT         = #{expenseAccount}-->
+<!--              ,PO_NUMBER               = #{poNumber}-->
+<!--              ,PAYABLES_COST           = #{decimalAssetsCost}-->
+<!--              ,DEPRN_FLAG              = #{deprnFlag}-->
+<!--              ,CUST_NO                 = #{custNo}-->
+<!--              ,CST_CDE                 = #{cstCde}-->
+<!--              ,COST_CENTER             = #{cstCde}-->
+<!--              ,ASSET_DEPT_CD           = #{assetDeptCd}-->
+<!--              ,PROJECT_CODE            = #{projectCode}-->
+<!--              ,SCODE                   = #{scode}-->
+<!--              ,COST_CODE_CHK           = #{costCodeChk}-->
+<!--              ,LCODE                   = #{lcode}-->
+<!--              ,GOVERNMENT_SUBSIDIES_YN = #{governmentSubsidiesYn}-->
+<!--              ,SALVAGE_VALUE           = (-->
+<!--                  SELECT TO_NUMBER(TRIM(COALESCE(NAME_DESC,'0')))-->
+<!--                  FROM ONERP_CODES-->
+<!--                  WHERE TYPE = 'ASSETC'-->
+<!--                    AND CODE = 'DEF_SALVAGE'-->
+<!--                    AND COALESCE(DEFAULT_YN,'N') = 'Y'-->
+<!--              )-->
+<!--              ,LAST_UPDATED_BY = #{lastUpdatedBy}-->
+<!--              ,LAST_UPDATE_DATE = #{lastUpdateDate}-->
+<!--              ,PROGRAM_ID = #{programId}-->
+<!--              ,TERMINAL_ID = #{terminalId}-->
+<!--        WHERE INTERFACE_ID = #{longInterfaceId}-->
+<!--    </update>-->
+
+</mapper>
+

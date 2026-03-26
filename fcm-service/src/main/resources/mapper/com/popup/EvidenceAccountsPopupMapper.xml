@@ -1,0 +1,60 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : EvidenceAccountsPopupMapper.xml (fcm-service)
+  설명        : 증빙 계정 조회 팝업 MyBatis 매퍼 XML 파일
+  변경이력    :
+  - 2026.02.20 : 윤동수 (최초 작성)
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.com.popup.mapper.EvidenceAccountsPopupMapper">
+
+    <select
+            id="selectEvidenceAccountsList"
+            resultType="com.ocic.onerp.com.popup.dto.response.EvidenceAccountsPopupListResponse"
+            parameterType="com.ocic.onerp.com.popup.dto.request.EvidenceAccountsPopupSrchRequest"
+    >
+        SELECT
+            A.ORD
+            ,A.LVL
+        --           '20'||DECODE(A.SUMMARY, 'Y', A.ACCOUNT_CODE, A.PARENT_ACCT_CODE)      AS TYPE,
+        --           ,DECODE(A.SUMMARY, 'Y', A.ACCOUNT_NAME, A.PARENT_ACCT_NAME)            AS TYPE_NAME
+        --           ,DECODE(A.SUMMARY, 'Y', NULL, DECODE(F.ACCOUNT_CODE, NULL, 'N', 'Y'))  AS BOOKMARK
+
+            ,A.ACCOUNT_CODE AS CODE
+            ,A.ACCOUNT_NAME AS NAME
+            ,A.SUMMARY
+            ,A.REMARK_YN
+            ,A.REASON_YN
+            ,A.PAY_EVIDENCE_YN
+            ,A.PSSN_DEPT_YN
+            ,A.PROJECT_YN
+            ,A.ORG_ID AS ORG_YN
+            ,A.COST_CODE_YN
+            ,A.ITEM_GROUP_YN
+            ,A.USER_YN
+            ,A.ATTENDEE_YN
+            ,A.TREAT_YN
+            ,A.NON_DEDUCTION_YN
+            ,A.CARNO_YN
+        --           ,'20'||LTRIM(A.ORD)    AS ORDER_SEQ
+        FROM EVIDENCE_ACCOUNTS_V A
+        WHERE A.OFFICE_ID = #{asOfficeId}
+        <if test="asAccountCode != null">
+            AND A.ACCOUNT_CODE = #{asAccountCode}
+        </if>
+        <if test="asKeyword != null">
+            AND		(A.ACCOUNT_CODE LIKE '%'||UPPER(#{asKeyword})||'%'
+            OR A.ACCOUNT_NAME LIKE '%'||UPPER(#{asKeyword})||'%'
+            OR A.PARENT_ACCT_CODE = A.ACCOUNT_CODE
+            OR A.ACCOUNT_CODE IN (SELECT DISTINCT(T.PARENT_ACCT_CODE)
+            FROM ACCT.EVIDENCE_ACCOUNTS_V T
+            WHERE ACCOUNT_CODE LIKE '%'||UPPER(#{asKeyword})||'%'
+            OR    ACCOUNT_NAME LIKE '%'||UPPER(#{asKeyword})||'%'))
+        </if>
+        AND    A.ENABLED_FLAG  = 'Y'
+        AND    A.ACCOUNT_CODE != '0000'
+        ORDER BY A.ORD
+    </select>
+
+</mapper>

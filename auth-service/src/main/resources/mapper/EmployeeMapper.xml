@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : EmployeeMapper.xml
+  설명        : 직원 정보 조회를 위한 MyBatis 매퍼 XML 파일
+  변경이력    :
+  - 2025.10.30 : ckkim (최초 작성)
+  - 2025.11.05 : ckkim (직원 역할(Roles) 조회 쿼리 추가)
+  - 2025.11.17 : ckkim
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.auth.mapper.EmployeeMapper">
+
+    <select id="findByEmpCodeAndOfficeId" resultType="com.ocic.onerp.auth.model.Employee">
+        SELECT
+            OFFICE_ID, EMP_CODE, EMP_NAME, DEPT_CODE, PASSWORD,
+            ACPAY_ROLE, PURREQ_ROLE, INSAP_ROLE, BRCH_ID, BRCH_ROLE, EMPY_ID, SUPER_USER_FLAG, PO_APROV_ROLE,
+            EMP_ABB_NAME, DIVISION_ROLE, USE_YN, HANDLE, YSALE, DAY_YSALE, CUSTOMER_ROLE, INSA_DEPT_CHG_YN,
+            SLRY_PASSWORD, PASSWORD_DATE, LOCK_YN, MAGAM_TAG, START_DATE, END_DATE, SHIP_CUSTNO, SUBINV,
+            EMAIL_ID, EMAIL_RECEIVE_YN, PSTN_CDE, WORK_PLACE, PURKPO_ROLE, CHANGE_YN, BUYER_YN, PW_INIT,
+            SUB_ORG_ID, ORG_ID, WO_ACCEPT_YN, CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE,
+            PROGRAM_ID, TERMINAL_ID, THEME_TYPE, LANG_TYPE, MAIN_TYPE, EMP_IMG_ID
+        FROM PF_EMPLOYEE
+        WHERE OFFICE_ID = #{officeId}
+          AND EMP_CODE = #{empCode}
+          AND USE_YN = 'Y'
+    </select>
+
+    <select id="findRolesByEmpCode" resultType="java.lang.String">
+        SELECT DISTINCT ORT.ROLE_NO
+        FROM ONERP_ROLE_TYPE ORT
+        WHERE ORT.TYPE_ID = #{empCode}
+    </select>
+
+    <update id="updateLangType">
+        UPDATE PF_EMPLOYEE
+        SET LANG_TYPE = #{langType}, LAST_UPDATED_BY = #{empCode}, LAST_UPDATE_DATE = CURRENT_TIMESTAMP
+        WHERE OFFICE_ID = #{officeId}
+          AND EMP_CODE = #{empCode}
+    </update>
+
+    <update id="updatePassword">
+        UPDATE PF_EMPLOYEE
+        SET PASSWORD = #{newPassword},
+            PASSWORD_DATE = CURRENT_TIMESTAMP,
+            LAST_UPDATED_BY = #{empCode},
+            LAST_UPDATE_DATE = CURRENT_TIMESTAMP
+        WHERE OFFICE_ID = #{officeId}
+          AND EMP_CODE = #{empCode}
+    </update>
+
+    <update id="setLockYn">
+        UPDATE PF_EMPLOYEE
+        SET LOCK_YN = 'Y',
+            LAST_UPDATED_BY = #{empCode},
+            LAST_UPDATE_DATE = CURRENT_TIMESTAMP
+        WHERE OFFICE_ID = #{officeId}
+          AND EMP_CODE = #{empCode}
+    </update>
+
+    <update id="updateThemeType">
+        UPDATE PF_EMPLOYEE
+        SET THEME_TYPE = #{themeType},
+            LAST_UPDATED_BY = #{empCode},
+            LAST_UPDATE_DATE = CURRENT_TIMESTAMP
+        WHERE OFFICE_ID = #{officeId}
+          AND EMP_CODE = #{empCode}
+    </update>
+
+    <update id="updateUserEnv">
+        UPDATE PF_EMPLOYEE
+        SET THEME_TYPE = #{themeType},
+            EMAIL_ID = #{emailId},
+            EMAIL_RECEIVE_YN = #{emailReceiveYn},
+            LANG_TYPE = #{langType},
+            MAIN_TYPE = #{mainType},
+            LAST_UPDATED_BY = #{empCode},
+            LAST_UPDATE_DATE = CURRENT_TIMESTAMP
+        WHERE OFFICE_ID = #{officeId}
+          AND EMP_CODE = #{empCode}
+    </update>
+
+    <update id="updatePasswordInitFlag">
+        UPDATE PF_EMPLOYEE
+        SET PW_INIT = #{pwInit},
+            PASSWORD_DATE = CURRENT_TIMESTAMP,
+            LAST_UPDATED_BY = #{empCode},
+            LAST_UPDATE_DATE = CURRENT_TIMESTAMP,
+            LOCK_YN = 'N'
+        WHERE OFFICE_ID = #{officeId}
+          AND EMP_CODE = #{empCode}
+    </update>
+
+</mapper>

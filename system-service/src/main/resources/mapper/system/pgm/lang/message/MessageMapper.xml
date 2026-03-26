@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : MessageMapper.xml (system-service)
+  설명        : 다국어 메시지 관리 MyBatis 매퍼 XML 파일
+  변경이력    :
+  - 2025.11.24 : ckkim (최초작성)
+  - 2025.12.01 : ckkim (LanguageMessageMapper.xml에서 MessageMapper.xml로 변경)
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.system.pgm.lang.message.mapper.MessageMapper">
+
+    <!--
+        검색 조건에 따른 다국어 메시지 목록 조회
+    -->
+    <select id="searchMessageList" resultType="com.ocic.onerp.system.pgm.lang.message.dto.MessageDto" parameterType="com.ocic.onerp.system.pgm.lang.message.dto.request.MessageSearchRequest">
+        SELECT
+            LANG AS lang,
+            MSG_KEY AS msgKey,
+            MSG_CONTENTS AS msgContents,
+            MSG_ICON_TYPE AS msgIconType,
+            MSG_BUTTON_TYPE AS msgButtonType,
+            CREATED_BY AS createdBy,
+            CREATION_DATE AS creationDate,
+            LAST_UPDATED_BY AS lastUpdatedBy,
+            LAST_UPDATE_DATE AS lastUpdateDate,
+            PROGRAM_ID AS programId,
+            TERMINAL_ID AS terminalId
+        FROM ONERP_LANG_MESSAGE
+        WHERE 1=1
+        <if test="lang != null and lang != '' and lang != 'all'">
+            AND LANG = #{lang}
+        </if>
+        <if test="msgKey != null and msgKey != ''">
+            AND MSG_KEY LIKE '%' || #{msgKey} || '%'
+        </if>
+        <if test="msgContents != null and msgContents != ''">
+            AND MSG_CONTENTS LIKE '%' || #{msgContents} || '%'
+        </if>
+        ORDER BY LANG, MSG_KEY
+    </select>
+
+    <!--
+        다국어 메시지 상세 조회
+    -->
+    <select id="selectMessageByKey" resultType="com.ocic.onerp.system.pgm.lang.message.dto.MessageDto">
+        SELECT
+            LANG AS lang,
+            MSG_KEY AS msgKey,
+            MSG_CONTENTS AS msgContents,
+            MSG_ICON_TYPE AS msgIconType,
+            MSG_BUTTON_TYPE AS msgButtonType,
+            CREATED_BY AS createdBy,
+            CREATION_DATE AS creationDate,
+            LAST_UPDATED_BY AS lastUpdatedBy,
+            LAST_UPDATE_DATE AS lastUpdateDate,
+            PROGRAM_ID AS programId,
+            TERMINAL_ID AS terminalId
+        FROM ONERP_LANG_MESSAGE
+        WHERE LANG = #{lang}
+          AND MSG_KEY = #{msgKey}
+    </select>
+
+    <!--
+        다국어 메시지 등록
+    -->
+    <insert id="insertMessage" parameterType="com.ocic.onerp.system.pgm.lang.message.dto.MessageDto">
+        INSERT INTO ONERP_LANG_MESSAGE (
+            LANG, MSG_KEY, MSG_CONTENTS, MSG_ICON_TYPE, MSG_BUTTON_TYPE,
+            CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE,
+            PROGRAM_ID, TERMINAL_ID
+        ) VALUES (
+            #{lang}, #{msgKey}, #{msgContents}, #{msgIconType}, #{msgButtonType},
+            COALESCE(#{createdBy}, 'SYSTEM'), CURRENT_TIMESTAMP,
+            COALESCE(#{lastUpdatedBy}, 'SYSTEM'), CURRENT_TIMESTAMP,
+            COALESCE(#{programId}, 'SYSTEM-SERVICE'), COALESCE(#{terminalId}, 'LOCAL')
+        )
+    </insert>
+
+    <!--
+        다국어 메시지 수정
+    -->
+    <update id="updateMessage" parameterType="com.ocic.onerp.system.pgm.lang.message.dto.MessageDto">
+        UPDATE ONERP_LANG_MESSAGE
+        SET
+            LANG = #{lang},
+            MSG_KEY = #{msgKey},
+            MSG_CONTENTS = #{msgContents},
+            MSG_ICON_TYPE = #{msgIconType},
+            MSG_BUTTON_TYPE = #{msgButtonType},
+            LAST_UPDATED_BY = COALESCE(#{lastUpdatedBy}, 'SYSTEM'),
+            LAST_UPDATE_DATE = CURRENT_TIMESTAMP,
+            PROGRAM_ID = COALESCE(#{programId}, 'SYSTEM-SERVICE'),
+            TERMINAL_ID = COALESCE(#{terminalId}, 'LOCAL')
+        WHERE LANG = COALESCE(#{oriLang}, #{lang})
+          AND MSG_KEY = COALESCE(#{oriMsgKey}, #{msgKey})
+    </update>
+
+    <!--
+        다국어 메시지 삭제
+    -->
+    <delete id="deleteMessage">
+        DELETE FROM ONERP_LANG_MESSAGE
+        WHERE LANG = #{lang}
+          AND MSG_KEY = #{msgKey}
+    </delete>
+
+</mapper>
+

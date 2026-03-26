@@ -1,0 +1,256 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : LqdtyTrnsferSlipCreatMapper.xml (fcm-service)
+  설명        : 유동성대체전표 입력 매퍼 XML 파일
+  변경이력    :
+  - 2026.03.11 : LeeSangChan (최초 작성)
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.tr.settlement.slip.mapper.LqdtyTrnsferSlipCreatMapper">
+    
+    <!-- 유동성대체전표 입력 리스트1 (전표생성) -->
+    <select id="selectLqdtyTrnsferSlipCreatList" resultType="com.ocic.onerp.tr.settlement.slip.dto.response.LqdtyTrnsferSlipCreatListResponse" parameterType="com.ocic.onerp.tr.settlement.slip.dto.request.LqdtyTrnsferSlipCreatSrchRequest">
+        /* com.ocic.onerp.tr.settlement.slip.mapper.LqdtyTrnsferSlipCreatMapper.selectLqdtyTrnsferSlipCreatList : 유동성대체전표 입력 리스트1 (전표생성) */
+        SELECT 
+            'N' AS chk,
+            M.LOAN_MASTER_ID AS loanMasterId,
+            M.LOAN_MASTER_NUMBER AS loanMasterNumber,
+            M.LOAN_NAME AS loanName,
+            M.MASTER_ACCT AS masterAcct,
+            M.MASTER_FLOATING_ACCT AS masterFloatingAcct,
+            M.BANK_CODE AS bankCode,
+            M.BANK_ACC_NBR AS bankAccNbr,
+            M.LOAN_DATE AS loanDate,
+            M.MATURE_DATE AS matureDate,
+            M.CURRENCY AS currency,
+            M.EXCHANGE_RATE AS exchangeRate,
+            M.LOAN_AMOUNT AS loanAmount,
+            M.LOAN_AMOUNT_KRW AS loanAmountKrw,
+            M.REMARK AS remark,
+            TO_CHAR(S.SCHEDULE_DATE, 'YYYYMMDD') AS scheduleDate,
+            S.AMOUNT_DEBIT AS amountDebit,
+            S.AMOUNT_DEBIT_KRW AS amountDebitKrw,
+            S.IN_ACCT_NBR AS inAcctNbr,
+            S.OUT_ACCT_NBR AS outAcctNbr,
+            S.LOAN_SCHEDULE_ID AS loanScheduleId
+        FROM 
+            CTR_LOAN_MASTER M
+            INNER JOIN CTR_LOAN_SCHEDULE S ON M.LOAN_MASTER_ID = S.LOAN_MASTER_ID
+        WHERE 1=1
+            AND TO_CHAR(S.SCHEDULE_DATE,'YYYYMMDD') BETWEEN #{asDateFr} AND #{asDateTo}
+            AND S.SCHEDULE_TYPE = '3'
+            AND M.LOAN_STATUS = '1'
+            AND M.FLOATING_YN = 'Y'
+            AND NVL(M.FLOATING_YN,'N') = 'Y'
+            AND (#{asType} = 'K' AND S.CURRENCY = 'KRW' OR #{asType} = 'U' AND S.CURRENCY <![CDATA[<>]]> 'KRW')
+        <choose>
+            <when test='asLoanType == "A"'> <!-- 차입금 -->
+            AND NVL(M.LENDER,'차입금') != '사채'
+            </when>
+            <when test='asLoanType == "B"'> <!-- 회사채 -->
+            AND NVL(M.LENDER,'차입금') = '사채'
+            </when>
+        </choose>
+            AND S.LOAN_SCHEDULE_ID NOT IN (
+                SELECT DISTINCT A.SCHEDULE_ID
+                FROM CTR_ADJUSTMENT A 
+                WHERE A.KUBUN = '유동성대체'
+            )
+        ORDER BY
+            M.LOAN_MASTER_ID,
+            S.SCHEDULE_DATE
+    </select>
+
+    <!-- 유동성대체전표 입력 리스트2 (전표생성 취소) -->
+    <select id="selectLqdtyTrnsferSlipCancelList" resultType="com.ocic.onerp.tr.settlement.slip.dto.response.LqdtyTrnsferSlipCancelListResponse" parameterType="com.ocic.onerp.tr.settlement.slip.dto.request.LqdtyTrnsferSlipCreatSrchRequest">
+        /* com.ocic.onerp.tr.settlement.slip.mapper.LqdtyTrnsferSlipCreatMapper.selectLqdtyTrnsferSlipCancelList : 유동성대체전표 입력 리스트2 (전표생성 취소) */
+        SELECT 
+            'N' AS chk,
+            A.SLP_HEADER_ID AS slpHeaderId,
+            F_GET_GL_SLIP_NO(A.SLP_HEADER_ID) AS slpNumber,
+            COUNT(A.MASTER_NUMBER) AS cnt,
+            MAX(A.MASTER_NUMBER) AS masterNumber
+        FROM 
+            CTR_ADJUSTMENT A
+        WHERE 
+            NVL(A.SLP_HEADER_ID, 0) > 0
+            AND A.ACCT_DATE = #{asDate}
+            AND (#{asType} = 'K' AND A.CURR = 'KRW' OR #{asType} = 'U' AND A.CURR <![CDATA[<>]]> 'KRW')
+            AND (#{asLoanType} = 'A' AND A.CATEGORY = '차입금' OR #{asLoanType} = 'B' AND A.CATEGORY = '회사채')
+            AND A.KUBUN = '유동성대체'
+        GROUP BY 
+            A.SLP_HEADER_ID,
+            F_GET_GL_SLIP_NO(A.SLP_HEADER_ID)
+        ORDER BY 
+            A.SLP_HEADER_ID ASC
+    </select>
+    
+    <!-- 전표생성유무 체크 -->
+    <select id="selectSlipCreatAt" resultType="int" parameterType="com.ocic.onerp.tr.settlement.slip.dto.request.LqdtyTrnsferSlipCreatSrchRequest">
+        /* com.ocic.onerp.tr.settlement.slip.mapper.LqdtyTrnsferSlipCreatMapper.selectSlipCreatAt : 전표생성유무 체크 */
+        SELECT COUNT(*) AS CNT      
+          FROM CTR_ADJUSTMENT A
+         WHERE A.ACCT_DATE = #{asDate}
+           AND (#{asType} ='K' AND A.CURR = 'KRW' 
+                OR #{asType} ='U' AND A.CURR !='KRW')
+           AND A.KUBUN = '유동성대체'
+           AND NVL(A.SLP_HEADER_ID,0) > 0
+    </select>
+    
+    <!-- 배치 ID 조회 -->
+    <select id="selectBatchId" resultType="long">
+        /* com.ocic.onerp.tr.settlement.slip.mapper.LqdtyTrnsferSlipCreatMapper.selectBatchId : 배치 ID 조회 */
+        SELECT CTR_ADJUSTMENT_BATCH_S.NEXTVAL FROM DUAL
+    </select>
+
+    <!-- Reverse 하지 않은 유동성대체 전표내역(Adj) 삭제 -->
+    <delete id="deleteAdj" parameterType="com.ocic.onerp.tr.settlement.slip.dto.request.LqdtyTrnsferSlipCreatSrchRequest">
+        /* com.ocic.onerp.tr.settlement.slip.mapper.LqdtyTrnsferSlipCreatMapper.deleteAdj : Reverse 하지 않은 유동성대체 전표내역(Adj) 삭제 */
+        DELETE
+        FROM CTR_ADJUSTMENT A
+        WHERE A.KUBUN = '유동성대체'
+        AND A.SLP_HEADER_ID IS NULL <!-- 전표가 생성된 데이터인 경우 삭제 안되도록 조건 추가 -->
+        AND A.SCHEDULE_ID IN (
+            SELECT S.LOAN_SCHEDULE_ID 
+            FROM CTR_LOAN_MASTER M
+            LEFT JOIN CTR_LOAN_SCHEDULE S ON M.LOAN_MASTER_ID = S.LOAN_MASTER_ID
+            WHERE TO_CHAR(S.SCHEDULE_DATE,'YYYYMMDD') BETWEEN #{asDateFr} AND #{asDateTo}
+            AND S.SCHEDULE_TYPE = '3'
+            AND M.LOAN_STATUS ='1'    
+            AND M.FLOATING_YN ='Y'    
+            AND (#{asType} = 'K' AND S.CURRENCY = 'KRW' 
+                 OR #{asType} ='U' AND S.CURRENCY != 'KRW')
+            AND NVL(M.FLOATING_YN,'N') ='Y'
+            AND (#{asLoanType} = 'A' AND NVL(M.LENDER,'차입금') != '사채'
+                 OR #{asLoanType} = 'B' AND NVL(M.LENDER,'차입금') = '사채')
+        )
+    </delete>
+
+    <!-- 유동성대체전표 조정을 위한 스케줄/마스터 정보 조회 -->
+    <select id="selectLoanInfoForAdj" resultType="map" parameterType="long">
+        /* com.ocic.onerp.tr.settlement.slip.mapper.LqdtyTrnsferSlipCreatMapper.selectLoanInfoForAdj : 조정을 위한 스케줄/마스터 정보 조회 */
+        SELECT 
+            M.LOAN_MASTER_ID        AS "masterId",
+            S.INTEREST_RATE         AS "interestRate",
+            S.SCHEDULE_DATE         AS "endDate",
+            S.CURRENCY              AS "curr",
+            S.PRINCIPAL             AS "principal",
+            S.EXCHANGE_RATE         AS "exRate",
+            M.LOAN_MASTER_NUMBER    AS "loanMasterNumber",
+            M.LOAN_NAME             AS "loanName",
+            LPAD(M.BANK_CODE,3,'0') AS "bankCode",
+            M.DAYS_PER_YEAR         AS "daysPerYear",
+            M.CUST_NO               AS "custNo"
+        FROM CTR_LOAN_SCHEDULE S
+        INNER JOIN CTR_LOAN_MASTER M ON S.LOAN_MASTER_ID = M.LOAN_MASTER_ID
+        WHERE S.LOAN_SCHEDULE_ID = #{asScheduleId}
+    </select>
+
+    <!-- 조정 ID 조회 -->
+    <select id="selectAdjId" resultType="long">
+        /* com.ocic.onerp.tr.settlement.slip.mapper.LqdtyTrnsferSlipCreatMapper.selectAdjId : 조정 ID 조회 */
+        SELECT CTR_ADJUSTMENT_S.NEXTVAL FROM DUAL
+    </select>
+
+    <!-- Adj 일괄 등록 -->
+    <insert id="createAdj" parameterType="com.ocic.onerp.tr.settlement.slip.dto.request.LqdtyTrnsferSlipCreatAdjSaveRequest">
+        /* com.ocic.onerp.tr.settlement.slip.mapper.LqdtyTrnsferSlipCreatMapper.createAdj : Adj 일괄 등록 */
+        INSERT INTO CTR_ADJUSTMENT
+               (
+                 ADJUSTMENT_ID
+                ,LAST_UPDATE_DATE
+                ,LAST_UPDATED_BY
+                ,LAST_UPDATE_LOGIN
+                ,CREATION_DATE
+                ,CREATED_BY
+                ,ACCT_DATE
+                ,BATCH_ID
+                ,CATEGORY
+                ,MASTER_NUMBER
+                ,MASTER_NAME
+                ,MASTER_ID
+                ,VENDOR_SITE_ID
+                ,INTEREST_RATE
+                ,KUBUN
+                ,BEGIN_DATE
+                ,END_DATE
+                ,CURR
+                ,EX_RATE
+                ,AMOUNT_ENTERED
+                ,AMOUNT_ACCOUNTED
+                ,ORG_ID
+                ,ATTRIBUTE1
+                ,ATTRIBUTE2
+                ,SCHEDULE_ID
+               )
+        VALUES (
+                 #{adjustmentId}
+                ,SYSDATE
+                ,#{asUserId}
+                ,#{asUserId}
+                ,SYSDATE
+                ,#{asUserId}
+                ,#{asAccDate}
+                ,#{asBatchId}
+                ,#{category}
+                ,#{loanMasterNumber}
+                ,#{loanName}
+                ,#{masterId}
+                ,#{bankCode}
+                ,#{interestRate}
+                ,'유동성대체'
+                ,#{asBeginDate}
+                ,#{endDate}
+                ,#{curr}
+                ,#{exRate}
+                ,#{amountEntered}
+                ,#{amountAccounted}
+                ,'HO'
+                ,#{asMasterAcct}
+                ,#{asMasterFloatingAcct}
+                ,#{asScheduleId}
+               )
+    </insert>
+
+    <!-- 유동성대체전표생성 프로시저 -->
+    <select id="createLqdtyTrnsferSlipCmd" statementType="CALLABLE" parameterType="hashMap">
+        /* com.ocic.onerp.tr.settlement.slip.mapper.LqdtyTrnsferSlipCreatMapper.createLqdtyTrnsferSlipCmd : 유동성대체전표생성 프로시저 */
+        { call P_TREASURY_TRSLIP_PKG.LOAN_CREATE_FLOATING_BATCH ( 
+                                                                 #{AS_OFFICE_ID, mode=IN, jdbcType=VARCHAR},
+                                                                 #{AS_BATCH_ID,  mode=IN, jdbcType=VARCHAR},
+                                                                 #{AS_YYYYMM,    mode=IN, jdbcType=VARCHAR},
+                                                                 #{AS_USER_ID,   mode=IN, jdbcType=VARCHAR},        
+                                                                 #{P_RESULT,     mode=OUT, jdbcType=VARCHAR},
+                                                                 #{P_ERRBUFF,    mode=OUT, jdbcType=VARCHAR}  
+                                                                )
+        }
+    </select>
+    
+    <!-- 유동성대체전표삭제 프로시저 -->
+    <select id="cancelLqdtyTrnsferSlipCmd" statementType="CALLABLE" parameterType="hashMap">
+        /* com.ocic.onerp.tr.settlement.slip.mapper.LqdtyTrnsferSlipCreatMapper.cancelLqdtyTrnsferSlipCmd : 유동성대체전표삭제 프로시저 */
+        { call P_TREASURY_TRSLIP_PKG.LOAN_DELETE_FLOATING_BATCH ( 
+                                                                 #{AS_ACC_SLP_ID, mode=IN, jdbcType=VARCHAR},   
+                                                                 #{P_RESULT,     mode=OUT, jdbcType=VARCHAR},
+                                                                 #{P_ERRBUFF,    mode=OUT, jdbcType=VARCHAR}  
+                                                                )
+        }
+    </select>
+
+    <!-- Adjustment SLP_HEADER_ID 업데이트 -->
+    <update id="updateAdjSlpHeaderId">
+        /* com.ocic.onerp.tr.settlement.slip.mapper.LqdtyTrnsferSlipCreatMapper.updateAdjSlpHeaderId : Adjustment SLP_HEADER_ID 업데이트 */
+        UPDATE CTR_ADJUSTMENT
+           SET SLP_HEADER_ID = #{slpHeaderId}
+         WHERE BATCH_ID = #{asBatchId}
+    </update>
+
+    <!-- Adjustment SLP_HEADER_ID로 삭제 -->
+    <delete id="deleteAdjBySlpHeaderId">
+        /* com.ocic.onerp.tr.settlement.slip.mapper.LqdtyTrnsferSlipCreatMapper.deleteAdjBySlpHeaderId : Adjustment SLP_HEADER_ID로 삭제 */
+        DELETE FROM CTR_ADJUSTMENT
+        WHERE SLP_HEADER_ID = #{slpHeaderId}
+    </delete>
+
+</mapper>

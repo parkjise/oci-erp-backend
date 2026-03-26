@@ -1,0 +1,2672 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+ 프로젝트 명  : ONERP
+ 파일 명     : SalesVatCreatMapper.xml (fcm-service)
+ 설명        : 매출부가세 생성 MyBatis 매퍼 XML 파일
+ 변경이력    :
+ - 2026.02.23 : (최초 작성)
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.fcm.ar.sales.mapper.SalesVatCreatMapper">
+
+	<!-- ===== 1. 매출부가세 목록 조회 ===== -->
+	<select id="selectList"
+			resultType="com.ocic.onerp.fcm.ar.sales.dto.response.SalesVatResponse"
+			parameterType="com.ocic.onerp.fcm.ar.sales.dto.request.SalesVatSearchRequest"
+			fetchSize="1000">
+		/* SalesVatCreatMapper.selectList : 매출부가세 목록 조회 */
+		SELECT A.VAT_NUMBER       AS vatNumber
+			  ,A.OFFICE_ID        AS officeId
+			  ,A.ORG_ID           AS orgId
+			  ,A.SUPBUY_TYPE      AS supbuyType
+			  ,A.CONFIRM_YN       AS confirmYn
+			  ,A.ELEC_YN          AS elecYn
+			  ,A.AUTO_YN          AS autoYn
+			  ,A.ASP_CORP         AS aspCorp
+			  ,A.APPROVE_ID       AS approveId
+			  ,A.DIRECTION        AS direction
+			  ,A.DTI_WDATE        AS dtiWdate
+			  ,A.DTI_TYPE         AS dtiType
+			  ,A.CUSTNO           AS custno
+			  ,F_GET_CUST_NAME(A.OFFICE_ID, A.CUSTNO) AS custName
+			  ,A.VAT_CODE         AS vatCode
+			  ,A.CASH_AMT         AS cashAmt
+			  ,A.CHECK_AMT        AS checkAmt
+			  ,A.NOTE_AMT         AS noteAmt
+			  ,A.RECEIVABLE_AMT   AS receivableAmt
+			  ,A.SUP_AMT          AS supAmt
+			  ,A.TAX_AMT          AS taxAmt
+			  ,A.CURRENCY         AS currency
+			  ,A.EX_RATE          AS exRate
+			  ,A.AMEND_YN         AS amendYn
+			  ,A.AMEND_CODE       AS amendCode
+			  ,A.REMARK1          AS remark1
+			  ,A.REMARK2          AS remark2
+			  ,A.REMARK3          AS remark3
+			  ,A.REMARK4          AS remark4
+			  ,A.TAX_DEMAND       AS taxDemand
+			  ,A.SUP_BIZPLACE_CODE AS supBizplaceCode
+			  ,A.SUP_COM_REGNO    AS supComRegno
+			  ,A.SUP_REP_NAME     AS supRepName
+			  ,A.SUP_COM_NAME     AS supComName
+			  ,A.SUP_COM_TYPE     AS supComType
+			  ,A.SUP_COM_CLASSIFY AS supComClassify
+			  ,A.SUP_COM_ADDR     AS supComAddr
+			  ,A.SUP_DEPT_NAME    AS supDeptName
+			  ,A.SUP_EMP_NAME     AS supEmpName
+			  ,A.SUP_TEL_NUM      AS supTelNum
+			  ,A.SUP_EMAIL        AS supEmail
+			  ,A.BYR_BIZPLACE_CODE AS byrBizplaceCode
+			  ,A.BYR_COM_REGNO    AS byrComRegno
+			  ,A.BYR_REP_NAME     AS byrRepName
+			  ,A.BYR_COM_NAME     AS byrComName
+			  ,A.BYR_COM_TYPE     AS byrComType
+			  ,A.BYR_COM_CLASSIFY AS byrComClassify
+			  ,A.BYR_COM_ADDR     AS byrComAddr
+			  ,A.BYR_DEPT_NAME    AS byrDeptName
+			  ,A.BYR_EMP_NAME     AS byrEmpName
+			  ,A.BYR_TEL_NUM      AS byrTelNum
+			  ,A.BYR_EMAIL        AS byrEmail
+			  ,C.CUSTNAME         AS custnameMaster
+			  ,C.CUSTENAME        AS custEname
+			  ,C.PNAME            AS custPname
+			  ,C.UPTAE            AS custUptae
+			  ,C.JONG             AS custJong
+			  ,C.ADDR             AS custAddr
+			  ,C.EMAIL_ID         AS custEmailId
+			  ,A.CREATED_BY       AS createdBy
+			  ,A.CREATION_DATE    AS creationDate
+			  ,A.LAST_UPDATED_BY  AS lastUpdatedBy
+			  ,A.LAST_UPDATE_DATE AS lastUpdateDate
+			  ,A.INPUT_TYPE       AS inputType
+			  ,A.BATCH_ID         AS batchId
+			  ,' ' AS chk
+			  ,NVL((SELECT NVL(MAX(ELEC_YN), 'N')
+					  FROM CD_TAXCODE
+					 WHERE TAX_CODE = A.VAT_CODE), 'N') AS taxElecYn
+			  ,NVL(D.STATUS, '0000') AS dtiStatus
+			  ,CASE
+			       WHEN A.ATTRIBUTE10 = '09' THEN '발행대기'
+			       WHEN A.ATTRIBUTE10 IN ('00', '02', '07') THEN '서명완료'
+			       WHEN A.ATTRIBUTE10 = '99' THEN '서명실패'
+			       ELSE DECODE(NVL(D.STATUS, 'Z'), 'Z', '저장', '1110', '발행중', '1111', '서명완료', '1113', '서명실패', '1121', '발행취소 성공', '1123', '발행취소 실패', '저장')
+			   END AS dtiStatusName
+			  ,'Y' AS dttYn
+			  ,A.CHANNEL          AS channel
+			  ,A.SLS_MST_ID       AS slsMstId
+			  ,A.INTERFACE_SYSTEM AS interfaceSystem
+			  ,NVL((SELECT MAX('Y') FROM SASLSMST WHERE REL_VALUE = A.VAT_NUMBER), 'N') AS minusYn
+			  ,D.NTS_SEND_FLAG    AS sendRequest
+			  ,DECODE(A.ATTRIBUTE10, '02', '국세청전송대기', '07', '국세청처리중', '99', '국세청오류', '00', '국세청정상', '미전송') AS sendRequestDesc
+			  ,'' AS resultRequest
+			  ,'' AS errorMsg
+			  ,D.INV_SEQ          AS invSeq
+			  ,D.STATUS           AS status
+			  ,D.BUKRS            AS bukrs
+			  ,D.ISSUE_ID         AS issueId
+			  ,D.ASP_CODE         AS aspCode
+			  ,A.ATTRIBUTE1       AS attribute1
+			  ,A.ATTRIBUTE2       AS attribute2
+			  ,A.ATTRIBUTE10      AS attribute10
+			  ,(SELECT ERROR_CODE_TEXT FROM ZDTV3T_AR_STAT WHERE INV_SEQ = D.INV_SEQ AND STATUS = D.STATUS AND ROWNUM = 1) AS errorText
+			  ,(SELECT Z.EMP_NAME
+				  FROM PF_EMPLOYEE Z
+				 WHERE Z.OFFICE_ID = A.OFFICE_ID
+				   AND Z.EMP_CODE  = A.CREATED_BY
+				   AND ROWNUM = 1) AS creator
+			  ,A.PROGRAM_ID       AS programId
+			  ,A.TERMINAL_ID      AS terminalId
+			  ,DECODE(A.CURRENCY, 'KRW', 0, (SELECT TO_NUMBER(SUM(B.FR_SUP_AMT)) FROM ACVAT_AR_ITEM B WHERE B.VAT_NUMBER = A.VAT_NUMBER)) AS sumSupAmtFr
+			  ,F.SEQ              AS seq
+			  ,F.MD_DATE          AS mdDate
+			  ,F.UNIT_PRICE       AS unitPrice
+			  ,F.MAT_NAME         AS matName
+			  ,F.ITEM_QTY         AS itemQty
+			  ,F.SUP_AMT          AS "supAmt"
+			  ,F.VAT_AMT          AS "vatAmt"
+			  ,A.UNIT_PRICE_YN    AS unitPriceYn
+			  ,O.CORP_NO          AS corpNo
+		  FROM ACVAT_AR A
+		 INNER JOIN CD_CUSTOMER C
+		    ON A.OFFICE_ID  = C.OFFICE_ID
+		   AND A.CUSTNO     = C.CUSTNO
+		  LEFT JOIN ZDTV3T_AR_HEAD D
+		    ON A.APPROVE_ID = D.INV_SEQ
+		 INNER JOIN PF_OFFICE O
+		    ON A.OFFICE_ID  = O.OFFICE_ID
+		  LEFT JOIN (SELECT A.VAT_NUMBER
+					  ,ROW_NUMBER() OVER(PARTITION BY A.VAT_NUMBER ORDER BY A.VAT_NUMBER) AS SEQ
+					  ,A.MAT_CODE
+					  ,A.MD_DATE
+					  ,ROUND(SUM(A.UNIT_PRICE) / COUNT(*), 0) AS UNIT_PRICE
+					  ,SUM(A.ITEM_QTY) AS ITEM_QTY
+					  ,SUM(A.SUP_AMT)  AS SUP_AMT
+					  ,SUM(A.VAT_AMT)  AS VAT_AMT
+					  ,MAX(A.REMARK)   AS REMARK
+					  ,(SELECT MATNAME
+						  FROM INV.CD_MATCODE CDM
+						 INNER JOIN INV.MTL_CATEGORIES MTC
+						    ON MTC.CATEGORY_ID = CDM.INV_CATEGORY_ID
+						 WHERE CDM.MATCODE = A.MAT_CODE) AS MAT_NAME
+				  FROM ACVAT_AR_ITEM A
+				 GROUP BY A.VAT_NUMBER, A.MAT_CODE, A.MD_DATE
+			   ) F
+		    ON A.VAT_NUMBER = F.VAT_NUMBER
+		 WHERE A.SUPBUY_TYPE = 'AR'
+		   AND A.OFFICE_ID   = #{officeId}
+		   AND A.DTI_WDATE   LIKE SUBSTR(#{dtiWdate}, 1, 6) || '%'
+		<if test="orgId != null and orgId != ''">
+		   AND A.ORG_ID      LIKE #{orgId}
+		</if>
+		<if test="custno != null and custno != ''">
+		   AND A.CUSTNO      LIKE NVL(#{custno}, '%')
+		</if>
+		<if test="vatCode != null and vatCode != ''">
+		   AND A.VAT_CODE    LIKE NVL(#{vatCode}, '%')
+		</if>
+		<if test="confirmYn != null and confirmYn != ''">
+		   AND A.CONFIRM_YN  LIKE NVL(#{confirmYn}, '%')
+		</if>
+		<if test="direction != null and direction != ''">
+		   AND A.DIRECTION   LIKE NVL(#{direction}, '%')
+		</if>
+		<if test="inputType != null and inputType != ''">
+		   AND A.INPUT_TYPE  LIKE NVL(#{inputType}, '%')
+		</if>
+		<if test="taxDemand != null and taxDemand != ''">
+		   AND A.TAX_DEMAND  LIKE NVL(#{taxDemand}, '%')
+		</if>
+		<if test="creator != null and creator != ''">
+		   AND A.CREATED_BY  LIKE NVL(#{creator}, '%')
+		</if>
+		<if test="dtiStatus != null and dtiStatus != ''">
+		   AND NVL(D.STATUS, 'Z') LIKE NVL(#{dtiStatus}, '%')
+		</if>
+		 ORDER BY A.DTI_WDATE, A.ORG_ID, custName, A.SLS_MST_ID, A.VAT_CODE, A.CURRENCY, A.VAT_NUMBER
+	</select>
+
+	<!-- ===== 2. 매출부가세 상세(품목) 조회 ===== -->
+	<select id="selectItemList"
+			resultType="com.ocic.onerp.fcm.ar.sales.dto.response.SalesVatItemResponse"
+			parameterType="com.ocic.onerp.fcm.ar.sales.dto.request.SalesVatDetailSearchRequest"
+			fetchSize="1000">
+		/* SalesVatCreatMapper.selectItemList : 매출부가세 상세(품목) 조회 */
+		SELECT A.VAT_NUMBER    AS vatNumber
+			  ,A.LINE_NUM      AS lineNum
+			  ,A.MAT_CODE      AS matCode
+			  ,A.MAT_NAME      AS matName
+			  ,A.MAT_UOM       AS matUom
+			  ,A.MD_DATE       AS mdDate
+			  ,A.UNIT_PRICE    AS unitPrice
+			  ,A.ITEM_QTY      AS itemQty
+			  ,A.SUP_AMT       AS supAmt
+			  ,A.VAT_AMT       AS vatAmt
+			  ,(A.SUP_AMT + A.VAT_AMT) AS totAmt
+			  ,A.CURRENCY      AS currency
+			  ,A.EX_RATE       AS exRate
+			  ,A.FR_SUP_AMT    AS frSupAmt
+			  ,A.REMARK        AS remark
+			  ,A.CREATED_BY    AS createdBy
+			  ,A.CREATION_DATE AS creationDate
+			  ,A.LAST_UPDATED_BY  AS lastUpdatedBy
+			  ,A.LAST_UPDATE_DATE AS lastUpdateDate
+			  ,(SELECT MAX(SA.ATTRIBUTE3)
+				  FROM SASLSMST SA
+				 WHERE SA.VAT_NUMBER = A.VAT_NUMBER) AS attribute3
+			  ,F_GET_MAT_CATE5_NAME(#{officeId}, #{orgId}, A.MAT_CODE) AS matNameOrg
+			  ,A.PROGRAM_ID    AS programId
+			  ,A.TERMINAL_ID   AS terminalId
+			  ,DECODE(A.CURRENCY, 'KRW', 0, (A.UNIT_PRICE * A.ITEM_QTY)) AS sumFrSupAmt
+		  FROM ACVAT_AR_ITEM A
+		 WHERE A.VAT_NUMBER = #{vatNumber}
+		 ORDER BY A.LINE_NUM, A.MAT_CODE
+	</select>
+
+	<!-- ===== 3. 매출부가세 헤더 등록 ===== -->
+	<insert id="insertVat"
+			parameterType="com.ocic.onerp.fcm.ar.sales.dto.request.SalesVatSaveRequest$SalesVatHeaderRequest">
+		/* SalesVatCreatMapper.insertVat : 매출부가세 헤더 등록 */
+		INSERT INTO ACVAT_AR (
+			 VAT_NUMBER
+			,OFFICE_ID
+			,ORG_ID
+			,SUPBUY_TYPE
+			,CONFIRM_YN
+			,ELEC_YN
+			,AUTO_YN
+			,ASP_CORP
+			,APPROVE_ID
+			,DIRECTION
+			,DTI_WDATE
+			,DTI_TYPE
+			,CUSTNO
+			,VAT_CODE
+			,CASH_AMT
+			,CHECK_AMT
+			,NOTE_AMT
+			,RECEIVABLE_AMT
+			,SUP_AMT
+			,TAX_AMT
+			,CURRENCY
+			,EX_RATE
+			,AMEND_YN
+			,AMEND_CODE
+			,REMARK1
+			,REMARK2
+			,REMARK3
+			,REMARK4
+			,TAX_DEMAND
+			,SUP_BIZPLACE_CODE
+			,SUP_COM_REGNO
+			,SUP_REP_NAME
+			,SUP_COM_NAME
+			,SUP_COM_TYPE
+			,SUP_COM_CLASSIFY
+			,SUP_COM_ADDR
+			,SUP_DEPT_NAME
+			,SUP_EMP_NAME
+			,SUP_TEL_NUM
+			,SUP_EMAIL
+			,BYR_BIZPLACE_CODE
+			,BYR_COM_REGNO
+			,BYR_REP_NAME
+			,BYR_COM_NAME
+			,BYR_COM_TYPE
+			,BYR_COM_CLASSIFY
+			,BYR_COM_ADDR
+			,BYR_DEPT_NAME
+			,BYR_EMP_NAME
+			,BYR_TEL_NUM
+			,BYR_EMAIL
+			,INPUT_TYPE
+			,BATCH_ID
+			,CHANNEL
+			,SLS_MST_ID
+			,INTERFACE_SYSTEM
+			,SUP_COM_REGNO_NO
+			,UNIT_PRICE_YN
+			,ATTRIBUTE1
+			,ATTRIBUTE2
+			,ATTRIBUTE3
+			,ATTRIBUTE4
+			,ATTRIBUTE5
+			,ATTRIBUTE6
+			,ATTRIBUTE7
+			,ATTRIBUTE8
+			,ATTRIBUTE9
+			,ATTRIBUTE10
+			,CREATED_BY
+			,CREATION_DATE
+			,LAST_UPDATED_BY
+			,LAST_UPDATE_DATE
+			,PROGRAM_ID
+			,TERMINAL_ID
+		) VALUES (
+			 #{vatNumber}
+			,#{officeId}
+			,#{orgId}
+			,#{supbuyType}
+			,#{confirmYn}
+			,#{elecYn}
+			,#{autoYn}
+			,#{aspCorp}
+			,#{approveId}
+			,#{direction}
+			,#{dtiWdate}
+			,#{dtiType}
+			,#{custno}
+			,#{vatCode}
+			,#{cashAmt}
+			,#{checkAmt}
+			,#{noteAmt}
+			,#{receivableAmt}
+			,#{supAmt}
+			,#{taxAmt}
+			,#{currency}
+			,#{exRate}
+			,#{amendYn}
+			,#{amendCode}
+			,#{remark1}
+			,#{remark2}
+			,#{remark3}
+			,#{remark4}
+			,#{taxDemand}
+			,#{supBizplaceCode}
+			,#{supComRegno}
+			,#{supRepName}
+			,#{supComName}
+			,#{supComType}
+			,#{supComClassify}
+			,#{supComAddr}
+			,#{supDeptName}
+			,#{supEmpName}
+			,#{supTelNum}
+			,#{supEmail}
+			,#{byrBizplaceCode}
+			,#{byrComRegno}
+			,#{byrRepName}
+			,#{byrComName}
+			,#{byrComType}
+			,#{byrComClassify}
+			,#{byrComAddr}
+			,#{byrDeptName}
+			,#{byrEmpName}
+			,#{byrTelNum}
+			,#{byrEmail}
+			,#{inputType}
+			,#{batchId}
+			,#{channel}
+			,#{slsMstId}
+			,#{interfaceSystem}
+			,#{supComRegnoNo}
+			,#{unitPriceYn}
+			,#{attribute1}
+			,#{attribute2}
+			,#{attribute3}
+			,#{attribute4}
+			,#{attribute5}
+			,#{attribute6}
+			,#{attribute7}
+			,#{attribute8}
+			,#{attribute9}
+			,#{attribute10}
+			,#{createdBy}
+			,SYSDATE
+			,#{createdBy}
+			,SYSDATE
+			,#{programId}
+			,#{terminalId}
+		)
+	</insert>
+
+	<!-- ===== 4. 매출부가세 헤더 수정 ===== -->
+	<update id="updateVat"
+			parameterType="com.ocic.onerp.fcm.ar.sales.dto.request.SalesVatSaveRequest$SalesVatHeaderRequest">
+		/* SalesVatCreatMapper.updateVat : 매출부가세 헤더 수정 */
+		UPDATE ACVAT_AR
+		<set>
+			<if test="officeId != null">OFFICE_ID = #{officeId},</if>
+			<if test="orgId != null">ORG_ID = #{orgId},</if>
+			<if test="supbuyType != null">SUPBUY_TYPE = #{supbuyType},</if>
+			<if test="confirmYn != null">CONFIRM_YN = #{confirmYn},</if>
+			<if test="elecYn != null">ELEC_YN = #{elecYn},</if>
+			<if test="autoYn != null">AUTO_YN = #{autoYn},</if>
+			<if test="aspCorp != null">ASP_CORP = #{aspCorp},</if>
+			<if test="approveId != null">APPROVE_ID = #{approveId},</if>
+			<if test="direction != null">DIRECTION = #{direction},</if>
+			<if test="dtiWdate != null">DTI_WDATE = #{dtiWdate},</if>
+			<if test="dtiType != null">DTI_TYPE = #{dtiType},</if>
+			<if test="custno != null">CUSTNO = #{custno},</if>
+			<if test="vatCode != null">VAT_CODE = #{vatCode},</if>
+			<if test="cashAmt != null">CASH_AMT = #{cashAmt},</if>
+			<if test="checkAmt != null">CHECK_AMT = #{checkAmt},</if>
+			<if test="noteAmt != null">NOTE_AMT = #{noteAmt},</if>
+			<if test="receivableAmt != null">RECEIVABLE_AMT = #{receivableAmt},</if>
+			<if test="supAmt != null">SUP_AMT = #{supAmt},</if>
+			<if test="taxAmt != null">TAX_AMT = #{taxAmt},</if>
+			<if test="currency != null">CURRENCY = #{currency},</if>
+			<if test="exRate != null">EX_RATE = #{exRate},</if>
+			<if test="amendYn != null">AMEND_YN = #{amendYn},</if>
+			<if test="amendCode != null">AMEND_CODE = #{amendCode},</if>
+			<if test="remark1 != null">REMARK1 = #{remark1},</if>
+			<if test="remark2 != null">REMARK2 = #{remark2},</if>
+			<if test="remark3 != null">REMARK3 = #{remark3},</if>
+			<if test="remark4 != null">REMARK4 = #{remark4},</if>
+			<if test="taxDemand != null">TAX_DEMAND = #{taxDemand},</if>
+			<if test="supBizplaceCode != null">SUP_BIZPLACE_CODE = #{supBizplaceCode},</if>
+			<if test="supComRegno != null">SUP_COM_REGNO = #{supComRegno},</if>
+			<if test="supRepName != null">SUP_REP_NAME = #{supRepName},</if>
+			<if test="supComName != null">SUP_COM_NAME = #{supComName},</if>
+			<if test="supComType != null">SUP_COM_TYPE = #{supComType},</if>
+			<if test="supComClassify != null">SUP_COM_CLASSIFY = #{supComClassify},</if>
+			<if test="supComAddr != null">SUP_COM_ADDR = #{supComAddr},</if>
+			<if test="supDeptName != null">SUP_DEPT_NAME = #{supDeptName},</if>
+			<if test="supEmpName != null">SUP_EMP_NAME = #{supEmpName},</if>
+			<if test="supTelNum != null">SUP_TEL_NUM = #{supTelNum},</if>
+			<if test="supEmail != null">SUP_EMAIL = #{supEmail},</if>
+			<if test="byrBizplaceCode != null">BYR_BIZPLACE_CODE = #{byrBizplaceCode},</if>
+			<if test="byrComRegno != null">BYR_COM_REGNO = #{byrComRegno},</if>
+			<if test="byrRepName != null">BYR_REP_NAME = #{byrRepName},</if>
+			<if test="byrComName != null">BYR_COM_NAME = #{byrComName},</if>
+			<if test="byrComType != null">BYR_COM_TYPE = #{byrComType},</if>
+			<if test="byrComClassify != null">BYR_COM_CLASSIFY = #{byrComClassify},</if>
+			<if test="byrComAddr != null">BYR_COM_ADDR = #{byrComAddr},</if>
+			<if test="byrDeptName != null">BYR_DEPT_NAME = #{byrDeptName},</if>
+			<if test="byrEmpName != null">BYR_EMP_NAME = #{byrEmpName},</if>
+			<if test="byrTelNum != null">BYR_TEL_NUM = #{byrTelNum},</if>
+			<if test="byrEmail != null">BYR_EMAIL = #{byrEmail},</if>
+			<if test="inputType != null">INPUT_TYPE = #{inputType},</if>
+			<if test="batchId != null">BATCH_ID = #{batchId},</if>
+			<if test="channel != null">CHANNEL = #{channel},</if>
+			<if test="slsMstId != null">SLS_MST_ID = #{slsMstId},</if>
+			<if test="interfaceSystem != null">INTERFACE_SYSTEM = #{interfaceSystem},</if>
+			<if test="supComRegnoNo != null">SUP_COM_REGNO_NO = #{supComRegnoNo},</if>
+			<if test="unitPriceYn != null">UNIT_PRICE_YN = #{unitPriceYn},</if>
+			<if test="attribute1 != null">ATTRIBUTE1 = #{attribute1},</if>
+			<if test="attribute2 != null">ATTRIBUTE2 = #{attribute2},</if>
+			<if test="attribute3 != null">ATTRIBUTE3 = #{attribute3},</if>
+			<if test="attribute4 != null">ATTRIBUTE4 = #{attribute4},</if>
+			<if test="attribute5 != null">ATTRIBUTE5 = #{attribute5},</if>
+			<if test="attribute6 != null">ATTRIBUTE6 = #{attribute6},</if>
+			<if test="attribute7 != null">ATTRIBUTE7 = #{attribute7},</if>
+			<if test="attribute8 != null">ATTRIBUTE8 = #{attribute8},</if>
+			<if test="attribute9 != null">ATTRIBUTE9 = #{attribute9},</if>
+			<if test="attribute10 != null">ATTRIBUTE10 = #{attribute10},</if>
+			LAST_UPDATED_BY = #{lastUpdatedBy},
+			LAST_UPDATE_DATE = SYSDATE
+		</set>
+		 WHERE VAT_NUMBER = #{vatNumber}
+	</update>
+
+	<!-- ===== 5. 매출부가세 헤더 삭제 ===== -->
+	<delete id="deleteVat" parameterType="java.lang.String">
+		/* SalesVatCreatMapper.deleteVat : 매출부가세 헤더 삭제 */
+		DELETE FROM ACVAT_AR
+		 WHERE VAT_NUMBER = #{vatNumber}
+	</delete>
+
+	<!-- ===== 6. 매출부가세 상세(품목) 등록 ===== -->
+	<insert id="insertVatItem"
+			parameterType="com.ocic.onerp.fcm.ar.sales.dto.request.SalesVatItemSaveRequest$SalesVatItemRequest">
+		/* SalesVatCreatMapper.insertVatItem : 매출부가세 상세(품목) 등록 */
+		INSERT INTO ACVAT_AR_ITEM (
+			 VAT_NUMBER
+			,LINE_NUM
+			,MAT_CODE
+			,MAT_NAME
+			,MAT_UOM
+			,MD_DATE
+			,UNIT_PRICE
+			,ITEM_QTY
+			,SUP_AMT
+			,VAT_AMT
+			,CURRENCY
+			,EX_RATE
+			,FR_SUP_AMT
+			,REMARK
+			,ATTRIBUTE1
+			,ATTRIBUTE2
+			,ATTRIBUTE3
+			,ATTRIBUTE4
+			,ATTRIBUTE5
+			,ATTRIBUTE6
+			,ATTRIBUTE7
+			,ATTRIBUTE8
+			,ATTRIBUTE9
+			,ATTRIBUTE10
+			,CREATED_BY
+			,CREATION_DATE
+			,LAST_UPDATED_BY
+			,LAST_UPDATE_DATE
+			,PROGRAM_ID
+			,TERMINAL_ID
+		) VALUES (
+			 #{vatNumber}
+			,#{lineNum}
+			,#{matCode}
+			,#{matName}
+			,#{matUom}
+			,#{mdDate}
+			,#{unitPrice}
+			,#{itemQty}
+			,#{supAmt}
+			,#{vatAmt}
+			,#{currency}
+			,#{exRate}
+			,#{frSupAmt}
+			,#{remark}
+			,#{attribute1}
+			,#{attribute2}
+			,#{attribute3}
+			,#{attribute4}
+			,#{attribute5}
+			,#{attribute6}
+			,#{attribute7}
+			,#{attribute8}
+			,#{attribute9}
+			,#{attribute10}
+			,#{createdBy}
+			,SYSDATE
+			,#{createdBy}
+			,SYSDATE
+			,#{programId}
+			,#{terminalId}
+		)
+	</insert>
+
+	<!-- ===== 7. 매출부가세 상세(품목) 수정 (MAT_NAME, REMARK만) ===== -->
+	<update id="updateVatItem"
+			parameterType="com.ocic.onerp.fcm.ar.sales.dto.request.SalesVatItemSaveRequest$SalesVatItemRequest">
+		/* SalesVatCreatMapper.updateVatItem : 매출부가세 상세(품목) 수정 */
+		UPDATE ACVAT_AR_ITEM
+		   SET MAT_NAME        = #{matName}
+			  ,REMARK           = #{remark}
+			  ,LAST_UPDATED_BY  = #{lastUpdatedBy}
+			  ,LAST_UPDATE_DATE = SYSDATE
+		 WHERE VAT_NUMBER = #{vatNumber}
+		   AND LINE_NUM   = #{lineNum}
+	</update>
+
+	<!-- ===== 8. 매출부가세 상세(품목) 삭제 (vatNumber 기준 전체) ===== -->
+	<delete id="deleteVatItem" parameterType="java.lang.String">
+		/* SalesVatCreatMapper.deleteVatItem : 매출부가세 상세(품목) 삭제 */
+		DELETE FROM ACVAT_AR_ITEM
+		 WHERE VAT_NUMBER = #{vatNumber}
+	</delete>
+
+	<!-- ===== 9. 기존 부가세 건수 조회 ===== -->
+	<select id="selectVatCount"
+			resultType="int"
+			parameterType="com.ocic.onerp.fcm.ar.sales.dto.request.SalesVatCountRequest">
+		/* SalesVatCreatMapper.selectVatCount : 기존 부가세 건수 조회 */
+		SELECT COUNT(VAT_NUMBER)
+		  FROM ACVAT_AR
+		 WHERE OFFICE_ID              = #{officeId}
+		<if test="orgId != null and orgId != ''">
+		   AND ORG_ID                LIKE #{orgId}
+		</if>
+		   AND NVL(CONFIRM_YN, 'N')  = 'N'
+		   AND SUPBUY_TYPE           = 'AR'
+		   AND INPUT_TYPE            = 'A'
+		<if test="saleDate != null and saleDate != ''">
+		   AND DTI_WDATE             = #{saleDate}
+		</if>
+		<if test="custNo != null and custNo != ''">
+		   AND CUSTNO               LIKE #{custNo}
+		</if>
+		<if test="vatCode != null and vatCode != ''">
+		   AND VAT_CODE             LIKE #{vatCode}
+		</if>
+		<if test="curr != null and curr != ''">
+		   AND CURRENCY             LIKE #{curr}
+		</if>
+		<if test="taxDemand != null and taxDemand != ''">
+		   AND TAX_DEMAND           LIKE #{taxDemand}
+		</if>
+	</select>
+
+	<!-- ===== 10. 신규 대상 건수 조회 ===== -->
+	<select id="selectVatCount1"
+			resultType="int"
+			parameterType="com.ocic.onerp.fcm.ar.sales.dto.request.SalesVatCountRequest">
+		/* SalesVatCreatMapper.selectVatCount1 : 신규 대상 건수 조회 */
+		SELECT COUNT(*)
+		  FROM SASLSMST A
+		 INNER JOIN CD_TAXCODE C
+		    ON A.OFFICE_ID = C.OFFICE_ID
+		   AND A.VAT_CODE  = C.TAX_CODE
+		   AND C.TAX_TYPE  = 'AR'
+		 WHERE A.OFFICE_ID         = #{officeId}
+		<if test="orgId != null and orgId != ''">
+		   AND A.DISPOSAL_ORG_ID  LIKE #{orgId}
+		</if>
+		   AND A.SALES_DATE       BETWEEN TO_DATE(#{frDate}, 'YYYYMMDD') AND TO_DATE(#{toDate}, 'YYYYMMDD')
+		<if test="custNo != null and custNo != ''">
+		   AND A.BILL_CUSTNO      LIKE #{custNo}
+		</if>
+		   AND A.BILL_CUSTNO       IS NOT NULL
+		<if test="vatCode != null and vatCode != ''">
+		   AND NVL(A.VAT_CODE, '11') LIKE #{vatCode}
+		</if>
+		   AND A.VAT_CODE          IS NOT NULL
+		   AND A.VAT_CODE         NOT IN ('16', '34')
+		<if test="curr != null and curr != ''">
+		   AND A.CURR             LIKE #{curr}
+		</if>
+		<if test="taxDemand != null and taxDemand != ''">
+		   AND DECODE(NVL(A.ATTRIBUTE1, '18'), '18', '02', NVL(A.ATTRIBUTE1, '18')) LIKE #{taxDemand}
+		</if>
+		   AND NVL(A.COMPLETE, 'N') = 'Y'
+		   AND A.ACC_SLP_ID        IS NOT NULL
+		<if test="deptCode != null and deptCode != ''">
+		   AND F_GET_INTNL_DEPT_CODE(A.OFFICE_ID, NVL(A.SALES_DEPT, '%'), 'AC')
+			   LIKE F_GET_INTNL_DEPT_CODE(#{officeId}, #{deptCode}, 'AC') || '%'
+		</if>
+		<if test="salesPerson != null and salesPerson != ''">
+		   AND NVL(A.SALES_PERSON, 'ZZZZZZZZZZ') LIKE #{salesPerson}
+		</if>
+		<if test="ordType != null and ordType != ''">
+		   AND NVL(A.ORD_TYPE, ' ')   LIKE #{ordType}
+		</if>
+		<if test="transType != null and transType != ''">
+		   AND NVL(A.TRANS_TYPE, ' ') LIKE #{transType}
+		</if>
+		   AND #{createType} = 'S'
+		   AND (A.VAT_NUMBER IS NULL
+				OR A.VAT_NUMBER = 0
+				OR A.VAT_NUMBER IN (SELECT VAT_NUMBER
+									  FROM ACVAT_AR
+									 WHERE OFFICE_ID              = #{officeId}
+									<if test="orgId != null and orgId != ''">
+									   AND ORG_ID               LIKE #{orgId}
+									</if>
+									   AND NVL(CONFIRM_YN, 'N') = 'N'
+									   AND SUPBUY_TYPE           = 'AR'
+									   AND INPUT_TYPE            = 'A'
+									   AND DTI_WDATE             = #{saleDate}
+									<if test="custNo != null and custNo != ''">
+									   AND NVL(CUSTNO, ' ')    LIKE #{custNo}
+									</if>
+									<if test="curr != null and curr != ''">
+									   AND NVL(CURRENCY, ' ')  LIKE #{curr}
+									</if>
+									<if test="taxDemand != null and taxDemand != ''">
+									   AND NVL(TAX_DEMAND, '18') LIKE #{taxDemand}
+									</if>
+									<if test="vatCode != null and vatCode != ''">
+									   AND NVL(VAT_CODE, ' ')  LIKE #{vatCode}
+									</if>
+								   )
+			   )
+		   AND C.CATEGORY2  IN ('세금계산서', '계산서', '신용카드', '현금영수증', '미발행')
+	</select>
+
+	<!-- ===== 11. 마이너스 부가세 건수 조회 ===== -->
+	<select id="selectMinusVatcount"
+			resultType="int"
+			parameterType="com.ocic.onerp.fcm.ar.sales.dto.request.SalesVatCountRequest">
+		/* SalesVatCreatMapper.selectMinusVatcount : 마이너스 부가세 건수 조회 */
+		SELECT COUNT(VAT_NUMBER)
+		  FROM SASLSMST
+		 WHERE VAT_NUMBER = #{vatNumber}
+	</select>
+
+	<!-- ===== 12. 정(+) 부가세 건수 조회 ===== -->
+	<select id="selectRelvaluecount"
+			resultType="int"
+			parameterType="com.ocic.onerp.fcm.ar.sales.dto.request.SalesVatCountRequest">
+		/* SalesVatCreatMapper.selectRelvaluecount : 정(+) 부가세 건수 조회 */
+		SELECT COUNT(REL_VALUE)
+		  FROM SASLSMST
+		 WHERE REL_VALUE  = #{vatNumber}
+		   AND VAT_NUMBER IS NULL
+	</select>
+
+	<!-- ===== 13. 부가세 생성 팝업 조회 ===== -->
+	<select id="selectPopupList"
+			resultType="com.ocic.onerp.fcm.ar.sales.dto.response.SalesVatPopupResponse"
+			parameterType="com.ocic.onerp.fcm.ar.sales.dto.request.SalesVatTempRequest"
+			fetchSize="1000">
+		/* SalesVatCreatMapper.selectPopupList : 부가세 생성 팝업 조회 */
+		SELECT A.SALES_NO         AS salesNo
+			  ,A.SLS_MST_ID       AS slsMstId
+			  ,A.DISPOSAL_ORG_ID  AS orgId
+			  ,A.CUSTNO           AS contCustno
+			  ,F_GET_CUST_NAME(A.OFFICE_ID, A.CUSTNO) AS contCustName
+			  ,A.BILL_CUSTNO      AS custno
+			  ,F_GET_CUST_NAME(A.OFFICE_ID, A.BILL_CUSTNO) AS custName
+			  ,F_GET_CUST_REGTNO(A.OFFICE_ID, '03', A.BILL_CUSTNO) AS regtno
+			  ,TO_CHAR(A.SALES_DATE, 'YYYYMMDD') AS salesDate
+			  ,F_GET_DEPT_NAME(A.OFFICE_ID, A.SALES_DEPT) AS deptNme
+			  ,MAX(A.SALES_PERSON) AS salesPerson
+			  ,A.SALES_TYPE       AS salesType
+			  ,A.INVOICE_TYPE     AS invoiceType
+			  ,NVL(A.VAT_CODE, '01') AS vatCode
+			  ,NVL(A.CURR, 'KRW')   AS currency
+			  ,DECODE(NVL(A.ATTRIBUTE1, '18'), '18', '02', NVL(A.ATTRIBUTE1, '18')) AS taxDemand
+			  ,A.REVENUE_AMT_KR   AS supAmt
+			  ,A.VAT_AMT_KR       AS taxAmt
+			  ,'N' AS chk
+			  ,MAX(DECODE(D.MATCODE, NULL, F_GET_ACC_NAME(A.OFFICE_ID, D.ITEM_ACCT_CODE), F_GET_ITEM_NAME(A.OFFICE_ID, A.DISPOSAL_ORG_ID, D.MATCODE))) || DECODE(
+				  (SELECT COUNT(*) - 1 FROM SASLSDTL WHERE SLS_MST_ID = A.SLS_MST_ID),
+				  0, '',
+				  ' 외 ' || (SELECT TO_CHAR(COUNT(*) - 1) FROM SASLSDTL WHERE SLS_MST_ID = A.SLS_MST_ID) || '건'
+			   ) AS matName
+			  ,D.ATTRIBUTE1     AS dAttribute1
+			  ,MAX((SELECT SA.ATTRIBUTE3
+					  FROM SASLSMST SA
+					 WHERE SA.SALES_NO = A.SALES_NO)) AS attribute3
+			  ,A.ORD_NO           AS ordNo
+			  ,A.REVENUE_AMT      AS revenueAmtFr
+			  ,A.VAT_AMT          AS vatAmtFr
+		  FROM SASLSMST_ACVAT_TEMP A
+		 INNER JOIN (SELECT SLS_MST_ID
+					  ,MATCODE
+					  ,ITEM_ACCT_CODE
+					  ,ATTRIBUTE1
+					  ,RANK() OVER (PARTITION BY SLS_MST_ID ORDER BY ITEM_PRICE + SLS_DTL_ID DESC) AS RANK
+				  FROM SASLSDTL) D
+		    ON A.SLS_MST_ID = D.SLS_MST_ID
+		   AND D.RANK       = 1
+		 WHERE A.KEYNO       = #{userId}
+		<if test="ordNo != null and ordNo != ''">
+		   AND NVL(A.ORD_NO, ' ') LIKE '%'||#{ordNo}||'%'
+		</if>
+		 GROUP BY A.SALES_NO
+				 ,A.SLS_MST_ID
+				 ,A.DISPOSAL_ORG_ID
+				 ,A.CUSTNO
+				 ,F_GET_CUST_NAME(A.OFFICE_ID, A.CUSTNO)
+				 ,A.BILL_CUSTNO
+				 ,F_GET_CUST_NAME(A.OFFICE_ID, A.BILL_CUSTNO)
+				 ,F_GET_CUST_REGTNO(A.OFFICE_ID, '03', A.BILL_CUSTNO)
+				 ,A.SALES_DATE
+				 ,F_GET_DEPT_NAME(A.OFFICE_ID, A.SALES_DEPT)
+				 ,A.SALES_TYPE
+				 ,A.INVOICE_TYPE
+				 ,NVL(A.VAT_CODE, '01')
+				 ,NVL(A.CURR, 'KRW')
+				 ,DECODE(NVL(A.ATTRIBUTE1, '18'), '18', '02', NVL(A.ATTRIBUTE1, '18'))
+				 ,A.REVENUE_AMT_KR
+				 ,A.VAT_AMT_KR
+				 ,D.ATTRIBUTE1
+				 ,A.ORD_NO
+				 ,A.REVENUE_AMT
+				 ,A.VAT_AMT
+		 ORDER BY A.CUSTNO
+	</select>
+
+	<!-- ===== 14. 임시 데이터 삭제 (사용자 + SLS_MST_ID 기준) ===== -->
+	<delete id="deleteVatTemp"
+			parameterType="com.ocic.onerp.fcm.ar.sales.dto.request.SalesVatTempRequest">
+		/* SalesVatCreatMapper.deleteVatTemp : 임시 데이터 삭제 (사용자+SLS_MST_ID 기준) */
+		DELETE FROM SASLSMST_ACVAT_TEMP
+		 WHERE KEYNO      = #{userId}
+		   AND SLS_MST_ID = #{slsMstId}
+	</delete>
+
+	<!-- ===== 15. 임시 데이터 삭제 (사용자 기준 전체) ===== -->
+	<delete id="deleteVatTempByUser" parameterType="java.lang.String">
+		/* SalesVatCreatMapper.deleteVatTempByUser : 임시 데이터 삭제 (사용자 기준 전체) */
+		DELETE FROM SASLSMST_ACVAT_TEMP
+		 WHERE KEYNO = #{userId}
+	</delete>
+
+	<!-- ===== 16. SASLSMST → SASLSMST_ACVAT_TEMP INSERT SELECT ===== -->
+	<insert id="insertVatTempFromSaslsmst"
+			parameterType="com.ocic.onerp.fcm.ar.sales.dto.request.SalesVatTempRequest">
+		/* SalesVatCreatMapper.insertVatTempFromSaslsmst : SASLSMST에서 임시테이블로 INSERT */
+		INSERT INTO SASLSMST_ACVAT_TEMP
+		SELECT A.*, #{userId}
+		  FROM SASLSMST A
+		 INNER JOIN CD_TAXCODE C
+		    ON A.OFFICE_ID = C.OFFICE_ID
+		   AND A.VAT_CODE  = C.TAX_CODE
+		   AND C.TAX_TYPE  = 'AR'
+		 WHERE A.OFFICE_ID         = #{officeId}
+		<if test="orgId != null and orgId != ''">
+		   AND A.DISPOSAL_ORG_ID  LIKE #{orgId}
+		</if>
+		   AND A.SALES_DATE       BETWEEN TO_DATE(#{frDate}, 'YYYYMMDD') AND TO_DATE(#{toDate}, 'YYYYMMDD')
+		<if test="custNo != null and custNo != ''">
+		   AND A.BILL_CUSTNO      LIKE #{custNo}
+		</if>
+		   AND A.BILL_CUSTNO       IS NOT NULL
+		<if test="vatCode != null and vatCode != ''">
+		   AND NVL(A.VAT_CODE, '11') LIKE #{vatCode}
+		</if>
+		   AND A.VAT_CODE          IS NOT NULL
+		   AND A.VAT_CODE         NOT IN ('16', '34')
+		<if test="curr != null and curr != ''">
+		   AND A.CURR             LIKE #{curr}
+		</if>
+		<if test="taxDemand != null and taxDemand != ''">
+		   AND DECODE(NVL(A.ATTRIBUTE1, '18'), '18', '02', NVL(A.ATTRIBUTE1, '18')) LIKE #{taxDemand}
+		</if>
+		   AND NVL(A.COMPLETE, 'N') = 'Y'
+		   AND A.ACC_SLP_ID        IS NOT NULL
+		<if test="deptCode != null and deptCode != ''">
+		   AND F_GET_INTNL_DEPT_CODE(A.OFFICE_ID, NVL(A.SALES_DEPT, '%'), 'AC')
+			   LIKE F_GET_INTNL_DEPT_CODE(#{officeId}, #{deptCode}, 'AC') || '%'
+		</if>
+		<if test="salesPerson != null and salesPerson != ''">
+		   AND NVL(A.SALES_PERSON, 'ZZZZZZZZZZ') LIKE #{salesPerson}
+		</if>
+		<if test="ordType != null and ordType != ''">
+		   AND NVL(A.ORD_TYPE, ' ')   LIKE #{ordType}
+		</if>
+		<if test="transType != null and transType != ''">
+		   AND NVL(A.TRANS_TYPE, ' ') LIKE #{transType}
+		</if>
+		   AND #{createType} = 'S'
+		   AND (A.VAT_NUMBER IS NULL
+				OR A.VAT_NUMBER = 0
+				OR A.VAT_NUMBER IN (SELECT VAT_NUMBER
+									  FROM ACVAT_AR
+									 WHERE OFFICE_ID              = #{officeId}
+									<if test="orgId != null and orgId != ''">
+									   AND ORG_ID               LIKE #{orgId}
+									</if>
+									   AND NVL(CONFIRM_YN, 'N') = 'N'
+									   AND SUPBUY_TYPE           = 'AR'
+									   AND INPUT_TYPE            = 'A'
+									   AND DTI_WDATE             = #{saleDate}
+									<if test="custNo != null and custNo != ''">
+									   AND NVL(CUSTNO, ' ')    LIKE #{custNo}
+									</if>
+									<if test="curr != null and curr != ''">
+									   AND NVL(CURRENCY, ' ')  LIKE #{curr}
+									</if>
+									<if test="taxDemand != null and taxDemand != ''">
+									   AND NVL(TAX_DEMAND, '18') LIKE #{taxDemand}
+									</if>
+									<if test="vatCode != null and vatCode != ''">
+									   AND NVL(VAT_CODE, ' ')  LIKE #{vatCode}
+									</if>
+								   )
+			   )
+		   AND C.CATEGORY2  IN ('세금계산서', '계산서', '신용카드', '현금영수증', '미발행')
+	</insert>
+
+	<!-- ===== 17. SASLSMST.VAT_NUMBER를 NULL로 업데이트 (연결 해제) ===== -->
+	<update id="updateSaslsmstClearVatNumber" parameterType="java.lang.String">
+		/* SalesVatCreatMapper.updateSaslsmstClearVatNumber : 매출자료 VAT_NUMBER 연결 해제 */
+		UPDATE SASLSMST
+		   SET VAT_NUMBER = NULL
+		 WHERE VAT_NUMBER = #{vatNumber}
+	</update>
+
+	<!-- ===== 18. ACVAT_AR_ITEM 삭제 (vatNumber 기준) ===== -->
+	<delete id="deleteAcvatArItem" parameterType="java.lang.String">
+		/* SalesVatCreatMapper.deleteAcvatArItem : ACVAT_AR_ITEM 삭제 */
+		DELETE FROM ACVAT_AR_ITEM
+		 WHERE VAT_NUMBER = #{vatNumber}
+	</delete>
+
+	<!-- ===== 19. ACVAT_AR 삭제 (vatNumber 기준) ===== -->
+	<delete id="deleteAcvatAr" parameterType="java.lang.String">
+		/* SalesVatCreatMapper.deleteAcvatAr : ACVAT_AR 삭제 */
+		DELETE FROM ACVAT_AR
+		 WHERE VAT_NUMBER = #{vatNumber}
+	</delete>
+
+	<!-- ===== 부가세 생성 - 미확정 데이터 초기화 (AS-IS P_ACCT_ACVAT_AR 초기화 단계) ===== -->
+
+	<!-- 미확정 부가세 서브쿼리 공통 조건 (sql fragment) -->
+	<sql id="unconfirmedAcvatArCondition">
+		SELECT VAT_NUMBER
+		  FROM ACVAT_AR
+		 WHERE OFFICE_ID = #{officeId}
+		   AND ORG_ID LIKE #{orgId}
+		   AND NVL(CONFIRM_YN, 'N') = 'N'
+		   AND SUPBUY_TYPE = 'AR'
+		   AND INPUT_TYPE = 'A'
+		   AND DTI_WDATE = #{saleDate}
+		   AND NVL(CUSTNO, ' ') LIKE #{custNo}
+		   AND NVL(CURRENCY, ' ') LIKE #{curr}
+		   AND NVL(VAT_CODE, ' ') LIKE #{vatCode}
+	</sql>
+
+	<!-- Step 0-1: SASLSMST VAT_NUMBER 초기화 (미확정 부가세와 연결된 매출자료) -->
+	<update id="clearSaslsmstVatNumberForUnconfirmed"
+			parameterType="com.ocic.onerp.fcm.ar.sales.dto.request.SalesVatCreateRequest">
+		/* SalesVatCreatMapper.clearSaslsmstVatNumberForUnconfirmed : 매출자료 VAT_NUMBER 초기화 (미확정) */
+		UPDATE SASLSMST
+		   SET VAT_NUMBER = NULL
+		 WHERE VAT_NUMBER IN (<include refid="unconfirmedAcvatArCondition"/>)
+	</update>
+
+	<!-- Step 0-2: SASLSMST_ACVAT_TEMP VAT_NUMBER 초기화 (S타입 전용) -->
+	<update id="clearTempVatNumberForUnconfirmed"
+			parameterType="com.ocic.onerp.fcm.ar.sales.dto.request.SalesVatCreateRequest">
+		/* SalesVatCreatMapper.clearTempVatNumberForUnconfirmed : TEMP 테이블 VAT_NUMBER 초기화 (미확정) */
+		UPDATE SASLSMST_ACVAT_TEMP
+		   SET VAT_NUMBER = NULL
+		 WHERE VAT_NUMBER IN (<include refid="unconfirmedAcvatArCondition"/>)
+	</update>
+
+	<!-- Step 0-3: 미확정 ACVAT_AR_ITEM 삭제 -->
+	<delete id="deleteUnconfirmedAcvatArItem"
+			parameterType="com.ocic.onerp.fcm.ar.sales.dto.request.SalesVatCreateRequest">
+		/* SalesVatCreatMapper.deleteUnconfirmedAcvatArItem : 미확정 ACVAT_AR_ITEM 삭제 */
+		DELETE FROM ACVAT_AR_ITEM
+		 WHERE VAT_NUMBER IN (<include refid="unconfirmedAcvatArCondition"/>)
+	</delete>
+
+	<!-- Step 0-4: 미확정 ACVAT_AR 삭제 -->
+	<delete id="deleteUnconfirmedAcvatAr"
+			parameterType="com.ocic.onerp.fcm.ar.sales.dto.request.SalesVatCreateRequest">
+		/* SalesVatCreatMapper.deleteUnconfirmedAcvatAr : 미확정 ACVAT_AR 삭제 */
+		DELETE FROM ACVAT_AR
+		 WHERE OFFICE_ID = #{officeId}
+		   AND ORG_ID LIKE #{orgId}
+		   AND NVL(CONFIRM_YN, 'N') = 'N'
+		   AND SUPBUY_TYPE = 'AR'
+		   AND INPUT_TYPE = 'A'
+		   AND DTI_WDATE = #{saleDate}
+		   AND NVL(CUSTNO, ' ') LIKE #{custNo}
+		   AND NVL(CURRENCY, ' ') LIKE #{curr}
+		   AND NVL(VAT_CODE, ' ') LIKE #{vatCode}
+	</delete>
+
+	<!-- ===== 부가세 생성 프로시저 변환용 SQL (P_ACCT_ACVAT_AR) ===== -->
+
+	<!-- ===== 20. SASLSMST_ACVAT_TEMP 대상 커서 조회 (S타입: 거래처별 그룹) ===== -->
+	<select id="selectTempTargetList"
+			resultType="java.util.Map"
+			parameterType="com.ocic.onerp.fcm.ar.sales.dto.request.SalesVatCreateRequest"
+			fetchSize="1000">
+		/* SalesVatCreatMapper.selectTempTargetList : 부가세 생성 대상 임시데이터 조회 (거래처별 그룹) */
+		SELECT A.BILL_CUSTNO                      AS BILL_CUSTNO
+			  ,A.VAT_CODE                         AS VAT_CODE
+			  ,A.DISPOSAL_ORG_ID                  AS DISPOSAL_ORG_ID
+			  ,A.CURR                             AS CURR
+			  ,SUM(NVL(A.REVENUE_AMT_KR, 0))     AS REVENUE_AMT_KR
+			  ,SUM(NVL(A.VAT_AMT_KR, 0))         AS VAT_AMT_KR
+			  ,SUM(NVL(A.REVENUE_AMT, 0))         AS REVENUE_AMT
+			  ,SUM(NVL(A.VAT_AMT, 0))             AS VAT_AMT
+			  ,MAX(A.EX_RATE)                      AS EX_RATE
+			  ,MAX(NVL(A.CHANNEL1, ' '))           AS CHANNEL
+			  ,DECODE(NVL(A.ATTRIBUTE1, '18'), '18', '02', NVL(A.ATTRIBUTE1, '18')) AS TAX_DEMAND
+			  ,MAX(A.DESCRIPTION)                  AS DESCRIPTION
+			  ,NULL                                AS SLS_MST_ID
+		  FROM SASLSMST_ACVAT_TEMP A
+		 WHERE A.KEYNO = #{userId}
+		 GROUP BY A.BILL_CUSTNO, A.VAT_CODE, A.DISPOSAL_ORG_ID, A.CURR, DECODE(NVL(A.ATTRIBUTE1, '18'), '18', '02', NVL(A.ATTRIBUTE1, '18'))
+	</select>
+
+	<!-- ===== 20-1. SASLSMST 대상 커서 조회 (C타입: 거래처별 그룹) ===== -->
+	<select id="selectSaslsmstTargetListByCust"
+			resultType="java.util.Map"
+			parameterType="com.ocic.onerp.fcm.ar.sales.dto.request.SalesVatCreateRequest"
+			fetchSize="1000">
+		/* SalesVatCreatMapper.selectSaslsmstTargetListByCust : C타입 부가세 생성 대상 조회 (거래처별 그룹) */
+		SELECT A.BILL_CUSTNO                      AS BILL_CUSTNO
+			  ,A.VAT_CODE                         AS VAT_CODE
+			  ,A.DISPOSAL_ORG_ID                  AS DISPOSAL_ORG_ID
+			  ,A.CURR                             AS CURR
+			  ,SUM(NVL(A.REVENUE_AMT_KR, 0))     AS REVENUE_AMT_KR
+			  ,SUM(NVL(A.VAT_AMT_KR, 0))         AS VAT_AMT_KR
+			  ,SUM(NVL(A.REVENUE_AMT, 0))         AS REVENUE_AMT
+			  ,SUM(NVL(A.VAT_AMT, 0))             AS VAT_AMT
+			  ,MAX(A.EX_RATE)                      AS EX_RATE
+			  ,MAX(NVL(A.CHANNEL1, ' '))           AS CHANNEL
+			  ,DECODE(NVL(A.ATTRIBUTE1, '18'), '18', '02', NVL(A.ATTRIBUTE1, '18')) AS TAX_DEMAND
+			  ,MAX(A.DESCRIPTION)                  AS DESCRIPTION
+			  ,NULL                                AS SLS_MST_ID
+		  FROM SASLSMST A
+		 INNER JOIN CD_TAXCODE C
+		    ON A.OFFICE_ID = C.OFFICE_ID
+		   AND A.VAT_CODE  = C.TAX_CODE
+		   AND C.TAX_TYPE  = 'AR'
+		 WHERE A.OFFICE_ID         = #{officeId}
+		<if test="orgId != null and orgId != ''">
+		   AND A.DISPOSAL_ORG_ID  LIKE #{orgId}
+		</if>
+		   AND A.SALES_DATE       BETWEEN TO_DATE(#{frDate}, 'YYYYMMDD') AND TO_DATE(#{toDate}, 'YYYYMMDD')
+		<if test="custNo != null and custNo != ''">
+		   AND A.BILL_CUSTNO      LIKE #{custNo}
+		</if>
+		   AND A.BILL_CUSTNO       IS NOT NULL
+		<if test="vatCode != null and vatCode != ''">
+		   AND NVL(A.VAT_CODE, '11') LIKE #{vatCode}
+		</if>
+		   AND A.VAT_CODE          IS NOT NULL
+		   AND A.VAT_CODE         NOT IN ('16', '34')
+		<if test="curr != null and curr != ''">
+		   AND A.CURR             LIKE #{curr}
+		</if>
+		<if test="taxDemand != null and taxDemand != ''">
+		   AND DECODE(NVL(A.ATTRIBUTE1, '18'), '18', '02', NVL(A.ATTRIBUTE1, '18')) LIKE #{taxDemand}
+		</if>
+		   AND NVL(A.COMPLETE, 'N') = 'Y'
+		   AND A.ACC_SLP_ID        IS NOT NULL
+		<if test="deptCode != null and deptCode != ''">
+		   AND F_GET_INTNL_DEPT_CODE(A.OFFICE_ID, NVL(A.SALES_DEPT, '%'), 'AC')
+			   LIKE F_GET_INTNL_DEPT_CODE(#{officeId}, #{deptCode}, 'AC') || '%'
+		</if>
+		<if test="salesPerson != null and salesPerson != ''">
+		   AND NVL(A.SALES_PERSON, 'ZZZZZZZZZZ') LIKE #{salesPerson}
+		</if>
+		<if test="ordType != null and ordType != ''">
+		   AND NVL(A.ORD_TYPE, ' ')   LIKE #{ordType}
+		</if>
+		<if test="transType != null and transType != ''">
+		   AND NVL(A.TRANS_TYPE, ' ') LIKE #{transType}
+		</if>
+		   AND (A.VAT_NUMBER IS NULL
+				OR A.VAT_NUMBER = 0
+				OR A.VAT_NUMBER IN (SELECT VAT_NUMBER
+									  FROM ACVAT_AR
+									 WHERE OFFICE_ID              = #{officeId}
+									<if test="orgId != null and orgId != ''">
+									   AND ORG_ID               LIKE #{orgId}
+									</if>
+									   AND NVL(CONFIRM_YN, 'N') = 'N'
+									   AND SUPBUY_TYPE           = 'AR'
+									   AND INPUT_TYPE            = 'A'
+									   AND DTI_WDATE             = #{saleDate}
+									<if test="custNo != null and custNo != ''">
+									   AND NVL(CUSTNO, ' ')    LIKE #{custNo}
+									</if>
+									<if test="curr != null and curr != ''">
+									   AND NVL(CURRENCY, ' ')  LIKE #{curr}
+									</if>
+									<if test="taxDemand != null and taxDemand != ''">
+									   AND NVL(TAX_DEMAND, '18') LIKE #{taxDemand}
+									</if>
+									<if test="vatCode != null and vatCode != ''">
+									   AND NVL(VAT_CODE, ' ')  LIKE #{vatCode}
+									</if>
+								   )
+			   )
+		   AND C.CATEGORY2  IN ('세금계산서', '계산서', '신용카드', '현금영수증', '미발행')
+		 GROUP BY A.BILL_CUSTNO, A.VAT_CODE, A.DISPOSAL_ORG_ID, A.CURR, DECODE(NVL(A.ATTRIBUTE1, '18'), '18', '02', NVL(A.ATTRIBUTE1, '18'))
+	</select>
+
+	<!-- ===== 20-2. SASLSMST 대상 커서 조회 (I타입: Invoice별) ===== -->
+	<select id="selectSaslsmstTargetListByInvoice"
+			resultType="java.util.Map"
+			parameterType="com.ocic.onerp.fcm.ar.sales.dto.request.SalesVatCreateRequest"
+			fetchSize="1000">
+		/* SalesVatCreatMapper.selectSaslsmstTargetListByInvoice : I타입 부가세 생성 대상 조회 (Invoice별) */
+		SELECT A.BILL_CUSTNO                      AS BILL_CUSTNO
+			  ,A.VAT_CODE                         AS VAT_CODE
+			  ,A.DISPOSAL_ORG_ID                  AS DISPOSAL_ORG_ID
+			  ,A.CURR                             AS CURR
+			  ,NVL(A.REVENUE_AMT_KR, 0)           AS REVENUE_AMT_KR
+			  ,NVL(A.VAT_AMT_KR, 0)               AS VAT_AMT_KR
+			  ,NVL(A.REVENUE_AMT, 0)               AS REVENUE_AMT
+			  ,NVL(A.VAT_AMT, 0)                   AS VAT_AMT
+			  ,A.EX_RATE                           AS EX_RATE
+			  ,NVL(A.CHANNEL1, ' ')                AS CHANNEL
+			  ,DECODE(NVL(A.ATTRIBUTE1, '18'), '18', '02', NVL(A.ATTRIBUTE1, '18')) AS TAX_DEMAND
+			  ,A.DESCRIPTION                       AS DESCRIPTION
+			  ,A.SLS_MST_ID                        AS SLS_MST_ID
+		  FROM SASLSMST A
+		 INNER JOIN CD_TAXCODE C
+		    ON A.OFFICE_ID = C.OFFICE_ID
+		   AND A.VAT_CODE  = C.TAX_CODE
+		   AND C.TAX_TYPE  = 'AR'
+		 WHERE A.OFFICE_ID         = #{officeId}
+		<if test="orgId != null and orgId != ''">
+		   AND A.DISPOSAL_ORG_ID  LIKE #{orgId}
+		</if>
+		   AND A.SALES_DATE       BETWEEN TO_DATE(#{frDate}, 'YYYYMMDD') AND TO_DATE(#{toDate}, 'YYYYMMDD')
+		<if test="custNo != null and custNo != ''">
+		   AND A.BILL_CUSTNO      LIKE #{custNo}
+		</if>
+		   AND A.BILL_CUSTNO       IS NOT NULL
+		<if test="vatCode != null and vatCode != ''">
+		   AND NVL(A.VAT_CODE, '11') LIKE #{vatCode}
+		</if>
+		   AND A.VAT_CODE          IS NOT NULL
+		   AND A.VAT_CODE         NOT IN ('16', '34')
+		<if test="curr != null and curr != ''">
+		   AND A.CURR             LIKE #{curr}
+		</if>
+		<if test="taxDemand != null and taxDemand != ''">
+		   AND DECODE(NVL(A.ATTRIBUTE1, '18'), '18', '02', NVL(A.ATTRIBUTE1, '18')) LIKE #{taxDemand}
+		</if>
+		   AND NVL(A.COMPLETE, 'N') = 'Y'
+		   AND A.ACC_SLP_ID        IS NOT NULL
+		<if test="deptCode != null and deptCode != ''">
+		   AND F_GET_INTNL_DEPT_CODE(A.OFFICE_ID, NVL(A.SALES_DEPT, '%'), 'AC')
+			   LIKE F_GET_INTNL_DEPT_CODE(#{officeId}, #{deptCode}, 'AC') || '%'
+		</if>
+		<if test="salesPerson != null and salesPerson != ''">
+		   AND NVL(A.SALES_PERSON, 'ZZZZZZZZZZ') LIKE #{salesPerson}
+		</if>
+		<if test="ordType != null and ordType != ''">
+		   AND NVL(A.ORD_TYPE, ' ')   LIKE #{ordType}
+		</if>
+		<if test="transType != null and transType != ''">
+		   AND NVL(A.TRANS_TYPE, ' ') LIKE #{transType}
+		</if>
+		   AND (A.VAT_NUMBER IS NULL
+				OR A.VAT_NUMBER = 0
+				OR A.VAT_NUMBER IN (SELECT VAT_NUMBER
+									  FROM ACVAT_AR
+									 WHERE OFFICE_ID              = #{officeId}
+									<if test="orgId != null and orgId != ''">
+									   AND ORG_ID               LIKE #{orgId}
+									</if>
+									   AND NVL(CONFIRM_YN, 'N') = 'N'
+									   AND SUPBUY_TYPE           = 'AR'
+									   AND INPUT_TYPE            = 'A'
+									   AND DTI_WDATE             = #{saleDate}
+									<if test="custNo != null and custNo != ''">
+									   AND NVL(CUSTNO, ' ')    LIKE #{custNo}
+									</if>
+									<if test="curr != null and curr != ''">
+									   AND NVL(CURRENCY, ' ')  LIKE #{curr}
+									</if>
+									<if test="taxDemand != null and taxDemand != ''">
+									   AND NVL(TAX_DEMAND, '18') LIKE #{taxDemand}
+									</if>
+									<if test="vatCode != null and vatCode != ''">
+									   AND NVL(VAT_CODE, ' ')  LIKE #{vatCode}
+									</if>
+								   )
+			   )
+		   AND C.CATEGORY2  IN ('세금계산서', '계산서', '신용카드', '현금영수증', '미발행')
+	</select>
+
+	<!-- ===== 21. CD_TAXCODE에서 dti_type, elec_yn 조회 ===== -->
+	<select id="selectTaxCodeInfo"
+			resultType="java.util.Map"
+			parameterType="java.util.Map">
+		/* SalesVatCreatMapper.selectTaxCodeInfo : 세금코드 정보 조회 (dti_type, elec_yn) */
+		SELECT CASE C.CATEGORY2 || '-' || C.CATEGORY1
+					WHEN '세금계산서-과세' THEN '0101'
+					WHEN '세금계산서-영세' THEN '0102'
+					WHEN '계산서-면세' THEN '0301'
+					ELSE '0101'
+			   END AS "dtiType"
+			  ,NVL(C.ELEC_YN, 'N') AS "elecYn"
+		  FROM CD_TAXCODE C
+		 WHERE C.OFFICE_ID = #{officeId}
+		   AND C.TAX_CODE  = #{vatCode}
+	</select>
+
+	<!-- ===== 22. PF_ORG + PF_EMPLOYEE 공급자 정보 조회 ===== -->
+	<select id="selectSupplierInfo"
+			resultType="java.util.Map"
+			parameterType="java.util.Map">
+		/* SalesVatCreatMapper.selectSupplierInfo : 공급자(자사) 정보 조회 */
+		SELECT REPLACE(REPLACE(HO.REGT_NO, '-', ''), ' ', '')     AS "supComRegno"
+			  ,HO.RPSN_NME                                        AS "supRepName"
+			  ,HO.ORG_ENG_NME                                     AS "supComName"
+			  ,HO.UPTAE                                            AS "supComType"
+			  ,HO.JONG                                             AS "supComClassify"
+			  ,HO.ADDR                                             AS "supComAddr"
+			  ,(SELECT DECODE(ORG2.REGT_NO_SEQ, NULL, NULL, LPAD(ORG2.REGT_NO_SEQ, 4, '0'))
+			      FROM PF_ORG ORG2
+			     WHERE ORG2.OFFICE_ID = #{officeId}
+			       AND ORG2.ORG_ID    = #{orgId})                  AS "supBizplaceCode"
+			  ,(SELECT ORG3.REGT_NO_SEQ
+			      FROM PF_ORG ORG3
+			     WHERE ORG3.OFFICE_ID = #{officeId}
+			       AND ORG3.ORG_ID    = #{orgId})                  AS "supComRegnoNo"
+			  ,(SELECT MAX(E.EMP_NAME) FROM PF_EMPLOYEE E WHERE E.OFFICE_ID = #{officeId} AND E.EMP_CODE = #{userId}) AS "supEmpName"
+			  ,(SELECT MAX(F_GET_DEPT_NAME(E.OFFICE_ID, E.DEPT_CODE)) FROM PF_EMPLOYEE E WHERE E.OFFICE_ID = #{officeId} AND E.EMP_CODE = #{userId}) AS "supDeptName"
+			  ,'' AS "supTelNum"
+			  ,(SELECT MAX(E.EMAIL_ID) FROM PF_EMPLOYEE E WHERE E.OFFICE_ID = #{officeId} AND E.EMP_CODE = #{userId}) AS "supEmail"
+		  FROM PF_ORG HO
+		 WHERE HO.OFFICE_ID = #{officeId}
+		   AND HO.ORG_ID    = 'HO'
+	</select>
+
+	<!-- ===== 23. CD_CUSTOMER 공급받는자 정보 조회 ===== -->
+	<select id="selectBuyerInfo"
+			resultType="java.util.Map"
+			parameterType="java.util.Map">
+		/* SalesVatCreatMapper.selectBuyerInfo : 공급받는자(거래처) 정보 조회 */
+		SELECT NVL(C.CUSTENAME, C.CUSTNAME)                        AS "byrComName"
+			  ,REPLACE(REPLACE(C.REGTNO, '-', ''), '.', '')        AS "byrComRegno"
+			  ,C.PNAME                                             AS "byrRepName"
+			  ,SUBSTRB(C.UPTAE, 1, 60)                             AS "byrComType"
+			  ,SUBSTRB(C.JONG, 1, 60)                              AS "byrComClassify"
+			  ,SUBSTRB(C.ADDR, 1, 100)                             AS "byrComAddr"
+			  ,DECODE(C.REGTNO_NO, 0, NULL, LPAD(C.REGTNO_NO, 4, '0')) AS "byrBizplaceCode"
+			  ,C.EMAIL_ID                                          AS "byrEmail"
+			  ,NVL(C.CUSTENAME, ' ')                               AS "byrDeptName"
+			  ,C.CHARGER                                           AS "byrEmpName"
+			  ,C.TEL                                               AS "byrTelNum"
+		  FROM CD_CUSTOMER C
+		 WHERE C.OFFICE_ID = #{officeId}
+		   AND C.CUSTNO    = #{custno}
+	</select>
+
+	<!-- ===== 24. ACVAT_AR_S.NEXTVAL 채번 ===== -->
+	<select id="selectNextVatNumber" resultType="java.math.BigDecimal">
+		/* SalesVatCreatMapper.selectNextVatNumber : 부가세번호 시퀀스 채번 */
+		SELECT ACCT.ACVAT_AR_S.NEXTVAL FROM DUAL
+	</select>
+
+	<!-- ===== 25. ACVAT_AR 헤더 INSERT (부가세 생성용) ===== -->
+	<insert id="insertAcvatAr" parameterType="java.util.Map">
+		/* SalesVatCreatMapper.insertAcvatAr : 부가세 생성 - ACVAT_AR INSERT */
+		INSERT INTO ACVAT_AR (
+			 VAT_NUMBER
+			,OFFICE_ID
+			,ORG_ID
+			,SUPBUY_TYPE
+			,CONFIRM_YN
+			,ELEC_YN
+			,AUTO_YN
+			,ASP_CORP
+			,APPROVE_ID
+			,DIRECTION
+			,DTI_WDATE
+			,DTI_TYPE
+			,CUSTNO
+			,VAT_CODE
+			,CASH_AMT
+			,CHECK_AMT
+			,NOTE_AMT
+			,RECEIVABLE_AMT
+			,SUP_AMT
+			,TAX_AMT
+			,CURRENCY
+			,EX_RATE
+			,AMEND_YN
+			,AMEND_CODE
+			,REMARK1
+			,REMARK2
+			,REMARK3
+			,REMARK4
+			,TAX_DEMAND
+			,SUP_BIZPLACE_CODE
+			,SUP_COM_REGNO
+			,SUP_COM_REGNO_NO
+			,SUP_REP_NAME
+			,SUP_COM_NAME
+			,SUP_COM_TYPE
+			,SUP_COM_CLASSIFY
+			,SUP_COM_ADDR
+			,SUP_DEPT_NAME
+			,SUP_EMP_NAME
+			,SUP_TEL_NUM
+			,SUP_EMAIL
+			,BYR_BIZPLACE_CODE
+			,BYR_COM_REGNO
+			,BYR_REP_NAME
+			,BYR_COM_NAME
+			,BYR_COM_TYPE
+			,BYR_COM_CLASSIFY
+			,BYR_COM_ADDR
+			,BYR_DEPT_NAME
+			,BYR_EMP_NAME
+			,BYR_TEL_NUM
+			,BYR_EMAIL
+			,INPUT_TYPE
+			,BATCH_ID
+			,CHANNEL
+			,SLS_MST_ID
+			,UNIT_PRICE_YN
+			,CREATED_BY
+			,CREATION_DATE
+			,LAST_UPDATED_BY
+			,LAST_UPDATE_DATE
+			,PROGRAM_ID
+			,TERMINAL_ID
+		) VALUES (
+			 #{vatNumber}
+			,#{officeId}
+			,#{orgId}
+			,'AR'
+			,#{confirmYn}
+			,#{elecYn}
+			,'N'
+			,NULL
+			,NULL
+			,#{direction}
+			,#{dtiWdate}
+			,#{dtiType}
+			,#{custno}
+			,#{vatCode}
+			,NULL
+			,NULL
+			,NULL
+			,#{receivableAmt}
+			,#{supAmt}
+			,#{taxAmt}
+			,#{currency}
+			,#{exRate}
+			,'N'
+			,NULL
+			,#{remark1}
+			,NULL
+			,NULL
+			,NULL
+			,#{taxDemand}
+			,#{supBizplaceCode}
+			,#{supComRegno}
+			,#{supComRegnoNo}
+			,#{supRepName}
+			,#{supComName}
+			,#{supComType}
+			,#{supComClassify}
+			,#{supComAddr}
+			,#{supDeptName}
+			,#{supEmpName}
+			,#{supTelNum}
+			,#{supEmail}
+			,#{byrBizplaceCode}
+			,#{byrComRegno}
+			,#{byrRepName}
+			,#{byrComName}
+			,#{byrComType}
+			,#{byrComClassify}
+			,#{byrComAddr}
+			,#{byrDeptName}
+			,#{byrEmpName}
+			,#{byrTelNum}
+			,#{byrEmail}
+			,'A'
+			,NULL
+			,#{channel}
+			,#{slsMstId}
+			,'Y'
+			,#{createdBy}
+			,SYSDATE
+			,#{createdBy}
+			,SYSDATE
+			,#{programId}
+			,#{terminalId}
+		)
+	</insert>
+
+	<!-- ===== 25-2. 수정세금계산서 ACVAT_AR INSERT (전용) ===== -->
+	<insert id="insertAcvatArAmend" parameterType="java.util.Map">
+		/* SalesVatCreatMapper.insertAcvatArAmend : 수정세금계산서 생성 - ACVAT_AR INSERT */
+		INSERT INTO ACVAT_AR (
+			 VAT_NUMBER
+			,OFFICE_ID
+			,ORG_ID
+			,SUPBUY_TYPE
+			,CONFIRM_YN
+			,ELEC_YN
+			,AUTO_YN
+			,ASP_CORP
+			,APPROVE_ID
+			,DIRECTION
+			,DTI_WDATE
+			,DTI_TYPE
+			,CUSTNO
+			,VAT_CODE
+			,CASH_AMT
+			,CHECK_AMT
+			,NOTE_AMT
+			,RECEIVABLE_AMT
+			,SUP_AMT
+			,TAX_AMT
+			,CURRENCY
+			,EX_RATE
+			,AMEND_YN
+			,AMEND_CODE
+			,REMARK1
+			,REMARK2
+			,REMARK3
+			,REMARK4
+			,TAX_DEMAND
+			,SUP_BIZPLACE_CODE
+			,SUP_COM_REGNO
+			,SUP_COM_REGNO_NO
+			,SUP_REP_NAME
+			,SUP_COM_NAME
+			,SUP_COM_TYPE
+			,SUP_COM_CLASSIFY
+			,SUP_COM_ADDR
+			,SUP_DEPT_NAME
+			,SUP_EMP_NAME
+			,SUP_TEL_NUM
+			,SUP_EMAIL
+			,BYR_BIZPLACE_CODE
+			,BYR_COM_REGNO
+			,BYR_REP_NAME
+			,BYR_COM_NAME
+			,BYR_COM_TYPE
+			,BYR_COM_CLASSIFY
+			,BYR_COM_ADDR
+			,BYR_DEPT_NAME
+			,BYR_EMP_NAME
+			,BYR_TEL_NUM
+			,BYR_EMAIL
+			,INPUT_TYPE
+			,BATCH_ID
+			,CHANNEL
+			,SLS_MST_ID
+			,UNIT_PRICE_YN
+			,CREATED_BY
+			,CREATION_DATE
+			,LAST_UPDATED_BY
+			,LAST_UPDATE_DATE
+			,PROGRAM_ID
+			,TERMINAL_ID
+		) VALUES (
+			 #{vatNumber}
+			,#{officeId}
+			,#{orgId}
+			,'AR'
+			,#{confirmYn}
+			,#{elecYn}
+			,#{autoYn}
+			,#{aspCorp}
+			,#{approveId}
+			,#{direction}
+			,#{dtiWdate}
+			,#{dtiType}
+			,#{custno}
+			,#{vatCode}
+			,#{cashAmt}
+			,#{checkAmt}
+			,#{noteAmt}
+			,#{receivableAmt}
+			,#{supAmt}
+			,#{taxAmt}
+			,#{currency}
+			,#{exRate}
+			,#{amendYn}
+			,#{amendCode}
+			,#{remark1}
+			,#{remark2}
+			,#{remark3}
+			,#{remark4}
+			,#{taxDemand}
+			,#{supBizplaceCode}
+			,#{supComRegno}
+			,#{supComRegnoNo}
+			,#{supRepName}
+			,#{supComName}
+			,#{supComType}
+			,#{supComClassify}
+			,#{supComAddr}
+			,#{supDeptName}
+			,#{supEmpName}
+			,#{supTelNum}
+			,#{supEmail}
+			,#{byrBizplaceCode}
+			,#{byrComRegno}
+			,#{byrRepName}
+			,#{byrComName}
+			,#{byrComType}
+			,#{byrComClassify}
+			,#{byrComAddr}
+			,#{byrDeptName}
+			,#{byrEmpName}
+			,#{byrTelNum}
+			,#{byrEmail}
+			,#{inputType}
+			,#{batchId}
+			,#{channel}
+			,#{slsMstId}
+			,#{unitPriceYn}
+			,#{createdBy}
+			,SYSDATE
+			,#{createdBy}
+			,SYSDATE
+			,#{programId}
+			,#{terminalId}
+		)
+	</insert>
+
+	<!-- ===== 26-BAK. ACVAT_AR_ITEM INSERT - Invoice별 (유형 I) [백업: SASLSDTL_V 사용 - cd_taxcode 중복 이슈] ===== -->
+	<insert id="insertAcvatArItemByInvoice_BAK" parameterType="java.util.Map">
+		/* SalesVatCreatMapper.insertAcvatArItemByInvoice_BAK : 부가세 생성 - 품목 INSERT (Invoice별) [백업] */
+		INSERT INTO ACVAT_AR_ITEM (
+			 VAT_NUMBER
+			,LINE_NUM
+			,MAT_CODE
+			,MAT_NAME
+			,MAT_UOM
+			,MD_DATE
+			,UNIT_PRICE
+			,ITEM_QTY
+			,SUP_AMT
+			,VAT_AMT
+			,CURRENCY
+			,EX_RATE
+			,FR_SUP_AMT
+			,REMARK
+			,CREATED_BY
+			,CREATION_DATE
+			,PROGRAM_ID
+			,TERMINAL_ID
+		)
+		SELECT #{vatNumber}
+			  ,ROWNUM AS LINE_NUM
+			  ,B.MATCODE
+			  ,B.MATNAME
+			  ,B.ITEM_UNIT
+			  ,TO_CHAR(A.SALES_DATE, 'YYYYMMDD')
+			  ,B.ITEM_PRICE
+			  ,B.ITEM_QTY
+			  ,B.ITEM_AMT_KR
+			  ,B.VAT_AMT
+			  ,A.CURR
+			  ,A.EX_RATE
+			  ,B.ITEM_PRICE * B.ITEM_QTY
+			  ,B.LINE_DESC
+			  ,#{createdBy}
+			  ,SYSDATE
+			  ,#{programId}
+			  ,#{terminalId}
+		  FROM SASLSMST A
+		 INNER JOIN SASLSDTL_V B
+		    ON A.SLS_MST_ID = B.SLS_MST_ID
+		 WHERE A.SLS_MST_ID = #{slsMstId}
+	</insert>
+
+	<!-- ===== 26. ACVAT_AR_ITEM INSERT - Invoice별 (유형 I) [수정: SASLSDTL 직접 조인] ===== -->
+	<insert id="insertAcvatArItemByInvoice" parameterType="java.util.Map">
+		/* SalesVatCreatMapper.insertAcvatArItemByInvoice : 부가세 생성 - 품목 INSERT (Invoice별) */
+		INSERT INTO ACVAT_AR_ITEM (
+			 VAT_NUMBER
+			,LINE_NUM
+			,MAT_CODE
+			,MAT_NAME
+			,MAT_UOM
+			,MD_DATE
+			,UNIT_PRICE
+			,ITEM_QTY
+			,SUP_AMT
+			,VAT_AMT
+			,CURRENCY
+			,EX_RATE
+			,FR_SUP_AMT
+			,REMARK
+			,CREATED_BY
+			,CREATION_DATE
+			,LAST_UPDATED_BY
+			,LAST_UPDATE_DATE
+			,PROGRAM_ID
+			,TERMINAL_ID
+			,ATTRIBUTE1
+			,ATTRIBUTE2
+		)
+		SELECT #{vatNumber}
+			  ,ROWNUM AS LINE_NUM
+			  ,NVL(D.MATCODE, '')
+			  ,NVL(SUBSTRB(D.DESCRIPTION, 1, 100), DECODE(D.MATCODE, NULL, F_GET_ACC_NAME(A.OFFICE_ID, D.ITEM_ACCT_CODE), F_GET_ITEM_NAME(A.OFFICE_ID, A.ORG_ID, D.MATCODE)))
+			  ,D.ITEM_UNIT
+			  ,#{saleDate}
+			  ,D.ITEM_PRICE
+			  ,D.ITEM_QTY
+			  ,D.ITEM_AMT_KR
+			  ,NVL(D.VAT_AMT, 0)
+			  ,A.CURR
+			  ,A.EX_RATE
+			  ,D.ITEM_PRICE * D.ITEM_QTY
+			  ,DECODE(A.CURR, 'KRW', '',
+					'USD', '$' || LTRIM(TO_CHAR(NVL(D.ITEM_PRICE, 0), '999,999,999')) || ' X ' || LTRIM(TO_CHAR(NVL(D.ITEM_QTY, 0), '9,999,999.99')) || D.ITEM_UNIT || ' = ' || '$' || LTRIM(TO_CHAR(NVL(D.ITEM_PRICE * D.ITEM_QTY, 0), '999,999,999.99')) || ' 환율:' || LTRIM(TO_CHAR(NVL(A.EX_RATE, 0), '9,999,999.99')),
+					'JPY', '￥' || LTRIM(TO_CHAR(NVL(D.ITEM_PRICE, 0), '999,999,999')) || ' X ' || LTRIM(TO_CHAR(NVL(D.ITEM_QTY, 0), '9,999,999.99')) || D.ITEM_UNIT || ' = ' || '￥' || LTRIM(TO_CHAR(NVL(D.ITEM_PRICE * D.ITEM_QTY, 0), '999,999,999.99')) || ' 환율:' || LTRIM(TO_CHAR(NVL(A.EX_RATE, 0), '9,999,999.9999')),
+					A.CURR || LTRIM(TO_CHAR(NVL(D.ITEM_PRICE, 0), '999,999,999')) || ' X ' || LTRIM(TO_CHAR(NVL(D.ITEM_QTY, 0), '9,999,999.99')) || D.ITEM_UNIT || ' = ' || A.CURR || LTRIM(TO_CHAR(NVL(D.ITEM_PRICE * D.ITEM_QTY, 0), '999,999,999.99')) || ' 환율:' || LTRIM(TO_CHAR(NVL(A.EX_RATE, 0), '9,999,999.9999')))
+			  ,#{createdBy}
+			  ,SYSDATE
+			  ,#{createdBy}
+			  ,SYSDATE
+			  ,#{programId}
+			  ,#{terminalId}
+			  ,D.SLS_MST_ID
+			  ,D.SLS_DTL_ID
+		  FROM SASLSMST A
+		 INNER JOIN SASLSDTL D
+		    ON A.SLS_MST_ID = D.SLS_MST_ID
+		 WHERE A.SLS_MST_ID = #{slsMstId}
+		 ORDER BY A.SALES_DATE
+	</insert>
+
+	<!-- ===== 27-BAK. ACVAT_AR_ITEM INSERT - 거래처별 (유형 C/S) [백업: SASLSDTL_V 사용 - cd_taxcode 중복 이슈] ===== -->
+	<insert id="insertAcvatArItemByCust_BAK" parameterType="java.util.Map">
+		/* SalesVatCreatMapper.insertAcvatArItemByCust_BAK : 부가세 생성 - 품목 INSERT (거래처별) [백업] */
+		INSERT INTO ACVAT_AR_ITEM (
+			 VAT_NUMBER
+			,LINE_NUM
+			,MAT_CODE
+			,MAT_NAME
+			,MAT_UOM
+			,MD_DATE
+			,UNIT_PRICE
+			,ITEM_QTY
+			,SUP_AMT
+			,VAT_AMT
+			,CURRENCY
+			,EX_RATE
+			,FR_SUP_AMT
+			,REMARK
+			,CREATED_BY
+			,CREATION_DATE
+			,PROGRAM_ID
+			,TERMINAL_ID
+		)
+		SELECT #{vatNumber}
+			  ,ROWNUM AS LINE_NUM
+			  ,B.MATCODE
+			  ,B.MATNAME
+			  ,B.ITEM_UNIT
+			  ,TO_CHAR(A.SALES_DATE, 'YYYYMMDD')
+			  ,B.ITEM_PRICE
+			  ,B.ITEM_QTY
+			  ,B.ITEM_AMT_KR
+			  ,B.VAT_AMT
+			  ,A.CURR
+			  ,A.EX_RATE
+			  ,B.ITEM_PRICE * B.ITEM_QTY
+			  ,B.LINE_DESC
+			  ,#{createdBy}
+			  ,SYSDATE
+			  ,#{programId}
+			  ,#{terminalId}
+		  FROM SASLSMST_ACVAT_TEMP A
+		 INNER JOIN SASLSDTL_V B
+		    ON A.SLS_MST_ID = B.SLS_MST_ID
+		 WHERE A.KEYNO       = #{userId}
+		   AND A.BILL_CUSTNO = #{custno}
+		   AND A.VAT_CODE    = #{vatCode}
+		   AND A.CURR        = #{currency}
+		   AND DECODE(NVL(A.ATTRIBUTE1, '18'), '18', '02', NVL(A.ATTRIBUTE1, '18')) = #{taxDemand}
+	</insert>
+
+	<!-- ===== 27. ACVAT_AR_ITEM INSERT - 거래처별 (유형 S) [수정: SASLSDTL 직접 조인] ===== -->
+	<insert id="insertAcvatArItemByCust" parameterType="java.util.Map">
+		/* SalesVatCreatMapper.insertAcvatArItemByCust : 부가세 생성 - 품목 INSERT (거래처별) */
+		INSERT INTO ACVAT_AR_ITEM (
+			 VAT_NUMBER
+			,LINE_NUM
+			,MAT_CODE
+			,MAT_NAME
+			,MAT_UOM
+			,MD_DATE
+			,UNIT_PRICE
+			,ITEM_QTY
+			,SUP_AMT
+			,VAT_AMT
+			,CURRENCY
+			,EX_RATE
+			,FR_SUP_AMT
+			,REMARK
+			,CREATED_BY
+			,CREATION_DATE
+			,LAST_UPDATED_BY
+			,LAST_UPDATE_DATE
+			,PROGRAM_ID
+			,TERMINAL_ID
+			,ATTRIBUTE1
+			,ATTRIBUTE2
+		)
+		SELECT #{vatNumber}
+			  ,ROWNUM AS LINE_NUM
+			  ,NVL(D.MATCODE, '')
+			  ,NVL(SUBSTRB(D.DESCRIPTION, 1, 100), DECODE(D.MATCODE, NULL, F_GET_ACC_NAME(M.OFFICE_ID, D.ITEM_ACCT_CODE), F_GET_ITEM_NAME(M.OFFICE_ID, M.ORG_ID, D.MATCODE)))
+			  ,D.ITEM_UNIT
+			  ,#{saleDate}
+			  ,D.ITEM_PRICE
+			  ,D.ITEM_QTY
+			  ,D.ITEM_AMT_KR
+			  ,NVL(D.VAT_AMT, 0)
+			  ,A.CURR
+			  ,A.EX_RATE
+			  ,D.ITEM_PRICE * D.ITEM_QTY
+			  ,DECODE(A.CURR, 'KRW', '',
+					'USD', '$' || LTRIM(TO_CHAR(NVL(D.ITEM_PRICE, 0), '999,999,999')) || ' X ' || LTRIM(TO_CHAR(NVL(D.ITEM_QTY, 0), '9,999,999.99')) || D.ITEM_UNIT || ' = ' || '$' || LTRIM(TO_CHAR(NVL(D.ITEM_PRICE * D.ITEM_QTY, 0), '999,999,999.99')) || ' 환율:' || LTRIM(TO_CHAR(NVL(A.EX_RATE, 0), '9,999,999.99')),
+					'JPY', '￥' || LTRIM(TO_CHAR(NVL(D.ITEM_PRICE, 0), '999,999,999')) || ' X ' || LTRIM(TO_CHAR(NVL(D.ITEM_QTY, 0), '9,999,999.99')) || D.ITEM_UNIT || ' = ' || '￥' || LTRIM(TO_CHAR(NVL(D.ITEM_PRICE * D.ITEM_QTY, 0), '999,999,999.99')) || ' 환율:' || LTRIM(TO_CHAR(NVL(A.EX_RATE, 0), '9,999,999.9999')),
+					A.CURR || LTRIM(TO_CHAR(NVL(D.ITEM_PRICE, 0), '999,999,999')) || ' X ' || LTRIM(TO_CHAR(NVL(D.ITEM_QTY, 0), '9,999,999.99')) || D.ITEM_UNIT || ' = ' || A.CURR || LTRIM(TO_CHAR(NVL(D.ITEM_PRICE * D.ITEM_QTY, 0), '999,999,999.99')) || ' 환율:' || LTRIM(TO_CHAR(NVL(A.EX_RATE, 0), '9,999,999.9999')))
+			  ,#{createdBy}
+			  ,SYSDATE
+			  ,#{createdBy}
+			  ,SYSDATE
+			  ,#{programId}
+			  ,#{terminalId}
+			  ,D.SLS_MST_ID
+			  ,D.SLS_DTL_ID
+		  FROM SASLSMST_ACVAT_TEMP A
+		 INNER JOIN SASLSDTL D
+		    ON A.SLS_MST_ID = D.SLS_MST_ID
+		 INNER JOIN SASLSMST M
+		    ON A.SLS_MST_ID = M.SLS_MST_ID
+		 WHERE A.KEYNO           = #{userId}
+		   AND A.OFFICE_ID       = #{officeId}
+		   AND A.DISPOSAL_ORG_ID = #{disposalOrgId}
+		   AND A.SALES_DATE      BETWEEN TO_DATE(#{frDate}, 'YYYYMMDD') AND TO_DATE(#{toDate}, 'YYYYMMDD')
+		   AND A.BILL_CUSTNO     = #{custno}
+		   AND A.CURR            = #{currency}
+		   AND A.VAT_CODE        = #{vatCode}
+		   AND A.VAT_CODE        NOT IN ('16', '34')
+		   AND NVL(A.COMPLETE, 'N') = 'Y'
+		   AND A.ACC_SLP_ID      IS NOT NULL
+		   AND F_GET_INTNL_DEPT_CODE(A.OFFICE_ID, A.SALES_DEPT, 'AC') LIKE F_GET_INTNL_DEPT_CODE(#{officeId}, #{deptCode}, 'AC') || '%'
+		   AND NVL(A.SALES_PERSON, '%') LIKE #{salesPerson}
+		   AND NVL(A.ORD_TYPE, ' ')     LIKE #{ordType}
+		   AND NVL(A.TRANS_TYPE, ' ')   LIKE #{transType}
+		   AND (A.VAT_NUMBER IS NULL OR A.VAT_NUMBER = 0)
+		 ORDER BY M.SALES_DATE
+	</insert>
+
+	<!-- ===== 27-1-BAK. ACVAT_AR_ITEM INSERT - 거래처별 SASLSMST에서 (유형 C) [백업: SASLSDTL_V 사용 - cd_taxcode 중복 이슈] ===== -->
+	<insert id="insertAcvatArItemByCustFromSaslsmst_BAK" parameterType="java.util.Map">
+		/* SalesVatCreatMapper.insertAcvatArItemByCustFromSaslsmst_BAK : 부가세 생성 - 품목 INSERT (C타입, SASLSMST에서) [백업] */
+		INSERT INTO ACVAT_AR_ITEM (
+			 VAT_NUMBER
+			,LINE_NUM
+			,MAT_CODE
+			,MAT_NAME
+			,MAT_UOM
+			,MD_DATE
+			,UNIT_PRICE
+			,ITEM_QTY
+			,SUP_AMT
+			,VAT_AMT
+			,CURRENCY
+			,EX_RATE
+			,FR_SUP_AMT
+			,REMARK
+			,CREATED_BY
+			,CREATION_DATE
+			,PROGRAM_ID
+			,TERMINAL_ID
+		)
+		SELECT #{vatNumber}
+			  ,ROWNUM AS LINE_NUM
+			  ,B.MATCODE
+			  ,B.MATNAME
+			  ,B.ITEM_UNIT
+			  ,TO_CHAR(A.SALES_DATE, 'YYYYMMDD')
+			  ,B.ITEM_PRICE
+			  ,B.ITEM_QTY
+			  ,B.ITEM_AMT_KR
+			  ,B.VAT_AMT
+			  ,A.CURR
+			  ,A.EX_RATE
+			  ,B.ITEM_PRICE * B.ITEM_QTY
+			  ,B.LINE_DESC
+			  ,#{createdBy}
+			  ,SYSDATE
+			  ,#{programId}
+			  ,#{terminalId}
+		  FROM SASLSMST A
+		 INNER JOIN SASLSDTL_V B
+		    ON A.SLS_MST_ID = B.SLS_MST_ID
+		 WHERE A.OFFICE_ID    = #{officeId}
+		   AND A.BILL_CUSTNO  = #{billCustno}
+		   AND A.VAT_CODE     = #{vatCode}
+		   AND A.CURR         = #{currency}
+		   AND DECODE(NVL(A.ATTRIBUTE1, '18'), '18', '02', NVL(A.ATTRIBUTE1, '18')) = #{taxDemand}
+		   AND A.DISPOSAL_ORG_ID = #{disposalOrgId}
+		   AND NVL(A.COMPLETE, 'N') = 'Y'
+		   AND A.ACC_SLP_ID IS NOT NULL
+		   AND A.BILL_CUSTNO IS NOT NULL
+		   AND A.VAT_CODE IS NOT NULL
+		   AND A.VAT_CODE NOT IN ('16', '34')
+		   AND (A.VAT_NUMBER IS NULL OR A.VAT_NUMBER = 0)
+	</insert>
+
+	<!-- ===== 27-1. ACVAT_AR_ITEM INSERT - 거래처별 SASLSMST에서 (유형 C) [수정: SASLSDTL 직접 조인] ===== -->
+	<insert id="insertAcvatArItemByCustFromSaslsmst" parameterType="java.util.Map">
+		/* SalesVatCreatMapper.insertAcvatArItemByCustFromSaslsmst : 부가세 생성 - 품목 INSERT (C타입, SASLSMST에서) */
+		INSERT INTO ACVAT_AR_ITEM (
+			 VAT_NUMBER
+			,LINE_NUM
+			,MAT_CODE
+			,MAT_NAME
+			,MAT_UOM
+			,MD_DATE
+			,UNIT_PRICE
+			,ITEM_QTY
+			,SUP_AMT
+			,VAT_AMT
+			,CURRENCY
+			,EX_RATE
+			,FR_SUP_AMT
+			,REMARK
+			,CREATED_BY
+			,CREATION_DATE
+			,LAST_UPDATED_BY
+			,LAST_UPDATE_DATE
+			,PROGRAM_ID
+			,TERMINAL_ID
+			,ATTRIBUTE1
+			,ATTRIBUTE2
+		)
+		SELECT #{vatNumber}
+			  ,ROWNUM AS LINE_NUM
+			  ,NVL(D.MATCODE, '')
+			  ,NVL(SUBSTRB(D.DESCRIPTION, 1, 100), DECODE(D.MATCODE, NULL, F_GET_ACC_NAME(A.OFFICE_ID, D.ITEM_ACCT_CODE), F_GET_ITEM_NAME(A.OFFICE_ID, A.ORG_ID, D.MATCODE)))
+			  ,D.ITEM_UNIT
+			  ,#{saleDate}
+			  ,D.ITEM_PRICE
+			  ,D.ITEM_QTY
+			  ,D.ITEM_AMT_KR
+			  ,NVL(D.VAT_AMT, 0)
+			  ,A.CURR
+			  ,A.EX_RATE
+			  ,D.ITEM_PRICE * D.ITEM_QTY
+			  ,DECODE(A.CURR, 'KRW', '',
+					'USD', '$' || LTRIM(TO_CHAR(NVL(D.ITEM_PRICE, 0), '999,999,999')) || ' X ' || LTRIM(TO_CHAR(NVL(D.ITEM_QTY, 0), '9,999,999.99')) || D.ITEM_UNIT || ' = ' || '$' || LTRIM(TO_CHAR(NVL(D.ITEM_PRICE * D.ITEM_QTY, 0), '999,999,999.99')) || ' 환율:' || LTRIM(TO_CHAR(NVL(A.EX_RATE, 0), '9,999,999.99')),
+					'JPY', '￥' || LTRIM(TO_CHAR(NVL(D.ITEM_PRICE, 0), '999,999,999')) || ' X ' || LTRIM(TO_CHAR(NVL(D.ITEM_QTY, 0), '9,999,999.99')) || D.ITEM_UNIT || ' = ' || '￥' || LTRIM(TO_CHAR(NVL(D.ITEM_PRICE * D.ITEM_QTY, 0), '999,999,999.99')) || ' 환율:' || LTRIM(TO_CHAR(NVL(A.EX_RATE, 0), '9,999,999.9999')),
+					A.CURR || LTRIM(TO_CHAR(NVL(D.ITEM_PRICE, 0), '999,999,999')) || ' X ' || LTRIM(TO_CHAR(NVL(D.ITEM_QTY, 0), '9,999,999.99')) || D.ITEM_UNIT || ' = ' || A.CURR || LTRIM(TO_CHAR(NVL(D.ITEM_PRICE * D.ITEM_QTY, 0), '999,999,999.99')) || ' 환율:' || LTRIM(TO_CHAR(NVL(A.EX_RATE, 0), '9,999,999.9999')))
+			  ,#{createdBy}
+			  ,SYSDATE
+			  ,#{createdBy}
+			  ,SYSDATE
+			  ,#{programId}
+			  ,#{terminalId}
+			  ,D.SLS_MST_ID
+			  ,D.SLS_DTL_ID
+		  FROM SASLSMST A
+		 INNER JOIN SASLSDTL D
+		    ON A.SLS_MST_ID = D.SLS_MST_ID
+		 WHERE A.OFFICE_ID       = #{officeId}
+		   AND A.DISPOSAL_ORG_ID = #{disposalOrgId}
+		   AND A.SALES_DATE      BETWEEN TO_DATE(#{frDate}, 'YYYYMMDD') AND TO_DATE(#{toDate}, 'YYYYMMDD')
+		   AND A.BILL_CUSTNO     = #{billCustno}
+		   AND A.CURR            = #{currency}
+		   AND A.VAT_CODE        = #{vatCode}
+		   AND A.VAT_CODE        NOT IN ('16', '34')
+		   AND NVL(A.COMPLETE, 'N') = 'Y'
+		   AND A.ACC_SLP_ID IS NOT NULL
+		   AND F_GET_INTNL_DEPT_CODE(A.OFFICE_ID, A.SALES_DEPT, 'AC') LIKE F_GET_INTNL_DEPT_CODE(#{officeId}, #{deptCode}, 'AC') || '%'
+		   AND NVL(A.SALES_PERSON, '%') LIKE #{salesPerson}
+		   AND NVL(A.ORD_TYPE, ' ')     LIKE #{ordType}
+		   AND NVL(A.TRANS_TYPE, ' ')   LIKE #{transType}
+		   AND (A.VAT_NUMBER IS NULL OR A.VAT_NUMBER = 0)
+		 ORDER BY A.SALES_DATE
+	</insert>
+
+	<!-- ===== 28. SASLSMST에 VAT_NUMBER 업데이트 (I타입: Invoice별) ===== -->
+	<update id="updateSaslsmstVatNumber" parameterType="java.util.Map">
+		/* SalesVatCreatMapper.updateSaslsmstVatNumber : 매출자료에 VAT_NUMBER 설정 (I타입) */
+		UPDATE SASLSMST
+		   SET VAT_NUMBER = #{newVatNumber}
+		 WHERE SLS_MST_ID = #{slsMstId}
+		   AND (VAT_NUMBER IS NULL OR VAT_NUMBER = 0)
+	</update>
+
+	<!-- ===== 28-1. SASLSMST에 VAT_NUMBER 업데이트 (C타입: 거래처별) ===== -->
+	<update id="updateSaslsmstVatNumberByCust" parameterType="java.util.Map">
+		/* SalesVatCreatMapper.updateSaslsmstVatNumberByCust : 매출자료에 VAT_NUMBER 설정 (C타입) */
+		UPDATE SASLSMST A
+		   SET A.VAT_NUMBER = #{newVatNumber}
+		 WHERE A.OFFICE_ID       = #{officeId}
+		   AND A.DISPOSAL_ORG_ID = #{disposalOrgId}
+		   AND A.SALES_DATE      BETWEEN TO_DATE(#{frDate}, 'YYYYMMDD') AND TO_DATE(#{toDate}, 'YYYYMMDD')
+		   AND A.BILL_CUSTNO     = #{billCustno}
+		   AND NVL(A.VAT_CODE, ' ') = #{vatCode}
+		   AND A.VAT_CODE        IS NOT NULL
+		   AND A.VAT_CODE        NOT IN ('16', '34')
+		   AND A.CURR            = #{currency}
+		   AND NVL(A.COMPLETE, 'N') = 'Y'
+		   AND A.ACC_SLP_ID IS NOT NULL
+		   AND F_GET_INTNL_DEPT_CODE(A.OFFICE_ID, A.SALES_DEPT, 'AC') LIKE F_GET_INTNL_DEPT_CODE(#{officeId}, #{deptCode}, 'AC') || '%'
+		   AND NVL(A.SALES_PERSON, '%') LIKE #{salesPerson}
+		   AND NVL(A.ORD_TYPE, ' ')     LIKE #{ordType}
+		   AND NVL(A.TRANS_TYPE, ' ')   LIKE #{transType}
+		   AND (A.VAT_NUMBER IS NULL OR A.VAT_NUMBER = 0)
+		   AND (SELECT C.CATEGORY2
+		          FROM CD_TAXCODE C
+		         WHERE C.OFFICE_ID = A.OFFICE_ID
+		           AND C.TAX_CODE  = A.VAT_CODE
+		           AND C.TAX_TYPE  = 'AR') IN ('세금계산서', '계산서', '신용카드', '현금영수증', '미발행')
+	</update>
+
+	<!-- ===== 28-2. SASLSMST에 VAT_NUMBER 업데이트 (S타입: TEMP 기반) ===== -->
+	<update id="updateSaslsmstVatNumberByTemp" parameterType="java.util.Map">
+		/* SalesVatCreatMapper.updateSaslsmstVatNumberByTemp : 매출자료에 VAT_NUMBER 설정 (S타입) */
+		UPDATE SASLSMST A
+		   SET A.VAT_NUMBER = #{newVatNumber}
+		 WHERE A.SLS_MST_ID IN (
+		   SELECT T.SLS_MST_ID
+		     FROM SASLSMST_ACVAT_TEMP T
+		    WHERE T.OFFICE_ID       = #{officeId}
+		      AND T.DISPOSAL_ORG_ID = #{disposalOrgId}
+		      AND T.SALES_DATE      BETWEEN TO_DATE(#{frDate}, 'YYYYMMDD') AND TO_DATE(#{toDate}, 'YYYYMMDD')
+		      AND T.BILL_CUSTNO     = #{billCustno}
+		      AND T.VAT_CODE        = #{vatCode}
+		      AND T.CURR            = #{currency}
+		      AND NVL(T.COMPLETE, 'N') = 'Y'
+		      AND T.ACC_SLP_ID      IS NOT NULL
+		      AND (T.VAT_NUMBER IS NULL OR T.VAT_NUMBER = 0)
+		      AND T.KEYNO           = #{userId}
+		 )
+		   AND A.BILL_CUSTNO = #{billCustno}
+		   AND A.VAT_CODE    NOT IN ('16', '34')
+		   AND F_GET_INTNL_DEPT_CODE(A.OFFICE_ID, A.SALES_DEPT, 'AC') LIKE F_GET_INTNL_DEPT_CODE(#{officeId}, #{deptCode}, 'AC') || '%'
+		   AND NVL(A.SALES_PERSON, '%') LIKE #{salesPerson}
+		   AND NVL(A.ORD_TYPE, ' ')     LIKE #{ordType}
+		   AND NVL(A.TRANS_TYPE, ' ')   LIKE #{transType}
+		   AND (A.VAT_NUMBER IS NULL OR A.VAT_NUMBER = 0)
+	</update>
+
+	<!-- ===== 수정세금계산서 프로시저 변환용 SQL (P_ACCT_ACVAT_AR_AMEND) ===== -->
+
+	<!-- ===== 29. ACVAT_AR 조회 (batch_id 기준, 커서용) ===== -->
+	<select id="selectAcvatArByBatchId"
+			resultType="java.util.Map"
+			parameterType="java.math.BigDecimal"
+			fetchSize="1000">
+		/* SalesVatCreatMapper.selectAcvatArByBatchId : 수정세금계산서 대상 조회 (batch_id 기준) */
+		SELECT VAT_NUMBER
+			  ,OFFICE_ID
+			  ,ORG_ID
+			  ,SUPBUY_TYPE
+			  ,CONFIRM_YN
+			  ,ELEC_YN
+			  ,AUTO_YN
+			  ,ASP_CORP
+			  ,APPROVE_ID
+			  ,DIRECTION
+			  ,DTI_WDATE
+			  ,DTI_TYPE
+			  ,CUSTNO
+			  ,VAT_CODE
+			  ,CASH_AMT
+			  ,CHECK_AMT
+			  ,NOTE_AMT
+			  ,RECEIVABLE_AMT
+			  ,SUP_AMT
+			  ,TAX_AMT
+			  ,CURRENCY
+			  ,EX_RATE
+			  ,AMEND_YN
+			  ,AMEND_CODE
+			  ,REMARK1
+			  ,REMARK2
+			  ,REMARK3
+			  ,REMARK4
+			  ,TAX_DEMAND
+			  ,SUP_BIZPLACE_CODE
+			  ,SUP_COM_REGNO
+			  ,SUP_REP_NAME
+			  ,SUP_COM_NAME
+			  ,SUP_COM_TYPE
+			  ,SUP_COM_CLASSIFY
+			  ,SUP_COM_ADDR
+			  ,SUP_DEPT_NAME
+			  ,SUP_EMP_NAME
+			  ,SUP_TEL_NUM
+			  ,SUP_EMAIL
+			  ,BYR_BIZPLACE_CODE
+			  ,BYR_COM_REGNO
+			  ,BYR_REP_NAME
+			  ,BYR_COM_NAME
+			  ,BYR_COM_TYPE
+			  ,BYR_COM_CLASSIFY
+			  ,BYR_COM_ADDR
+			  ,BYR_DEPT_NAME
+			  ,BYR_EMP_NAME
+			  ,BYR_TEL_NUM
+			  ,BYR_EMAIL
+			  ,INPUT_TYPE
+			  ,BATCH_ID
+			  ,CHANNEL
+			  ,SLS_MST_ID
+			  ,SUP_COM_REGNO_NO
+			  ,ATTRIBUTE1
+			  ,UNIT_PRICE_YN
+		  FROM ACVAT_AR
+		 WHERE BATCH_ID = #{batchId}
+	</select>
+
+	<!-- ===== 30. 국세청 승인번호 조회 ===== -->
+	<select id="selectIssueId"
+			resultType="java.lang.String"
+			parameterType="java.lang.String">
+		/* SalesVatCreatMapper.selectIssueId : 국세청 승인번호 조회 */
+		SELECT ISSUE_ID
+		  FROM ZDTV3T_AR_HEAD
+		 WHERE INV_SEQ = #{approveId}
+	</select>
+
+	<!-- ===== 31. ACVAT_AR_ITEM 조회 (vatNumber 기준) ===== -->
+	<select id="selectAcvatArItemList"
+			resultType="java.util.Map"
+			parameterType="java.math.BigDecimal"
+			fetchSize="1000">
+		/* SalesVatCreatMapper.selectAcvatArItemList : ACVAT_AR_ITEM 조회 (vatNumber 기준) */
+		SELECT VAT_NUMBER
+			  ,LINE_NUM
+			  ,MAT_CODE
+			  ,MAT_NAME
+			  ,MAT_UOM
+			  ,MD_DATE
+			  ,UNIT_PRICE
+			  ,ITEM_QTY
+			  ,SUP_AMT
+			  ,VAT_AMT
+			  ,CURRENCY
+			  ,EX_RATE
+			  ,FR_SUP_AMT
+			  ,REMARK
+		  FROM ACVAT_AR_ITEM
+		 WHERE VAT_NUMBER = #{vatNumber}
+		 ORDER BY LINE_NUM
+	</select>
+
+	<!-- ===== 31-1. ACVAT_AR_ITEM 직접 INSERT (수정세금계산서용 - 원본 아이템 복사) ===== -->
+	<insert id="insertAcvatArItemDirect" parameterType="java.util.Map">
+		/* SalesVatCreatMapper.insertAcvatArItemDirect : 수정세금계산서 - 품목 직접 INSERT */
+		INSERT INTO ACVAT_AR_ITEM (
+			 VAT_NUMBER
+			,LINE_NUM
+			,MAT_CODE
+			,MAT_NAME
+			,MAT_UOM
+			,MD_DATE
+			,UNIT_PRICE
+			,ITEM_QTY
+			,SUP_AMT
+			,VAT_AMT
+			,CURRENCY
+			,EX_RATE
+			,FR_SUP_AMT
+			,REMARK
+			,CREATED_BY
+			,CREATION_DATE
+			,LAST_UPDATED_BY
+			,LAST_UPDATE_DATE
+			,PROGRAM_ID
+			,TERMINAL_ID
+		) VALUES (
+			 #{vatNumber}
+			,#{lineNum}
+			,#{matCode}
+			,#{matName}
+			,#{matUom}
+			,#{mdDate}
+			,#{unitPrice}
+			,#{itemQty}
+			,#{supAmt}
+			,#{vatAmt}
+			,#{currency}
+			,#{exRate}
+			,#{frSupAmt}
+			,#{remark}
+			,#{createdBy}
+			,SYSDATE
+			,#{createdBy}
+			,SYSDATE
+			,#{programId}
+			,#{terminalId}
+		)
+	</insert>
+
+	<!-- ===== 32. SASLSMST REL_VALUE 업데이트 (부(-) 수정세금계산서) ===== -->
+	<update id="updateSaslsmstRelValue" parameterType="java.util.Map">
+		/* SalesVatCreatMapper.updateSaslsmstRelValue : 부(-) 수정세금계산서 - REL_VALUE 업데이트 */
+		UPDATE SASLSMST
+		   SET REL_VALUE  = VAT_NUMBER
+			  ,VAT_NUMBER = NULL
+		 WHERE VAT_NUMBER = #{vatNumber}
+	</update>
+
+	<!-- ===== 33. SASLSMST VAT_NUMBER 업데이트 (정(+) 수정세금계산서) ===== -->
+	<update id="updateSaslsmstVatNumberByRelValue" parameterType="java.util.Map">
+		/* SalesVatCreatMapper.updateSaslsmstVatNumberByRelValue : 정(+) 수정세금계산서 - VAT_NUMBER 업데이트 */
+		UPDATE SASLSMST
+		   SET VAT_NUMBER = #{newVatNumber}
+		 WHERE REL_VALUE  = #{vatNumber}
+	</update>
+
+	<!-- ===== 전자발행 프로시저 변환용 SQL (P_ACCT_UNITAX_PKG) ===== -->
+
+	<!-- ===== 34. CBOTAX 데이터 삭제 - ZDTV3T_AR_STAT ===== -->
+	<delete id="deleteCbotaxArStat" parameterType="java.math.BigDecimal">
+		/* SalesVatCreatMapper.deleteCbotaxArStat : CBOTAX STAT 삭제 */
+		DELETE FROM ZDTV3T_AR_STAT
+		 WHERE INV_SEQ IN (SELECT APPROVE_ID
+							 FROM ACVAT_AR
+							WHERE BATCH_ID = #{batchId})
+	</delete>
+
+	<!-- ===== 35. CBOTAX 데이터 삭제 - ZDTV3T_AR_ITEM ===== -->
+	<delete id="deleteCbotaxArItem" parameterType="java.math.BigDecimal">
+		/* SalesVatCreatMapper.deleteCbotaxArItem : CBOTAX ITEM 삭제 */
+		DELETE FROM ZDTV3T_AR_ITEM
+		 WHERE INV_SEQ IN (SELECT APPROVE_ID
+							 FROM ACVAT_AR
+							WHERE BATCH_ID = #{batchId})
+	</delete>
+
+	<!-- ===== 36. CBOTAX 데이터 삭제 - ZDTV3T_AR_HEAD ===== -->
+	<delete id="deleteCbotaxArHead" parameterType="java.math.BigDecimal">
+		/* SalesVatCreatMapper.deleteCbotaxArHead : CBOTAX HEAD 삭제 */
+		DELETE FROM ZDTV3T_AR_HEAD
+		 WHERE INV_SEQ IN (SELECT APPROVE_ID
+							 FROM ACVAT_AR
+							WHERE BATCH_ID = #{batchId})
+	</delete>
+
+	<!-- ===== 37. CD_CUSTOMER 거래처 정보 조회 (전자발행용) ===== -->
+	<select id="selectCustomerForDti"
+			resultType="java.util.Map"
+			parameterType="java.util.Map">
+		/* SalesVatCreatMapper.selectCustomerForDti : 거래처 정보 조회 (전자발행용) */
+		SELECT C.CUSTNO        AS custno
+			  ,C.CUSTNAME      AS custname
+			  ,C.CUSTENAME     AS custename
+			  ,C.REGTNO        AS regtno
+			  ,C.PNAME         AS pname
+			  ,C.UPTAE         AS uptae
+			  ,C.JONG          AS jong
+			  ,C.ADDR          AS addr
+			  ,C.CHARGER       AS charger
+			  ,C.TEL           AS tel
+			  ,C.EMAIL_ID      AS emailId
+			  ,DECODE(C.REGTNO_NO, 0, NULL, LPAD(C.REGTNO_NO, 4, '0')) AS bizplaceCode
+			  ,C.REGTNO_NO     AS regtnoNo
+		  FROM CD_CUSTOMER C
+		 WHERE C.OFFICE_ID = #{officeId}
+		   AND C.CUSTNO    = #{custno}
+	</select>
+
+	<!-- ===== 38. ACVAT_CONVERSATION_ID_S.NEXTVAL 채번 ===== -->
+	<select id="selectNextConversationId" resultType="java.math.BigDecimal">
+		/* SalesVatCreatMapper.selectNextConversationId : Conversation ID 시퀀스 채번 */
+		SELECT LPAD(ACCT.ACVAT_CONVERSATION_ID_S.NEXTVAL, 12, '0') FROM DUAL
+	</select>
+
+	<!-- ===== 39. ZDTV3T_AR_HEAD INSERT ===== -->
+	<insert id="insertCbotaxArHead" parameterType="java.util.Map">
+		/* SalesVatCreatMapper.insertCbotaxArHead : CBOTAX AR_HEAD INSERT */
+		INSERT INTO ZDTV3T_AR_HEAD (
+			 BUKRS
+			,BUPLA
+			,ISSUE_DATE
+			,INV_SEQ
+			,INTER_NO
+			,INV_SIGN
+			,ASP_CODE
+			,TYPE_CODE
+			,PURP_CODE
+			,AMEND_CODE
+			,DESC_TEXT1
+			,DESC_TEXT2
+			,DESC_TEXT3
+			,SU_ID
+			,SU_MIN
+			,SU_NAME
+			,SU_REPRES
+			,SU_ADDR
+			,SU_BUSTYPE
+			,SU_INDTYPE
+			,SU_DEPTNAME
+			,SU_PERSNAME
+			,SU_TELNO
+			,SU_HPNO
+			,SU_EMAIL
+			,IP_TYPECODE
+			,IP_ID
+			,IP_MIN
+			,IP_NAME
+			,IP_REPRES
+			,IP_ADDR
+			,IP_BUSTYPE
+			,IP_INDTYPE
+			,IP_DEPTNAME1
+			,IP_PERSNAME1
+			,IP_TELNO1
+			,IP_HPNO1
+			,IP_EMAIL1
+			,IP_DEPTNAME2
+			,IP_PERSNAME2
+			,IP_TELNO2
+			,IP_HPNO2
+			,IP_EMAIL2
+			,BP_ID
+			,BP_MIN
+			,BP_NAME
+			,BP_REPRES
+			,BP_ADDR
+			,BP_BUSTYPE
+			,BP_INDTYPE
+			,BP_DEPTNAME
+			,BP_PERSNAME
+			,BP_TELNO
+			,BP_HPNO
+			,BP_EMAIL
+			,CHARGETOTAL
+			,TAXTOTAL
+			,GRANDTOTAL
+			,ISSUE_DT
+			,ISSUE_ID
+			,STATUS
+			,PROC_STEP
+			,ASPID
+			,ASPPW
+			,NTS_SEND_FLAG
+			,OPEN_FLAG
+			,INTERFACE_NO
+			,AEDAT
+			,AEZEI
+			,AEUSN
+			,ERDAT
+			,ERZET
+			,ERNAM
+			,ISSUE_ID_OLD
+		) VALUES (
+			 #{bukrs}
+			,#{bupla}
+			,#{issueDate}
+			,#{invSeq}
+			,''
+			,''
+			,'42000172'
+			,#{typeCode}
+			,#{purpCode}
+			,#{amendCode}
+			,#{descText1}
+			,''
+			,''
+			,NVL(#{suId}, '999')
+			,#{suMin}
+			,#{suName}
+			,#{suRepres}
+			,#{suAddr}
+			,#{suBustype}
+			,#{suIndtype}
+			,#{suDeptname}
+			,#{suPersname}
+			,#{suTelno}
+			,''
+			,#{suEmail}
+			,#{ipTypecode}
+			,#{ipId}
+			,#{ipMin}
+			,#{ipName}
+			,#{ipRepres}
+			,#{ipAddr}
+			,#{ipBustype}
+			,#{ipIndtype}
+			,#{ipDeptname1}
+			,#{ipPersname1}
+			,#{ipTelno1}
+			,''
+			,#{ipEmail1}
+			,''
+			,''
+			,''
+			,''
+			,''
+			,''
+			,''
+			,''
+			,''
+			,''
+			,''
+			,''
+			,''
+			,''
+			,''
+			,''
+			,''
+			,NVL(#{chargetotal}, 0)
+			,NVL(#{taxtotal}, 0)
+			,NVL(#{chargetotal}, 0) + NVL(#{taxtotal}, 0)
+			,''
+			,''
+			,'0000'
+			,'00'
+			,''
+			,''
+			,'00'
+			,''
+			,#{interfaceNo}
+			,TO_CHAR(SYSDATE, 'YYYYMMDD')
+			,TO_CHAR(SYSDATE, 'HH24MISS')
+			,#{userId}
+			,TO_CHAR(SYSDATE, 'YYYYMMDD')
+			,TO_CHAR(SYSDATE, 'HH24MISS')
+			,#{userId}
+			,#{issueIdOld}
+		)
+	</insert>
+
+	<!-- ===== 40. ACVAT_AR_ITEM 품목 집계 조회 (합산용) ===== -->
+	<select id="selectAcvatArItemAgg"
+			resultType="java.util.Map"
+			parameterType="java.math.BigDecimal">
+		/* SalesVatCreatMapper.selectAcvatArItemAgg : 품목 집계 조회 (전자발행 합산용) */
+		SELECT NVL(COUNT(DISTINCT MAT_CODE), 0) AS "matCount"
+			  ,MIN(LINE_NUM) KEEP (DENSE_RANK FIRST ORDER BY LINE_NUM) AS "firstLineNum"
+			  ,MIN(MAT_NAME) KEEP (DENSE_RANK FIRST ORDER BY LINE_NUM) AS "firstMatName"
+			  ,MIN(MAT_CODE) KEEP (DENSE_RANK FIRST ORDER BY LINE_NUM) AS "firstMatCode"
+			  ,SUM(ITEM_QTY) AS "totalItemQty"
+			  ,SUM(SUP_AMT)  AS "totalSupAmt"
+			  ,SUM(VAT_AMT)  AS "totalVatAmt"
+			  ,DECODE(MAX(CURRENCY), 'KRW', SUM(NVL(SUP_AMT, 0)), SUM(NVL(FR_SUP_AMT, 0))) / NVL(SUM(ITEM_QTY), 1) AS "avgUnitPrice"
+		  FROM ACVAT_AR_ITEM
+		 WHERE VAT_NUMBER      = #{vatNumber}
+		   AND NVL(SUP_AMT, 0) <![CDATA[<>]]> 0
+	</select>
+
+	<!-- ===== 41. ZDTV3T_AR_ITEM INSERT ===== -->
+	<insert id="insertCbotaxArItem" parameterType="java.util.Map">
+		/* SalesVatCreatMapper.insertCbotaxArItem : CBOTAX AR_ITEM INSERT */
+		INSERT INTO ZDTV3T_AR_ITEM (
+			 BUKRS
+			,BUPLA
+			,ISSUE_DATE
+			,INV_SEQ
+			,GOOD_SEQ
+			,GOOD_DATE
+			,GOOD_NAME
+			,GOOD_INFO
+			,GOOD_DESC
+			,GOOD_QUAN
+			,GOOD_UNIAMOUNT
+			,GOOD_INVAMOUNT
+			,GOOD_TAXAMOUNT
+		) VALUES (
+			 #{bukrs}
+			,#{bupla}
+			,#{issueDate}
+			,#{invSeq}
+			,#{goodSeq}
+			,#{goodDate}
+			,#{goodName}
+			,#{goodInfo}
+			,''
+			,#{goodQuan}
+			,#{goodUniamount}
+			,#{goodInvamount}
+			,#{goodTaxamount}
+		)
+	</insert>
+
+	<!-- ===== 42. ZDTV3T_AR_STAT INSERT ===== -->
+	<insert id="insertCbotaxArStat" parameterType="java.util.Map">
+		/* SalesVatCreatMapper.insertCbotaxArStat : CBOTAX AR_STAT INSERT */
+		INSERT INTO ZDTV3T_AR_STAT (
+			 BUKRS
+			,BUPLA
+			,ISSUE_DATE
+			,INV_SEQ
+			,STAT_SEQ
+			,STATUS
+			,PROC_STEP
+			,ERROR_CODE
+			,ERROR_CODE_TEXT
+			,REASON
+			,ERDAT
+			,ERZET
+			,ERNAM
+		) VALUES (
+			 #{bukrs}
+			,#{bupla}
+			,#{issueDate}
+			,#{invSeq}
+			,1
+			,'0000'
+			,'00'
+			,'00000'
+			,''
+			,''
+			,TO_CHAR(SYSDATE, 'YYYYMMDD')
+			,TO_CHAR(SYSDATE, 'HH24MISS')
+			,#{userId}
+		)
+	</insert>
+
+	<!-- ===== 43. ACVAT_AR UPDATE (elec_yn, auto_yn, asp_corp, dti_type, approve_id) ===== -->
+	<update id="updateAcvatArForDti" parameterType="java.util.Map">
+		/* SalesVatCreatMapper.updateAcvatArForDti : 전자발행 후 ACVAT_AR 업데이트 */
+		UPDATE ACVAT_AR
+		   SET ELEC_YN          = 'Y'
+			  ,AUTO_YN          = 'Y'
+			  ,ASP_CORP         = '0'
+			  ,DTI_TYPE         = #{dtiType}
+			  ,REMARK1          = #{remark1}
+			  ,APPROVE_ID       = #{approveId}
+			  ,LAST_UPDATED_BY  = #{userId}
+			  ,LAST_UPDATE_DATE = SYSDATE
+		 WHERE VAT_NUMBER = #{vatNumber}
+	</update>
+
+	<!-- ===== 44. CAR_VAT_EMAIL_T UPSERT (이메일 정보) ===== -->
+	<insert id="upsertCarVatEmail" parameterType="java.util.Map">
+		/* SalesVatCreatMapper.upsertCarVatEmail : 부가세 이메일 UPSERT */
+		MERGE INTO CAR_VAT_EMAIL_T CVE
+		USING DUAL ON (CVE.CUSTNO = #{custno} AND CVE.USER_ID = #{userId})
+		WHEN MATCHED THEN
+			UPDATE SET EMAIL_ID = #{byrEmail}
+		WHEN NOT MATCHED THEN
+			INSERT (USER_ID, CUSTNO, EMAIL_ID)
+			VALUES (#{userId}, #{custno}, #{byrEmail})
+	</insert>
+
+	<!-- ===== 45. ZDTV3T_AR_HEAD 발행취소 업데이트 (AS-IS: DTI_STATUS_CHANGE) ===== -->
+	<update id="updateCbotaxArHeadStatus" parameterType="java.util.Map">
+		/* SalesVatCreatMapper.updateCbotaxArHeadStatus : 전자발행 취소 - INTERFACE_NO, AEUSN, AEDAT 업데이트 */
+		UPDATE ZDTV3T_AR_HEAD
+		   SET INTERFACE_NO = #{batchId}
+			  ,AEUSN        = #{userId}
+			  ,AEDAT        = TO_CHAR(SYSDATE, 'YYYYMMDD')
+		 WHERE INV_SEQ IN (SELECT APPROVE_ID
+							 FROM ACVAT_AR
+							WHERE BATCH_ID = #{batchId})
+	</update>
+
+	<!-- ===== 거래처 이메일 관련 SQL ===== -->
+
+	<!-- ===== 46. CD_CUSTOMER에서 EMAIL_ID 조회 ===== -->
+	<select id="selectCustomerEmail"
+			resultType="java.lang.String"
+			parameterType="java.lang.String">
+		/* SalesVatCreatMapper.selectCustomerEmail : 거래처 이메일 조회 */
+		SELECT EMAIL_ID
+		  FROM CD_CUSTOMER
+		 WHERE CUSTNO = #{custno}
+		   AND ROWNUM = 1
+	</select>
+
+	<!-- ===== 47. CD_CUSTOMER의 EMAIL_ID 업데이트 ===== -->
+	<update id="updateCustomerEmail" parameterType="java.util.Map">
+		/* SalesVatCreatMapper.updateCustomerEmail : 거래처 이메일 업데이트 */
+		UPDATE CD_CUSTOMER
+		   SET EMAIL_ID = #{email}
+		 WHERE CUSTNO   = #{custno}
+	</update>
+
+	<!-- ===== 전자발행 상태 업데이트 ===== -->
+
+	<!-- ===== 48. 전자발행 상태(ATTRIBUTE10, AUTO_YN) 업데이트 ===== -->
+	<update id="updateAttribute" parameterType="java.util.Map">
+		/* SalesVatCreatMapper.updateAttribute : 전자발행 상태(ATTRIBUTE10, AUTO_YN) 업데이트 */
+		UPDATE ACVAT_AR
+		   SET ATTRIBUTE10 = #{attribute10}
+			  ,AUTO_YN     = #{autoYn}
+		 WHERE VAT_NUMBER  = #{vatNumber}
+	</update>
+
+	<!-- ===== 49. 사업자등록번호 조회 (PF_OFFICE) ===== -->
+	<select id="selectCorpNo" parameterType="java.lang.String" resultType="java.lang.String">
+		/* SalesVatCreatMapper.selectCorpNo : 사업자등록번호 조회 (PF_ORG HO) */
+		SELECT REPLACE(REPLACE(HO.REGT_NO, '-', ''), ' ', '')
+		  FROM PF_ORG HO
+		 WHERE HO.OFFICE_ID = #{officeId}
+		   AND HO.ORG_ID    = 'HO'
+		   AND ROWNUM = 1
+	</select>
+
+	<!-- ===== 50. 부가세번호 → 승인번호 조회 (전자발행 상태 일괄조회용) ===== -->
+	<select id="selectApproveIdsByVatNumbers" parameterType="java.util.List"
+			resultType="java.util.Map" fetchSize="1000">
+		/* SalesVatCreatMapper.selectApproveIdsByVatNumbers : 부가세번호별 승인번호 조회 */
+		SELECT A.VAT_NUMBER  AS "vatNumber"
+			  ,A.APPROVE_ID  AS "approveId"
+		  FROM ACVAT_AR A
+		 WHERE A.VAT_NUMBER IN
+		<foreach collection="list" item="vatNumber" open="(" separator="," close=")">
+			#{vatNumber}
+		</foreach>
+		   AND A.APPROVE_ID IS NOT NULL
+	</select>
+
+	<!-- ===== 51. ACVAT_AR 조회 (vatNumber 목록 기준, Taxbill365 전자발행용) ===== -->
+	<select id="selectAcvatArByVatNumbers" parameterType="java.util.List"
+			resultType="java.util.Map" fetchSize="1000">
+		/* SalesVatCreatMapper.selectAcvatArByVatNumbers : ACVAT_AR 조회 (Taxbill365 전자발행용) */
+		/* 공급자 정보가 ACVAT_AR에 없으면 PF_ORG(HO)에서 fallback 조회 */
+		/* ACVAT_AR_ITEM 집계: AS-IS 그리드와 동일하게 품목 정보 포함 */
+		SELECT A.VAT_NUMBER          AS "vatNumber"
+			  ,A.OFFICE_ID           AS "officeId"
+			  ,A.ORG_ID              AS "orgId"
+			  ,A.BATCH_ID            AS "batchId"
+			  ,A.DTI_WDATE           AS "dtiWdate"
+			  ,A.DTI_TYPE            AS "dtiType"
+			  ,A.CUSTNO              AS "custno"
+			  ,A.VAT_CODE            AS "vatCode"
+			  ,A.SUP_AMT             AS "supAmt"
+			  ,A.TAX_AMT             AS "taxAmt"
+			  ,A.RECEIVABLE_AMT      AS "receivableAmt"
+			  ,A.AMEND_YN            AS "amendYn"
+			  ,A.AMEND_CODE          AS "amendCode"
+			  ,A.TAX_DEMAND          AS "taxDemand"
+			  ,A.REMARK1             AS "remark1"
+			  ,A.REMARK2             AS "remark2"
+			  ,A.REMARK3             AS "remark3"
+			  ,A.DIRECTION           AS "direction"
+			  ,A.UNIT_PRICE_YN       AS "unitPriceYn"
+			  ,A.APPROVE_ID          AS "approveId"
+			  ,NVL(A.SUP_BIZPLACE_CODE, (SELECT DECODE(HO.REGT_NO_SEQ, NULL, NULL, LPAD(HO.REGT_NO_SEQ, 4, '0')) FROM PF_ORG HO WHERE HO.OFFICE_ID = A.OFFICE_ID AND HO.ORG_ID = 'HO')) AS "supBizplaceCode"
+			  ,NVL(A.SUP_COM_REGNO, (SELECT REPLACE(REPLACE(HO.REGT_NO, '-', ''), ' ', '') FROM PF_ORG HO WHERE HO.OFFICE_ID = A.OFFICE_ID AND HO.ORG_ID = 'HO'))   AS "supComRegno"
+			  ,NVL(A.SUP_REP_NAME, (SELECT HO.RPSN_NME FROM PF_ORG HO WHERE HO.OFFICE_ID = A.OFFICE_ID AND HO.ORG_ID = 'HO'))   AS "supRepName"
+			  ,NVL(A.SUP_COM_NAME, (SELECT HO.ORG_ENG_NME FROM PF_ORG HO WHERE HO.OFFICE_ID = A.OFFICE_ID AND HO.ORG_ID = 'HO')) AS "supComName"
+			  ,NVL(A.SUP_COM_TYPE, (SELECT HO.UPTAE FROM PF_ORG HO WHERE HO.OFFICE_ID = A.OFFICE_ID AND HO.ORG_ID = 'HO'))       AS "supComType"
+			  ,NVL(A.SUP_COM_CLASSIFY, (SELECT HO.JONG FROM PF_ORG HO WHERE HO.OFFICE_ID = A.OFFICE_ID AND HO.ORG_ID = 'HO'))    AS "supComClassify"
+			  ,NVL(A.SUP_COM_ADDR, (SELECT HO.ADDR FROM PF_ORG HO WHERE HO.OFFICE_ID = A.OFFICE_ID AND HO.ORG_ID = 'HO'))        AS "supComAddr"
+			  ,A.SUP_DEPT_NAME       AS "supDeptName"
+			  ,A.SUP_EMP_NAME        AS "supEmpName"
+			  ,A.SUP_TEL_NUM         AS "supTelNum"
+			  ,A.SUP_EMAIL           AS "supEmail"
+			  ,A.BYR_BIZPLACE_CODE   AS "byrBizplaceCode"
+			  ,A.BYR_COM_REGNO       AS "byrComRegno"
+			  ,A.BYR_REP_NAME        AS "byrRepName"
+			  ,A.BYR_COM_NAME        AS "byrComName"
+			  ,A.BYR_COM_TYPE        AS "byrComType"
+			  ,A.BYR_COM_CLASSIFY    AS "byrComClassify"
+			  ,A.BYR_COM_ADDR        AS "byrComAddr"
+			  ,A.BYR_DEPT_NAME       AS "byrDeptName"
+			  ,A.BYR_EMP_NAME        AS "byrEmpName"
+			  ,A.BYR_TEL_NUM         AS "byrTelNum"
+			  ,A.BYR_EMAIL           AS "byrEmail"
+			  /* ACVAT_AR_ITEM 집계 (AS-IS 그리드: SEQ, MD_DATE, MAT_NAME, ITEM_QTY, UNIT_PRICE) */
+			  ,F.SEQ                 AS "seq"
+			  ,F.MD_DATE             AS "mdDate"
+			  ,F.MAT_NAME            AS "matName"
+			  ,F.ITEM_QTY            AS "itemQty"
+			  ,F.UNIT_PRICE          AS "unitPrice"
+			  ,F.ITEM_SUP_AMT        AS "itemSupAmt"
+			  ,F.ITEM_VAT_AMT        AS "itemVatAmt"
+		  FROM ACVAT_AR A
+		  LEFT JOIN (SELECT B.VAT_NUMBER
+						  ,ROW_NUMBER() OVER(PARTITION BY B.VAT_NUMBER ORDER BY B.VAT_NUMBER) AS SEQ
+						  ,B.MD_DATE
+						  ,ROUND(SUM(B.UNIT_PRICE) / COUNT(*), 0) AS UNIT_PRICE
+						  ,SUM(B.ITEM_QTY) AS ITEM_QTY
+						  ,SUM(B.SUP_AMT)  AS ITEM_SUP_AMT
+						  ,SUM(B.VAT_AMT)  AS ITEM_VAT_AMT
+						  ,(SELECT MATNAME
+							  FROM INV.CD_MATCODE CDM
+							 INNER JOIN INV.MTL_CATEGORIES MTC
+							    ON MTC.CATEGORY_ID = CDM.INV_CATEGORY_ID
+							 WHERE CDM.MATCODE = B.MAT_CODE) AS MAT_NAME
+					  FROM ACVAT_AR_ITEM B
+					 GROUP BY B.VAT_NUMBER, B.MAT_CODE, B.MD_DATE
+				   ) F
+		    ON A.VAT_NUMBER = F.VAT_NUMBER
+		 WHERE A.VAT_NUMBER IN
+		<foreach collection="list" item="vatNumber" open="(" separator="," close=")">
+			#{vatNumber}
+		</foreach>
+	</select>
+
+	<!-- ===== 52. ACVAT_AR 업데이트 (Taxbill365 전자발행 결과) ===== -->
+	<update id="updateVatForTaxBill" parameterType="java.util.Map">
+		/* SalesVatCreatMapper.updateVatForTaxBill : Taxbill365 전자발행 결과 업데이트 */
+		UPDATE ACVAT_AR
+		   SET BATCH_ID    = #{batchId}
+			  ,ATTRIBUTE10 = #{attribute10}
+			  <if test="approveId != null and approveId != ''">
+			  ,APPROVE_ID  = #{approveId}
+			  </if>
+		 WHERE VAT_NUMBER  = #{vatNumber}
+	</update>
+
+	<!-- ===== DTT (거래명세서 포함) 전자발행용 ===== -->
+
+	<!-- ===== 53. DTT 품목코드별 그룹 건수 조회 ===== -->
+	<select id="selectDttMatCount"
+			parameterType="java.math.BigDecimal"
+			resultType="int">
+		/* SalesVatCreatMapper.selectDttMatCount : DTT 품목코드별 distinct 건수 */
+		SELECT NVL(COUNT(DISTINCT NVL(MAT_CODE, ' ')), 0)
+		  FROM ACVAT_AR_ITEM
+		 WHERE VAT_NUMBER      = #{vatNumber}
+		   AND NVL(SUP_AMT, 0) <![CDATA[<>]]> 0
+	</select>
+
+	<!-- ===== 54. DTT 품목코드별 그룹 집계 조회 ===== -->
+	<select id="selectDttGroupedItems"
+			parameterType="java.util.Map"
+			resultType="java.util.Map"
+			fetchSize="1000">
+		/* SalesVatCreatMapper.selectDttGroupedItems : DTT 품목코드별 그룹 집계 (AS-IS: DTI_ARISSUE_DTT ITEM INSERT) */
+		WITH TEMP_TBL AS (
+			SELECT NVL(MAT_CODE, ' ') AS MAT_CODE
+				  ,RANK() OVER (ORDER BY NVL(MAT_CODE, ' ')) AS MAT_RANK
+			  FROM ACVAT_AR_ITEM
+			 WHERE VAT_NUMBER      = #{vatNumber}
+			   AND NVL(SUP_AMT, 0) <![CDATA[<>]]> 0
+			 GROUP BY NVL(MAT_CODE, ' ')
+		)
+		SELECT T.MAT_RANK AS "matRank"
+			  ,NVL(A.MAT_CODE, ' ') AS "matCode"
+			  ,NVL(MAX(F_GET_ITEM_NAME(#{officeId}, #{orgId}, A.MAT_CODE)), MAX(A.MAT_NAME)) AS "matName"
+			  ,NVL(SUM(A.ITEM_QTY), 1) AS "totalQty"
+			  ,DECODE(A.CURRENCY, 'KRW', SUM(NVL(A.SUP_AMT, 0)), SUM(NVL(A.FR_SUP_AMT, 0)))
+			   / DECODE(NVL(SUM(A.ITEM_QTY), 0), 0, 1, NVL(SUM(A.ITEM_QTY), 1)) AS "unitPrice"
+			  ,SUM(A.SUP_AMT) AS "totalSupAmt"
+			  ,SUM(A.VAT_AMT) AS "totalVatAmt"
+		  FROM ACVAT_AR_ITEM A
+			  ,TEMP_TBL T
+		 WHERE A.VAT_NUMBER      = #{vatNumber}
+		   AND NVL(A.SUP_AMT, 0) <![CDATA[<>]]> 0
+		   AND NVL(A.MAT_CODE, ' ') = NVL(T.MAT_CODE, ' ')
+		 GROUP BY T.MAT_RANK, NVL(A.MAT_CODE, ' '), A.CURRENCY
+		 ORDER BY T.MAT_RANK
+	</select>
+
+	<!-- ===== CBOTAX 조회 (TAX_C001 전자발행용) ===== -->
+
+	<!-- ===== 55. ZDTV3T_AR_HEAD 조회 (INTERFACE_NO 기준) ===== -->
+	<select id="selectCbotaxHeadList"
+			parameterType="java.math.BigDecimal"
+			resultType="java.util.LinkedHashMap"
+			fetchSize="1000">
+		/* SalesVatCreatMapper.selectCbotaxHeadList : CBOTAX HEAD 조회 (TAX_C001 발행용) */
+		SELECT H.INV_SEQ
+			  ,H.ISSUE_DATE
+			  ,H.TYPE_CODE
+			  ,H.PURP_CODE
+			  ,H.AMEND_CODE
+			  ,H.DESC_TEXT1
+			  ,H.DESC_TEXT2
+			  ,H.DESC_TEXT3
+			  ,H.SU_ID
+			  ,H.SU_MIN
+			  ,H.SU_NAME
+			  ,H.SU_REPRES
+			  ,H.SU_ADDR
+			  ,H.SU_BUSTYPE
+			  ,H.SU_INDTYPE
+			  ,H.SU_DEPTNAME
+			  ,H.SU_PERSNAME
+			  ,H.SU_TELNO
+			  ,H.SU_HPNO
+			  ,H.SU_EMAIL
+			  ,H.IP_TYPECODE
+			  ,H.IP_ID
+			  ,H.IP_MIN
+			  ,H.IP_NAME
+			  ,H.IP_REPRES
+			  ,H.IP_ADDR
+			  ,H.IP_BUSTYPE
+			  ,H.IP_INDTYPE
+			  ,H.IP_DEPTNAME1
+			  ,H.IP_PERSNAME1
+			  ,H.IP_TELNO1
+			  ,H.IP_HPNO1
+			  ,H.IP_EMAIL1
+			  ,H.CHARGETOTAL
+			  ,H.TAXTOTAL
+			  ,H.GRANDTOTAL
+			  ,A.VAT_NUMBER
+			  ,A.DIRECTION
+		  FROM ZDTV3T_AR_HEAD H
+		 INNER JOIN ACVAT_AR A ON A.APPROVE_ID = H.INV_SEQ AND A.BATCH_ID = #{batchId}
+		 WHERE H.INTERFACE_NO = #{batchId}
+	</select>
+
+	<!-- ===== 56. ZDTV3T_AR_ITEM 조회 (INV_SEQ 기준) ===== -->
+	<select id="selectCbotaxItemList"
+			parameterType="java.lang.String"
+			resultType="java.util.LinkedHashMap"
+			fetchSize="1000">
+		/* SalesVatCreatMapper.selectCbotaxItemList : CBOTAX ITEM 조회 (TAX_C001 발행용) */
+		SELECT GOOD_SEQ
+			  ,GOOD_DATE
+			  ,GOOD_NAME
+			  ,GOOD_INFO
+			  ,GOOD_DESC
+			  ,GOOD_QUAN
+			  ,GOOD_UNIAMOUNT
+			  ,GOOD_INVAMOUNT
+			  ,GOOD_TAXAMOUNT
+		  FROM ZDTV3T_AR_ITEM
+		 WHERE INV_SEQ = #{invSeq}
+		 ORDER BY GOOD_SEQ
+	</select>
+
+</mapper>

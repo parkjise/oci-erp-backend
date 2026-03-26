@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.fcm.ap.evidence.mapper.BudgetCheckMapper">
+
+    <resultMap
+            id="BudgetSummaryMap"
+            type="com.ocic.onerp.fcm.ap.evidence.dto.response.BudgetSummaryResponse"
+    >
+        <result property="officeId" column="OFFICE_ID"/>
+        <result property="bgCode" column="BG_CODE"/>
+        <result property="bgYear" column="BG_YEAR"/>
+        <result property="bgDeptP" column="BG_DEPT_P"/>
+        <result property="bgDeptC" column="BG_DEPT_C"/>
+        <result property="bgAcctP" column="BG_ACCT_P"/>
+        <result property="bgAcctC" column="BG_ACCT_C"/>
+        <result property="bgProjP" column="BG_PROJ_P"/>
+        <result property="bgProjC" column="BG_PROJ_C"/>
+        <result property="expenseYn" column="EXPENSE_YN"/>
+        <result property="investYn" column="INVEST_YN"/>
+        <result property="bgCodeId" column="BG_CODE_ID"/>
+    </resultMap>
+
+    <resultMap
+            id="BudgetCodeMap"
+            type="com.ocic.onerp.fcm.ap.evidence.dto.response.BudgetCodeResponse"
+    >
+        <result property="bgCodeId" column="BG_CODE_ID"/>
+        <result property="officeId" column="OFFICE_ID"/>
+        <result property="bgCode" column="BG_CODE"/>
+        <result property="bgDept" column="BG_DEPT"/>
+        <result property="bgAcct" column="BG_ACCT"/>
+        <result property="bgProject" column="BG_PROJECT"/>
+        <result property="bgYear" column="BG_YEAR"/>
+        <result property="bgPeriod" column="BG_PERIOD"/>
+        <result property="bgControl" column="BG_CONTROL"/>
+        <result property="forwardYn" column="FORWARD_YN"/>
+        <result property="expenseYn" column="EXPENSE_YN"/>
+        <result property="investYn" column="INVEST_YN"/>
+        <result property="status" column="STATUS"/>
+    </resultMap>
+
+    <resultMap
+            id="BudgetPeriodHierMap"
+            type="com.ocic.onerp.fcm.ap.evidence.dto.response.BudgetPeriodHierResponse"
+    >
+        <result property="officeId" column="OFFICE_ID"/>
+        <result property="bgCtlName" column="BG_CTL_NAME"/>
+        <result property="parentCode" column="PARENT_CODE"/>
+        <result property="parentName" column="PARENT_NAME"/>
+        <result property="childCode" column="CHILD_CODE"/>
+        <result property="childName" column="CHILD_NAME"/>
+    </resultMap>
+
+    <resultMap
+            id="BudgetHistorySumMap"
+            type="com.ocic.onerp.fcm.ap.evidence.dto.response.BudgetHistorySumResponse"
+    >
+        <result property="budgetAmt" column="BUDGET_AMT"/>
+        <result property="encumAmt" column="ENCUM_AMT"/>
+        <result property="actualAmt" column="ACTUAL_AMT"/>
+    </resultMap>
+
+    <resultMap
+            id="ProjectPeriodMap"
+            type="com.ocic.onerp.fcm.ap.evidence.dto.response.ProjectPeriodResponse"
+    >
+        <result property="startDate" column="START_DATE"/>
+        <result property="endDate" column="END_DATE"/>
+    </resultMap>
+
+    <!-- 예산 요약 정보 조회 -->
+    <select
+            id="selectBudgetSummary"
+            parameterType="com.ocic.onerp.fcm.ap.evidence.dto.request.BudgetCheckRequest"
+            resultMap="BudgetSummaryMap"
+    >
+        SELECT S.*
+        FROM BG_SUMMARY S
+        JOIN BG_CODE C ON S.OFFICE_ID = C.OFFICE_ID AND S.BG_CODE_ID = C.BG_CODE_ID
+        WHERE S.OFFICE_ID = #{officeId}
+            AND (CASE WHEN S.BG_DEPT_C IN ('T', 'D') THEN COALESCE(#{dept}, ' ') ELSE S.BG_DEPT_C END) = COALESCE(#{dept}, ' ')
+            AND (CASE WHEN S.BG_ACCT_C IN ('T', 'D') THEN COALESCE(#{accCode}, ' ') ELSE S.BG_ACCT_C END) = COALESCE(#{accCode}, ' ')
+            AND (CASE WHEN S.BG_PROJ_C IN ('T', 'D') THEN COALESCE(#{projCde}, ' ') ELSE S.BG_PROJ_C END) = COALESCE(#{projCde}, ' ')
+            AND (
+                C.INVEST_YN = 'Y'
+                OR
+                (C.EXPENSE_YN = 'Y' AND C.BG_YEAR = #{glDateYear} AND S.BG_YEAR = C.BG_YEAR)
+            )
+    </select>
+
+    <!-- 예산 통제 코드 정보 조회 -->
+    <select
+            id="selectBudgetCode"
+            parameterType="com.ocic.onerp.fcm.ap.evidence.dto.request.BudgetCodeRequest"
+            resultMap="BudgetCodeMap"
+    >
+        SELECT *
+        FROM BG_CODE B
+        WHERE B.OFFICE_ID = #{officeId}
+            AND B.BG_CODE_ID = #{bgCodeId}
+            AND (
+                B.INVEST_YN = 'Y'
+                OR
+                (#{expenseYn} = 'Y' AND B.BG_YEAR = #{bgYear})
+            )
+    </select>
+
+    <!-- 예산 기간 계층 정보 조회 -->
+    <select
+            id="selectBudgetPeriodHier"
+            parameterType="com.ocic.onerp.fcm.ap.evidence.dto.request.BudgetPeriodHierRequest"
+            resultMap="BudgetPeriodHierMap"
+    >
+        SELECT *
+        FROM BG_PERIOD_HIER P
+        WHERE P.OFFICE_ID = #{officeId}
+            AND P.BG_CTL_NAME = #{bgCtlName}
+            AND (
+                <choose>
+                    <when test="expenseYn == @java.lang.String@valueOf('Y')">
+                        P.CHILD_CODE = #{glDateMonth}
+                        <if test="bgPeriod == @java.lang.String@valueOf('년도')">
+                            AND P.PARENT_CODE = #{bgYear}
+                        </if>
+                    </when>
+                    <otherwise>
+                        #{investYn} = 'Y'
+                    </otherwise>
+                </choose>
+            )
+    </select>
+
+    <!-- 예산 집행 실적 합계 조회 -->
+    <select
+            id="selectBudgetHistorySum"
+            parameterType="com.ocic.onerp.fcm.ap.evidence.dto.request.BudgetHistorySumRequest"
+            resultMap="BudgetHistorySumMap"
+    >
+        SELECT 
+            SUM(COALESCE(H.BUDGET_AMT, 0)) as BUDGET_AMT,
+            SUM(COALESCE(H.ENCUM_AMT, 0)) as ENCUM_AMT,
+            SUM(COALESCE(H.ACTUAL_AMT, 0)) as ACTUAL_AMT
+        FROM BG_HISTORY H
+        WHERE H.OFFICE_ID = #{officeId}
+            AND H.BG_CODE = #{bgCode}
+            AND H.BG_DEPT = #{bgDept}
+            AND H.BG_ACCT = #{bgAcct}
+            AND H.BG_PROJECT = #{bgProject}
+            AND (
+                H.INVEST_YN = 'Y'
+                OR
+                (H.EXPENSE_YN = 'Y' AND H.BG_YEAR = #{bgYear})
+            )
+            AND (
+                H.BG_PERIOD = #{bgPeriod}
+                <if test="bgPeriod == @java.lang.String@valueOf('년도')">
+                    AND H.YEAR = H.BG_YEAR
+                </if>
+            )
+            AND H.BG_DEPT_P = (CASE WHEN #{bgDept} = 'T' THEN 'T' WHEN #{bgDept} = 'D' THEN #{dept} ELSE #{bgDeptP} END)
+            AND H.BG_ACCT_P = (CASE WHEN #{bgAcct} = 'T' THEN 'T' WHEN #{bgAcct} = 'D' THEN #{accCode} ELSE #{bgAcctP} END)
+            AND H.BG_PROJ_P = (CASE WHEN #{bgProject} = 'T' THEN 'T' WHEN #{bgProject} = 'D' THEN #{projCde} ELSE #{bgProjP} END)
+            AND (
+                <choose>
+                    <when test="forwardYn == @java.lang.String@valueOf('N')">
+                        H.FORWARD_PERIOD_CDE = #{parentPeriodCode}
+                    </when>
+                    <when test="forwardYn == @java.lang.String@valueOf('Y')">
+                        H.FORWARD_PERIOD_CDE <![CDATA[<=]]> #{parentPeriodCode}
+                    </when>
+                    <otherwise>
+                        (H.FORWARD_PERIOD_CDE = 'None' AND H.INVEST_YN = 'Y')
+                    </otherwise>
+                </choose>
+            )
+    </select>
+
+    <!-- 프로젝트 기간 조회 -->
+    <select
+            id="selectProjectPeriod"
+            resultMap="ProjectPeriodMap"
+    >
+        SELECT
+            PJ.START_DATE,
+            PJ.END_DATE
+        FROM CD_PROJECT PJ
+        WHERE PJ.PROJECT_ID = #{projectId}
+    </select>
+
+</mapper>

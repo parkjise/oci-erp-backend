@@ -1,0 +1,303 @@
+// 프로젝트 명  : ONERP
+// 파일 명     : .jenkinsfile.monitoring
+// 설명        : 모니터링 서비스 전용 Jenkins 파이프라인
+// 변경이력    :
+// - 2025.11.20 : ckkim (최초 작성)
+// 
+// 사용법: Jenkins에서 별도 Job으로 생성하여 사용
+// - Job 이름: onerp-monitoring-pipeline(DEV)
+// - Jenkinsfile 경로: backend-project/.jenkinsfile.monitoring
+
+pipeline {
+    agent any
+
+    parameters {
+        choice(
+            name: 'ACTION',
+            choices: ['RESTART_ALL', 'RESTART_PROMETHEUS', 'RESTART_LOKI', 'RESTART_PROMTAIL', 'RESTART_GRAFANA', 'STATUS'],
+            description: '수행할 작업 선택'
+        )
+        booleanParam(
+            name: 'FORCE_RECREATE',
+            defaultValue: false,
+            description: '컨테이너를 강제로 재생성합니다 (설정 변경 시 사용)'
+        )
+    }
+
+    stages {
+        stage('Checkout Source') {
+            steps {
+                cleanWs()
+                git branch: 'main', credentialsId: 'bitbucket-ssh-key', url: 'git@bitbucket.org:ociinc/onerp_v3.0.git'
+            }
+        }
+
+        stage('Execute Monitoring Service Action') {
+            steps {
+                script {
+                    dir('./') {
+                        def action = params.ACTION
+                        def forceRecreate = params.FORCE_RECREATE
+
+                        echo "Executing action: ${action}"
+                        echo "Force recreate: ${forceRecreate}"
+
+                        try {
+                            switch(action) {
+                                case 'RESTART_ALL':
+                                    echo '모든 모니터링 서비스 재시작 중...'
+                                    // Loki 디렉토리 생성 및 권한 설정
+                                    sh '''
+                                        echo "=== Loki 디렉토리 준비 ==="
+                                        LOKI_DIR="/apps/monitoring/loki/data"
+                                        
+                                        # 디렉토리 생성
+                                        sudo mkdir -p "${LOKI_DIR}"/{chunks,rules,compactor,delete-requests} || {
+                                            echo "WARNING: 디렉토리 생성 실패 (권한 필요). 수동으로 실행하세요:"
+                                            echo "  sudo bash backend-project/monitoring/loki/setup-loki-directories.sh"
+                                        }
+                                        
+                                        # 소유권 및 권한 설정 (권한이 있으면)
+                                        if sudo chown -R 10001:10001 "${LOKI_DIR}" 2>/dev/null; then
+                                            echo "✓ 소유권 설정 완료"
+                                        else
+                                            echo "WARNING: 소유권 설정 실패 (권한 필요)"
+                                        fi
+                                        
+                                        if sudo chmod -R 777 "${LOKI_DIR}" 2>/dev/null; then
+                                            echo "✓ 권한 설정 완료"
+                                        else
+                                            echo "WARNING: 권한 설정 실패 (권한 필요)"
+                                        fi
+                                        
+                                        # 확인
+                                        if [ -d "${LOKI_DIR}" ]; then
+                                            echo "디렉토리 확인:"
+                                            ls -ld "${LOKI_DIR}" 2>/dev/null || echo "디렉토리 확인 불가"
+                                        else
+                                            echo "ERROR: Loki 디렉토리가 존재하지 않습니다!"
+                                        fi
+                                    '''
+                                    if (forceRecreate) {
+                                        sh '''
+                                            # 모니터링 서비스 재생성 (환경 변수 경고 무시)
+                                            DB_URL="" DB_USER="" DB_PASS="" JWT_SECRET="" \
+                                            CMN_DB_USER="" CMN_DB_PASS="" FCM_DB_USER="" FCM_DB_PASS="" \
+                                            docker compose -f backend-project/docker-compose.yml up -d --force-recreate prometheus loki promtail grafana 2>&1 | grep -v "WARN" || true
+                                        '''
+                                    } else {
+                                        sh '''
+                                            # 모니터링 서비스 시작/재시작 (컨테이너가 없으면 생성하고 시작)
+                                            DB_URL="" DB_USER="" DB_PASS="" JWT_SECRET="" \
+                                            CMN_DB_USER="" CMN_DB_PASS="" FCM_DB_USER="" FCM_DB_PASS="" \
+                                            docker compose -f backend-project/docker-compose.yml up -d prometheus loki promtail grafana 2>&1 | grep -v "WARN" || true
+                                        '''
+                                    }
+                                    break
+
+                                case 'RESTART_PROMETHEUS':
+                                    echo 'Prometheus 재시작 중...'
+                                    if (forceRecreate) {
+                                        sh 'DB_URL="" DB_USER="" DB_PASS="" JWT_SECRET="" docker compose -f backend-project/docker-compose.yml up -d --force-recreate prometheus 2>&1 | grep -v "WARN" || true'
+                                    } else {
+                                        sh 'DB_URL="" DB_USER="" DB_PASS="" JWT_SECRET="" CMN_DB_USER="" CMN_DB_PASS="" FCM_DB_USER="" FCM_DB_PASS="" docker compose -f backend-project/docker-compose.yml up -d prometheus 2>&1 | grep -v "WARN" || true'
+                                    }
+                                    break
+
+                                case 'RESTART_LOKI':
+                                    echo 'Loki 재시작 중...'
+                                    // Loki 디렉토리 생성 및 권한 설정
+                                    sh '''
+                                        echo "=== Loki 디렉토리 준비 ==="
+                                        LOKI_DIR="/apps/monitoring/loki/data"
+                                        
+                                        # 디렉토리 생성
+                                        sudo mkdir -p "${LOKI_DIR}"/{chunks,rules,compactor,delete-requests} || {
+                                            echo "WARNING: 디렉토리 생성 실패 (권한 필요). 수동으로 실행하세요:"
+                                            echo "  sudo bash backend-project/monitoring/loki/setup-loki-directories.sh"
+                                        }
+                                        
+                                        # 소유권 및 권한 설정 (권한이 있으면)
+                                        if sudo chown -R 10001:10001 "${LOKI_DIR}" 2>/dev/null; then
+                                            echo "✓ 소유권 설정 완료"
+                                        else
+                                            echo "WARNING: 소유권 설정 실패 (권한 필요)"
+                                        fi
+                                        
+                                        if sudo chmod -R 777 "${LOKI_DIR}" 2>/dev/null; then
+                                            echo "✓ 권한 설정 완료"
+                                        else
+                                            echo "WARNING: 권한 설정 실패 (권한 필요)"
+                                        fi
+                                        
+                                        # 확인
+                                        if [ -d "${LOKI_DIR}" ]; then
+                                            echo "디렉토리 확인:"
+                                            ls -ld "${LOKI_DIR}" 2>/dev/null || echo "디렉토리 확인 불가"
+                                        else
+                                            echo "ERROR: Loki 디렉토리가 존재하지 않습니다!"
+                                        fi
+                                    '''
+                                    if (forceRecreate) {
+                                        sh 'DB_URL="" DB_USER="" DB_PASS="" JWT_SECRET="" docker compose -f backend-project/docker-compose.yml up -d --force-recreate loki 2>&1 | grep -v "WARN" || true'
+                                    } else {
+                                        sh 'DB_URL="" DB_USER="" DB_PASS="" JWT_SECRET="" docker compose -f backend-project/docker-compose.yml up -d loki 2>&1 | grep -v "WARN" || true'
+                                    }
+                                    break
+
+                                case 'RESTART_PROMTAIL':
+                                    echo 'Promtail 재시작 중...'
+                                    if (forceRecreate) {
+                                        sh 'DB_URL="" DB_USER="" DB_PASS="" JWT_SECRET="" docker compose -f backend-project/docker-compose.yml up -d --force-recreate promtail 2>&1 | grep -v "WARN" || true'
+                                    } else {
+                                        sh 'DB_URL="" DB_USER="" DB_PASS="" JWT_SECRET="" docker compose -f backend-project/docker-compose.yml up -d promtail 2>&1 | grep -v "WARN" || true'
+                                    }
+                                    break
+
+                                case 'RESTART_GRAFANA':
+                                    echo 'Grafana 재시작 중...'
+                                    if (forceRecreate) {
+                                        sh 'DB_URL="" DB_USER="" DB_PASS="" JWT_SECRET="" docker compose -f backend-project/docker-compose.yml up -d --force-recreate grafana 2>&1 | grep -v "WARN" || true'
+                                    } else {
+                                        sh 'DB_URL="" DB_USER="" DB_PASS="" JWT_SECRET="" CMN_DB_USER="" CMN_DB_PASS="" FCM_DB_USER="" FCM_DB_PASS="" docker compose -f backend-project/docker-compose.yml up -d grafana 2>&1 | grep -v "WARN" || true'
+                                    }
+                                    break
+
+                                case 'STATUS':
+                                    echo '모니터링 서비스 상태 확인 중...'
+                                    sh '''
+                                        set +e  # 오류 발생해도 계속 진행
+                                        echo "=== 현재 디렉토리 ==="
+                                        pwd
+                                        
+                                        echo ""
+                                        echo "=== Docker Compose 파일 확인 ==="
+                                        if [ -f backend-project/docker-compose.yml ]; then
+                                            echo "docker-compose.yml 파일 존재 확인"
+                                            ls -la backend-project/docker-compose.yml
+                                        else
+                                            echo "WARNING: docker-compose.yml 파일을 찾을 수 없습니다"
+                                        fi
+                                        
+                                        echo ""
+                                        echo "=== Docker Compose 버전 확인 ==="
+                                        docker compose version 2>&1 || docker-compose --version 2>&1 || echo "Docker Compose를 찾을 수 없습니다"
+                                        
+                                        echo ""
+                                        echo "=== 모니터링 서비스 상태 ==="
+                                        docker compose -f backend-project/docker-compose.yml ps 2>&1 | grep -E "prometheus|loki|promtail|grafana" || echo "모니터링 서비스를 찾을 수 없습니다"
+                                        
+                                        echo ""
+                                        echo "=== Health Check ==="
+                                        curl -s -f --connect-timeout 5 http://localhost:8088/-/healthy > /dev/null 2>&1 && echo " - Prometheus OK" || echo " - Prometheus Failed (포트 8088 접속 불가 또는 서비스 미실행)"
+                                        curl -s -f --connect-timeout 5 http://localhost:8087/ready > /dev/null 2>&1 && echo " - Loki OK" || echo " - Loki Failed (포트 8087 접속 불가 또는 서비스 미실행)"
+                                        curl -s -f --connect-timeout 5 http://localhost:8089/api/health > /dev/null 2>&1 && echo " - Grafana OK" || echo " - Grafana Failed (포트 8089 접속 불가 또는 서비스 미실행)"
+                                    '''
+                                    echo "상태 확인 완료"
+                                    break
+
+                                default:
+                                    error "알 수 없는 작업: ${action}"
+                            }
+                        } catch (Exception e) {
+                            echo "작업 실행 중 오류 발생: ${e.getMessage()}"
+                            echo "스택 트레이스: ${e.getStackTrace().join('\\n')}"
+                            throw e  // 오류를 다시 던져서 파이프라인이 실패로 표시되도록 함
+                        }
+
+                        // 상태 확인 (재시작 작업인 경우)
+                        if (action.startsWith('RESTART')) {
+                            echo '작업 완료 후 상태 확인 중...'
+                            sleep(time: 5, unit: 'SECONDS')
+                            
+                            def serviceCheckFailed = false
+                            
+                            try {
+                                sh '''
+                                    echo "=== 모니터링 서비스 상태 ==="
+                                    docker compose -f backend-project/docker-compose.yml ps 2>&1 | grep -E "prometheus|loki|promtail|grafana" || echo "No monitoring services found"
+                                '''
+                                
+                                // 각 서비스별 상태 확인 및 오류 검사
+                                if (action == 'RESTART_ALL' || action == 'RESTART_LOKI') {
+                                    echo '=== Loki 상태 확인 ==='
+                                    def lokiLogs = sh(
+                                        script: 'docker logs onerp-loki --tail 50 2>&1 || echo "Loki container not found"',
+                                        returnStdout: true
+                                    ).trim()
+                                    
+                                    echo "--- Loki Logs ---"
+                                    echo lokiLogs
+                                    
+                                    // Loki 오류 패턴 검사
+                                    if (lokiLogs.contains('permission denied') ||
+                                        lokiLogs.contains('error running loki') ||
+                                        lokiLogs.contains('error initialising module') ||
+                                        lokiLogs.contains('mkdir /loki/chunks: permission denied')) {
+                                        echo "ERROR: Loki failed to start due to permission issues!"
+                                        serviceCheckFailed = true
+                                    } else if (lokiLogs.contains('server listening on addresses')) {
+                                        echo "✓ Loki seems to be starting normally"
+                                        // 추가 확인: HTTP 헬스 체크
+                                        def lokiHealth = sh(
+                                            script: 'curl -s -f --connect-timeout 5 http://localhost:8087/ready 2>&1 || echo "FAILED"',
+                                            returnStdout: true
+                                        ).trim()
+                                        if (lokiHealth == 'FAILED' || lokiHealth.isEmpty()) {
+                                            echo "ERROR: Loki health check failed!"
+                                            serviceCheckFailed = true
+                                        } else {
+                                            echo "✓ Loki health check passed"
+                                        }
+                                    }
+                                }
+                                
+                                if (action == 'RESTART_ALL' || action == 'RESTART_PROMETHEUS') {
+                                    echo '=== Prometheus 상태 확인 ==='
+                                    def promLogs = sh(
+                                        script: 'docker logs onerp-prometheus --tail 20 2>&1 || echo "Prometheus container not found"',
+                                        returnStdout: true
+                                    ).trim()
+                                    echo "--- Prometheus Logs ---"
+                                    echo promLogs
+                                }
+                                
+                                if (action == 'RESTART_ALL' || action == 'RESTART_GRAFANA') {
+                                    echo '=== Grafana 상태 확인 ==='
+                                    def grafanaLogs = sh(
+                                        script: 'docker logs onerp-grafana --tail 20 2>&1 || echo "Grafana container not found"',
+                                        returnStdout: true
+                                    ).trim()
+                                    echo "--- Grafana Logs ---"
+                                    echo grafanaLogs
+                                }
+                                
+                            } catch (Exception e) {
+                                echo "상태 확인 중 오류 발생: ${e.getMessage()}"
+                                serviceCheckFailed = true
+                            }
+                            
+                            // 오류가 발생한 경우 파이프라인 실패 처리
+                            if (serviceCheckFailed) {
+                                error("서비스 상태 확인 실패! 위의 로그를 확인하세요.")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            echo '모니터링 서비스 작업 완료.'
+        }
+        success {
+            echo '작업이 성공적으로 완료되었습니다.'
+        }
+        failure {
+            echo '작업 실패! 로그를 확인하세요.'
+        }
+    }
+}
+

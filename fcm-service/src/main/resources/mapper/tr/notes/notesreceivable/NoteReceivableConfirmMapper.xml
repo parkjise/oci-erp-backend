@@ -1,0 +1,320 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.tr.notes.notesreceivable.mapper.NoteReceivableConfirmMapper">
+
+    <select id="selectNoteConfirmList"
+        resultType="com.ocic.onerp.tr.notes.notesreceivable.dto.NoteReceivableConfirmResponse"
+        parameterType="com.ocic.onerp.tr.notes.notesreceivable.dto.NoteReceivableConfirmSearchRequest">
+        /* com.ocic.onerp.tr.notes.notesreceivable.mapper.NoteReceivableConfirmMapper.selectNoteConfirmList */
+        SELECT
+             TO_CHAR(A.ISSUE_DATE, 'YYYY-MM-DD') AS ISSUE_DATE
+            ,A.NOTE_RECEIVABLE_ID
+            ,A.NOTE_RECEIVABLE_NUMBER
+            ,A.CONFIRM_FLAG
+            ,A.NOTE_KIND
+            ,A.NOTE_DRAW_TYPE
+            ,A.NOTE_REGION_TYPE
+            ,TO_CHAR(A.MATURE_DATE, 'YYYY-MM-DD') AS MATURE_DATE
+            ,A.NOTE_CREDIT
+            ,A.CURRENCY
+            ,A.AMOUNT
+            ,A.AMOUNT_F
+            ,A.DRAWER AS DRAWER
+            ,A.DRAWING_BANK
+            ,C.CDE_NME AS DRAWING_BANK_NM
+            ,A.CUSTNO AS CUSTNO
+            ,B.CUSTNAME AS CUSTNAME
+            ,A.LAST_UPDATE_DATE
+            ,A.LAST_UPDATED_BY
+            ,A.LAST_UPDATE_LOGIN
+            ,A.CREATION_DATE
+            ,A.CREATED_BY
+            ,'N' AS CHK_FLAG
+            ,A.NOTE_RECEIVABLE_STATUS
+            ,A.LAST_STATUS_DATE
+            ,A.SOURCE_TYPE
+            ,A.SOURCE_ID
+            ,A.ATTRIBUTE1
+            ,A.ATTRIBUTE2
+            ,A.ATTRIBUTE3
+            ,A.RECEIPT_DATE
+            ,#{asPayDate} AS PAY_DATE
+            ,A.NOTE_RECEIVABLE_STATUS AS NOTE_STATUS_NEW
+            ,0 AS CORP_TAX
+            ,'' AS CORP_TAX_OBLIGOR
+            ,0 AS CORP_TAX_RATE
+            ,0 AS CORP_TAX_AMT
+            ,0 AS LOCAL_TAX_RATE
+            ,0 AS LOCAL_TAX_AMT
+            ,0 AS ELEC_CHARGE
+            ,H.KEEPING_BANK
+            ,F_GET_CMETC_NAME(A.OFFICE_ID, 'BNKCDE', H.KEEPING_BANK) AS KEEPING_BANK_NM
+            ,H.BANK_ACCT_NBR
+            ,DECODE(H.NOTE_RECEIVABLE_STATUS, UNISTR('\ACB0\C81C'), A.AMOUNT_F, NVL(A.AMOUNT_F, 0) - NVL(A.PAY_AMOUNT_F, 0)) AS POSSIBLE_AMT
+            ,DECODE(H.NOTE_RECEIVABLE_STATUS, UNISTR('\ACB0\C81C'), A.AMOUNT_F, NVL(A.AMOUNT_F, 0) - NVL(A.PAY_AMOUNT_F, 0)) AS PAY_AMT
+            ,H.NOTE_HISTORY_NUM
+            ,'' AS PRE_STATUS
+            ,0 AS TRANS_ID
+            ,NULL AS GL_SLIP_NO
+            ,AH.EXPTN_TGT
+            ,'' AS BNK_CDE_N
+            ,'' AS BNK_NME_N
+            ,'' AS BANK_ACCT_NBR_N
+            ,DECODE(A.NOTE_RECEIVABLE_STATUS, UNISTR('\BC30\C11C'), F_GET_ENDORSEMENT_PAY_ID(#{asOfficeId}, A.NOTE_RECEIVABLE_NUMBER), TO_NUMBER(NULL)) AS PAYMENT_ID
+            ,H.DISCOUNT_BANK
+            ,F_GET_CMETC_NAME(A.OFFICE_ID, 'BNKCDE', H.DISCOUNT_BANK) AS DISCOUNT_BANK_NM
+            ,H.DISCOUNT_RATE
+            ,H.DISCOUNT_AMOUNT
+            ,H.DISCOUNT_LEFT_AMOUNT
+            ,H.ATTRIBUTE1 AS DISCOUNT_BANK_ACCT_NBR
+            ,H.ATTRIBUTE2 AS DISCOUNT_DAYS
+        FROM CTR_NOTE_RECEIVABLE A,
+             CD_CUSTOMER B,
+             (SELECT * FROM CMETC WHERE ETC_CDE_TYPE = 'BNKCDE' AND <![CDATA[ETC_CDE_TYPE <> DTL_ETC_TYPE]]>) C,
+             CTR_NOTE_RECEIVABLE_HISTORY H,
+             ACCT.ACACKSLPH AH
+        WHERE A.OFFICE_ID = #{asOfficeId}
+          AND A.DVS LIKE #{asDvs}
+          AND A.NOTE_RECEIVABLE_STATUS IN (UNISTR('\C218\B839'))
+          AND <![CDATA[(#{asStatus} = UNISTR('\BD80\B3C4') OR #{asStatus} <> UNISTR('\BD80\B3C4') AND NVL(A.ALL_PAID_FLAG,'N') = 'N' AND NVL(A.AMOUNT_F,0) - NVL(A.PAY_AMOUNT_F,0) > 0)]]>
+          AND A.NOTE_RECEIVABLE_NUMBER LIKE '%'||#{asNoteNum}||'%'
+          AND A.CURRENCY LIKE #{asCurrency}
+          AND TO_CHAR(A.MATURE_DATE, 'YYYYMMDD') BETWEEN #{asDateMatFr} AND #{asDateMatTo}
+          AND A.CONFIRM_FLAG = 'Y'
+          AND A.OFFICE_ID = B.OFFICE_ID(+)
+          AND A.CUSTNO = B.CUSTNO(+)
+          AND A.OFFICE_ID = C.OFFICE_ID(+)
+          AND A.DRAWING_BANK = C.DTL_ETC_TYPE(+)
+          AND A.NOTE_RECEIVABLE_ID = H.NOTE_RECEIVABLE_ID
+          AND H.NOTE_RECEIVABLE_STATUS IN (UNISTR('\C218\B839'))
+          AND H.NOTE_HISTORY_NUM = APPS.F_GET_NOTE_MAX_NUM(A.NOTE_RECEIVABLE_ID)
+          AND NVL(H.KEEPING_BANK, ' ') LIKE #{asBnkCde}
+          AND NVL(H.BANK_ACCT_NBR, ' ') LIKE #{asAcctNbr}
+          AND H.TRANS_ID = AH.SLP_HEADER_ID(+)
+          AND #{asRbYn} = 'Y'
+        UNION ALL
+        SELECT
+             TO_CHAR(A.ISSUE_DATE, 'YYYY-MM-DD') AS ISSUE_DATE
+            ,A.NOTE_RECEIVABLE_ID
+            ,A.NOTE_RECEIVABLE_NUMBER
+            ,A.CONFIRM_FLAG
+            ,A.NOTE_KIND
+            ,A.NOTE_DRAW_TYPE
+            ,A.NOTE_REGION_TYPE
+            ,TO_CHAR(A.MATURE_DATE, 'YYYY-MM-DD') AS MATURE_DATE
+            ,A.NOTE_CREDIT
+            ,A.CURRENCY
+            ,A.AMOUNT
+            ,A.AMOUNT_F
+            ,A.DRAWER AS DRAWER
+            ,A.DRAWING_BANK
+            ,C.CDE_NME AS DRAWING_BANK_NM
+            ,A.CUSTNO AS CUSTNO
+            ,B.CUSTNAME AS CUSTNAME
+            ,A.LAST_UPDATE_DATE
+            ,A.LAST_UPDATED_BY
+            ,A.LAST_UPDATE_LOGIN
+            ,A.CREATION_DATE
+            ,A.CREATED_BY
+            ,'N' AS CHK_FLAG
+            ,A.NOTE_RECEIVABLE_STATUS
+            ,A.LAST_STATUS_DATE
+            ,A.SOURCE_TYPE
+            ,A.SOURCE_ID
+            ,A.ATTRIBUTE1
+            ,A.ATTRIBUTE2
+            ,A.ATTRIBUTE3
+            ,A.RECEIPT_DATE
+            ,AH.BLT_DATE_ACK_SLP AS PAY_DATE
+            ,A.NOTE_RECEIVABLE_STATUS AS NOTE_STATUS_NEW
+            ,H.CORP_TAX AS CORP_TAX
+            ,H.CORP_TAX_OBLIGOR AS CORP_TAX_OBLIGOR
+            ,H.CORP_TAX_RATE AS CORP_TAX_RATE
+            ,H.CORP_TAX_AMT AS CORP_TAX_AMT
+            ,H.LOCAL_TAX_RATE AS LOCAL_TAX_RATE
+            ,H.LOCAL_TAX_AMT AS LOCAL_TAX_AMT
+            ,H.ELEC_CHARGE AS ELEC_CHARGE
+            ,H.KEEPING_BANK
+            ,F_GET_CMETC_NAME(A.OFFICE_ID, 'BNKCDE', H.KEEPING_BANK) AS KEEPING_BANK_NM
+            ,H.BANK_ACCT_NBR
+            ,H.NOTE_RECEIVABLE_AMOUNT AS POSSIBLE_AMT
+            ,H.NOTE_RECEIVABLE_AMOUNT AS PAY_AMT
+            ,H.NOTE_HISTORY_NUM
+            ,H2.NOTE_RECEIVABLE_STATUS AS PRE_STATUS
+            ,H.TRANS_ID
+            ,DECODE(AH.BLT_OFFICE_ID, NULL, NULL, AH.BLT_DEPT_ACK_SLP||'-'||AH.BLT_DATE_ACK_SLP||'-'||LTRIM(TO_CHAR(AH.SER_ACK_SLP,'0000'))) AS GL_SLIP_NO
+            ,AH.EXPTN_TGT
+            ,'' AS BNK_CDE_N
+            ,'' AS BNK_NME_N
+            ,'' AS BANK_ACCT_NBR_N
+            ,DECODE(A.NOTE_RECEIVABLE_STATUS, UNISTR('\BC30\C11C'), F_GET_ENDORSEMENT_PAY_ID(#{asOfficeId}, A.NOTE_RECEIVABLE_NUMBER), TO_NUMBER(NULL)) AS PAYMENT_ID
+            ,H.DISCOUNT_BANK
+            ,F_GET_CMETC_NAME(A.OFFICE_ID, 'BNKCDE', H.DISCOUNT_BANK) AS DISCOUNT_BANK_NM
+            ,H.DISCOUNT_RATE
+            ,H.DISCOUNT_AMOUNT
+            ,H.DISCOUNT_LEFT_AMOUNT
+            ,H.ATTRIBUTE1 AS DISCOUNT_BANK_ACCT_NBR
+            ,H.ATTRIBUTE2 AS DISCOUNT_DAYS
+        FROM CTR_NOTE_RECEIVABLE A,
+             CD_CUSTOMER B,
+             (SELECT * FROM CMETC WHERE ETC_CDE_TYPE = 'BNKCDE' AND <![CDATA[ETC_CDE_TYPE <> DTL_ETC_TYPE]]>) C,
+             CTR_NOTE_RECEIVABLE_HISTORY H,
+             CTR_NOTE_RECEIVABLE_HISTORY H2,
+             ACCT.ACACKSLPH AH
+        WHERE A.OFFICE_ID = #{asOfficeId}
+          AND A.DVS LIKE #{asDvs}
+          AND A.NOTE_RECEIVABLE_STATUS = #{asStatus}
+          AND A.NOTE_RECEIVABLE_NUMBER LIKE '%'||#{asNoteNum}||'%'
+          AND A.CURRENCY LIKE #{asCurrency}
+          AND A.MATURE_DATE BETWEEN TO_DATE(#{asDateMatFr}, 'YYYYMMDD') AND TO_DATE(#{asDateMatTo}, 'YYYYMMDD')
+          AND A.CONFIRM_FLAG = 'Y'
+          AND A.OFFICE_ID = B.OFFICE_ID(+)
+          AND A.CUSTNO = B.CUSTNO(+)
+          AND A.OFFICE_ID = C.OFFICE_ID(+)
+          AND A.DRAWING_BANK = C.DTL_ETC_TYPE(+)
+          AND A.NOTE_RECEIVABLE_ID = H.NOTE_RECEIVABLE_ID
+          AND A.LAST_HIST_NUM = H.NOTE_HISTORY_NUM
+          AND NVL(H.KEEPING_BANK, ' ') LIKE #{asBnkCde}
+          AND NVL(H.BANK_ACCT_NBR, ' ') LIKE #{asAcctNbr}
+          AND H.NOTE_RECEIVABLE_ID = H2.NOTE_RECEIVABLE_ID
+          AND H2.NOTE_HISTORY_NUM = F_GET_NOTE_PRE_MAX_NUM(H.NOTE_RECEIVABLE_ID)
+          AND H.TRANS_ID = AH.SLP_HEADER_ID(+)
+          AND #{asRbYn} = 'N'
+        ORDER BY NOTE_RECEIVABLE_NUMBER
+    </select>
+
+    <select id="selectNextNoteHistoryId" resultType="java.lang.Long">
+        /* com.ocic.onerp.tr.notes.notesreceivable.mapper.NoteReceivableConfirmMapper.selectNextNoteHistoryId */
+        SELECT ACCT.CTR_NOTE_RECEIVABLE_HIST_S.NEXTVAL
+        FROM DUAL
+    </select>
+
+    <select id="selectMaxNoteHistoryNum" resultType="java.lang.Long">
+        /* com.ocic.onerp.tr.notes.notesreceivable.mapper.NoteReceivableConfirmMapper.selectMaxNoteHistoryNum */
+        SELECT F_GET_NOTE_MAX_NUM(#{noteReceivableId})
+        FROM DUAL
+    </select>
+
+    <select id="selectSlipPostYn" resultType="java.lang.String">
+        /* com.ocic.onerp.tr.notes.notesreceivable.mapper.NoteReceivableConfirmMapper.selectSlipPostYn */
+        SELECT F_GET_GL_SLIP_POST(#{transId})
+        FROM DUAL
+    </select>
+
+    <insert id="insertNoteHistory"
+        parameterType="com.ocic.onerp.tr.notes.notesreceivable.dto.NoteReceivableConfirmSaveRequest$NoteReceivableConfirmItem">
+        /* com.ocic.onerp.tr.notes.notesreceivable.mapper.NoteReceivableConfirmMapper.insertNoteHistory */
+        INSERT INTO CTR_NOTE_RECEIVABLE_HISTORY
+        (
+            NOTE_HISTORY_ID,
+            NOTE_RECEIVABLE_ID,
+            NOTE_HISTORY_NUM,
+            LAST_UPDATE_DATE,
+            LAST_UPDATED_BY,
+            LAST_UPDATE_LOGIN,
+            CREATION_DATE,
+            CREATED_BY,
+            NOTE_HISTORY_DATE,
+            NOTE_RECEIVABLE_STATUS,
+            KEEPING_BANK,
+            BANK_ACCT_NBR,
+            NOTE_RECEIVABLE_AMOUNT,
+            ELEC_CHARGE,
+            CORP_TAX,
+            CORP_TAX_OBLIGOR,
+            CORP_TAX_RATE,
+            CORP_TAX_AMT,
+            LOCAL_TAX_RATE,
+            LOCAL_TAX_AMT,
+            DISCOUNT_BANK,
+            DISCOUNT_RATE,
+            DISCOUNT_AMOUNT,
+            DISCOUNT_LEFT_AMOUNT,
+            ATTRIBUTE1,
+            ATTRIBUTE2
+        )
+        VALUES
+        (
+            #{noteHistoryId},
+            TO_NUMBER(#{noteReceivableId}),
+            #{noteHistoryNum},
+            CURRENT_TIMESTAMP,
+            #{lastUpdatedBy},
+            #{lastUpdatedBy},
+            CURRENT_TIMESTAMP,
+            #{lastUpdatedBy},
+            TO_DATE(#{asLastStsDt}, 'YYYYMMDD'),
+            #{noteStatusNew},
+            #{keepingBank},
+            #{bankAcctNbr},
+            NVL(#{payAmt}, 0),
+            NVL(#{elecCharge}, 0),
+            NVL(#{corpTax}, 0),
+            #{corpTaxObligor},
+            NVL(#{corpTaxRate}, 0),
+            NVL(#{corpTaxAmt}, 0),
+            NVL(#{localTaxRate}, 0),
+            NVL(#{localTaxAmt}, 0),
+            #{discountBank},
+            NVL(#{discountRate}, 0),
+            NVL(#{discountAmount}, 0),
+            NVL(#{discountLeftAmount}, 0),
+            #{discountBankAcctNbr},
+            #{discountDays}
+        )
+    </insert>
+
+    <delete id="deleteNoteHistory">
+        /* com.ocic.onerp.tr.notes.notesreceivable.mapper.NoteReceivableConfirmMapper.deleteNoteHistory */
+        DELETE FROM CTR_NOTE_RECEIVABLE_HISTORY
+        WHERE NOTE_RECEIVABLE_ID = #{noteReceivableId}
+          AND NOTE_HISTORY_NUM = #{noteHistoryNum}
+    </delete>
+
+    <select id="selectLatestHistorySummary"
+        resultType="com.ocic.onerp.tr.notes.notesreceivable.dto.NoteReceivableHistorySummary">
+        /* com.ocic.onerp.tr.notes.notesreceivable.mapper.NoteReceivableConfirmMapper.selectLatestHistorySummary */
+        SELECT
+             H.NOTE_HISTORY_NUM
+            ,TO_CHAR(H.NOTE_HISTORY_DATE, 'YYYYMMDD') AS NOTE_HISTORY_DATE
+            ,H.NOTE_RECEIVABLE_STATUS
+            ,(
+                SELECT NVL(SUM(HH.NOTE_RECEIVABLE_AMOUNT), 0)
+                FROM CTR_NOTE_RECEIVABLE_HISTORY HH
+                WHERE HH.NOTE_RECEIVABLE_ID = #{noteReceivableId}
+                  AND HH.NOTE_RECEIVABLE_STATUS IN (UNISTR('\ACB0\C81C'), UNISTR('\D560\C778'))
+             ) AS PAY_AMT_SUM
+        FROM CTR_NOTE_RECEIVABLE_HISTORY H
+        WHERE H.NOTE_RECEIVABLE_ID = #{noteReceivableId}
+          AND H.NOTE_HISTORY_NUM = F_GET_NOTE_MAX_NUM(#{noteReceivableId})
+    </select>
+
+    <update id="updateMasterFromLatestHistory">
+        /* com.ocic.onerp.tr.notes.notesreceivable.mapper.NoteReceivableConfirmMapper.updateMasterFromLatestHistory */
+        UPDATE ACCT.CTR_NOTE_RECEIVABLE
+        SET
+             NOTE_RECEIVABLE_STATUS = #{noteReceivableStatus}
+            ,LAST_STATUS_DATE = TO_DATE(#{noteHistoryDate}, 'YYYYMMDD')
+            ,LAST_HIST_NUM = #{noteHistoryNum}
+            ,PAY_AMOUNT_F = NVL(#{payAmtSum}, 0)
+            ,PAY_AMOUNT = NVL(#{payAmtSum}, 0)
+            ,ALL_PAID_FLAG = DECODE(SIGN(NVL(#{payAmtSum}, 0) - NVL(AMOUNT, 0)), -1, 'N', 'Y')
+            ,LAST_UPDATE_DATE = CURRENT_TIMESTAMP
+            ,LAST_UPDATED_BY = #{lastUpdatedBy}
+        WHERE NOTE_RECEIVABLE_ID = #{noteReceivableId}
+    </update>
+
+    <update id="updateMasterToStored">
+        /* com.ocic.onerp.tr.notes.notesreceivable.mapper.NoteReceivableConfirmMapper.updateMasterToStored */
+        UPDATE ACCT.CTR_NOTE_RECEIVABLE
+        SET
+             NOTE_RECEIVABLE_STATUS = UNISTR('\BCF4\AD00')
+            ,LAST_STATUS_DATE = RECEIPT_DATE
+            ,LAST_HIST_NUM = 0
+            ,LAST_UPDATE_DATE = CURRENT_TIMESTAMP
+            ,LAST_UPDATED_BY = #{lastUpdatedBy}
+        WHERE NOTE_RECEIVABLE_ID = #{noteReceivableId}
+    </update>
+
+</mapper>
+

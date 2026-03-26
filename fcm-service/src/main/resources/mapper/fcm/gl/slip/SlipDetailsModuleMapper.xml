@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : SlipDetailsModuleMapper.xml (fcm-service)
+  설명        : 전표 상세(모듈별) 조회를 위한 MyBatis 매퍼 XML 파일
+  변경이력    :
+  - 2026.01.27 : 최초 작성
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.fcm.gl.slip.mapper.SlipDetailsModuleMapper">
+
+    <!-- 전표 상세(모듈별) 조회 -->
+    <select id="selectModuleList"
+            resultType="com.ocic.onerp.fcm.gl.slip.dto.response.SlipDetailsModuleResponse"
+            parameterType="com.ocic.onerp.fcm.gl.slip.dto.request.SlipDetailsModuleRequest"
+            fetchSize="1000">
+        SELECT		A.ACC_CODE						AS accCode
+                    ,A.ACC_NAME					AS accName
+                    ,A.ACC_OUT_NAME4				AS accOutName4
+                    ,SUM(NVL(A.DR_AMT,0))		AS drAmt
+                    ,SUM(NVL(A.CR_AMT,0))		AS crAmt
+                    ,SUM(NVL(A.DR_AMT,0)) - SUM(NVL(A.CR_AMT,0))	AS diff
+                    ,A.SLIP_TYPE_NAME           AS slipTypeName
+                    ,#{AS_G_CURR}						AS	gCurr
+                    ,#{AS_G_CURR_DECI}				AS	gCurrDeci
+                    ,#{AS_G_CURR_FORMAT}			AS	gCurrFormat
+
+        FROM	ACACKSLPD_V A
+
+        WHERE	A.BLT_OFFICE_ID					=			#{AS_OFFICE_ID}
+        AND	A.BLT_DATE_ACK_SLP				BETWEEN	#{AS_DATE_FR} AND #{AS_DATE_TO}
+        <if test='AS_DVS != null and AS_DVS != "" and AS_DVS != "%"'>
+            AND	A.DVS								LIKE		#{AS_DVS}
+        </if>
+        <if test='AS_POSTED != null and AS_POSTED != "" and AS_POSTED != "%"'>
+            AND	A.EXPTN_TGT						LIKE		#{AS_POSTED}
+        </if>
+        <if test='AS_SLIP_TYPE != null and AS_SLIP_TYPE != "" and AS_SLIP_TYPE != "%"'>
+            AND	A.SLIP_TYPE						LIKE		#{AS_SLIP_TYPE}
+        </if>
+        <if test='AS_SLIP_EXPTN_SRC != null and AS_SLIP_EXPTN_SRC != "" and AS_SLIP_EXPTN_SRC != "%"'>
+            AND	A.SLIP_EXPTN_SRC				LIKE		#{AS_SLIP_EXPTN_SRC}
+        </if>
+        <if test="AS_DEPT_FR != null and AS_DEPT_FR != '' and AS_DEPT_TO != null and AS_DEPT_TO != ''">
+            AND	A.PSSN_DEPT						BETWEEN	#{AS_DEPT_FR}				AND	#{AS_DEPT_TO}
+        </if>
+        <if test="AS_ACC_CDE_FR != null and AS_ACC_CDE_FR != '' and AS_ACC_CDE_TO != null and AS_ACC_CDE_TO != ''">
+            AND	A.ACC_CODE						BETWEEN	#{AS_ACC_CDE_FR}			AND	#{AS_ACC_CDE_TO}
+        </if>
+        <if test="AS_ACC_MGMT3_FR != null and AS_ACC_MGMT3_FR != '' and AS_ACC_MGMT3_TO != null and AS_ACC_MGMT3_TO != ''">
+            AND	NVL(A.ACC_MGMT_NBR3, ' ')	BETWEEN	#{AS_ACC_MGMT3_FR}		AND	#{AS_ACC_MGMT3_TO}
+        </if>
+        <if test="AS_MAKE_DEPT != null and AS_MAKE_DEPT != ''">
+            AND	NVL(F_GET_INTNL_DEPT_CODE(#{AS_OFFICE_ID},A.MAKE_DEPT, 'AC'), ' ') LIKE F_GET_INTNL_DEPT_CODE(#{AS_OFFICE_ID}, #{AS_MAKE_DEPT}, 'AC')||'%'
+        </if>
+
+        <!-- AND    NVL(A.PROJECT_CODE, ' ')        LIKE '%' || #{AS_PJ_ID} || '%' -->
+
+        GROUP BY A.ACC_CODE
+                ,A.ACC_NAME
+                ,A.ACC_OUT_NAME4
+                ,A.SLIP_TYPE_NAME
+        ORDER BY A.ACC_CODE
+    </select>
+
+</mapper>
+

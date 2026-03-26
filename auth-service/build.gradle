@@ -1,0 +1,47 @@
+/*
+ * 프로젝트 명  : ONERP
+ * 파일 명     : build.gradle (auth-service)
+ * 설명        : auth-service 모듈의 빌드 스크립트
+ * 변경이력    :
+ * - 2025.10.30 : ckkim (최초 작성)
+ * - 2025.11.05 : ckkim (common-lib에서 이동된 웹 관련 의존성 추가)
+ */
+plugins {
+    id 'java'
+    id 'org.springframework.boot'
+    id 'io.spring.dependency-management'
+}
+
+dependencies {
+    // common-lib 모듈 의존성 추가
+    implementation project(':common-lib')
+    annotationProcessor project(':common-lib')
+
+    // auth-service는 서블릿 스택 기반이므로 관련 의존성 추가
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-validation' // @Valid 사용
+    implementation 'org.springframework.boot:spring-boot-starter-security' // Spring Security 사용
+    implementation 'org.springframework.boot:spring-boot-starter-data-redis' // Redis 캐시 및 Refresh Token 저장
+    implementation 'org.springframework.boot:spring-boot-starter-cache' // @Cacheable 사용
+
+    // MyBatis 및 Spring Boot 통합 스타터
+    implementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter:3.0.3'
+    // Oracle JDBC 드라이버 (런타임 전용)
+    runtimeOnly 'com.oracle.database.jdbc:ojdbc8'
+
+    // Springdoc OpenAPI (Swagger)
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.5.0' // Web MVC 용 Swagger
+
+    // Spring Boot Actuator (Prometheus 메트릭 수집용)
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    
+    // Prometheus Micrometer
+    runtimeOnly 'io.micrometer:micrometer-registry-prometheus'
+
+    // Spring Boot DevTools (로컬 개발 편의 기능)
+    developmentOnly 'org.springframework.boot:spring-boot-devtools'
+    
+    // Logback JSON 인코더 (로컬 IDE에서 의존성 전파 문제 해결을 위해 명시적 추가)
+    // 주의: common-lib에 이미 api로 선언되어 있지만, IDE 클래스패스 문제로 인해 명시적으로 추가
+    implementation 'net.logstash.logback:logstash-logback-encoder:7.4'
+}

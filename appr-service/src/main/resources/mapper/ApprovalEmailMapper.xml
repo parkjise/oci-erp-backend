@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+ * 프로젝트 명  : ONERP
+ * 파일 명     : ApprovalEmailMapper.xml
+ * 설명        : 메일 발송에 필요한 SQL 쿼리 정의
+ * 변경이력    :
+ * - 2026.02.13 : AI Assistant (신규 작성)
+-->
+<mapper namespace="com.ocic.onerp.appr.mapper.ApprovalEmailMapper">
+
+  <!-- 권한신청 수신자 조회 -->
+  <!-- Oracle: SELECT c.email_id, c.emp_name FROM inv.appl_role_h ... -->
+  <select id="selectApprovalRoleRecipients" parameterType="map" resultType="map">
+ 	SELECT *
+	FROM(
+	SELECT DISTINCT 
+		   c.EMP_CODE as "userId",
+		   c.EMP_NAME as "empName", 
+		   c.EMAIL_ID as "emailId",
+		   A.APPROVER_ORDER AS sun
+	    FROM ONERP_APP_APPROVER A
+	    LEFT JOIN PF_EMPLOYEE C ON A.APPROVER_GUID = C.EMP_CODE
+	    WHERE A.DOC_ID = #{docId}
+	      AND C.EMAIL_ID IS NOT NULL
+	      AND A.APPROVAL_GB_CODE = '10'  /* 내부결재 */
+	  ) A
+	ORDER BY A.SUN ASC
+  </select>
+
+  <!-- 구매요청 수신자 조회 -->
+  <!-- Oracle: SELECT c.email_id, c.emp_name FROM purreq_h ... -->
+  <select id="selectPurreqRecipients" parameterType="map" resultType="map">
+	SELECT *
+	FROM(
+	 SELECT DISTINCT 
+	       U.EMP_CODE as "userId",
+	       U.EMP_NAME as "empName",
+	       U.EMAIL_ID as "emailId",
+	       APP.APPROVER_ORDER AS sun
+	FROM ONERP_APP_DOCUMENT DOC
+	LEFT JOIN ONERP_APP_APPROVER APP ON DOC.DOC_ID = APP.DOC_ID
+	LEFT JOIN PF_EMPLOYEE U ON APP.APPROVER_GUID = U.EMP_CODE
+	WHERE DOC.DOC_ID =  #{docId}
+	  AND U.EMAIL_ID IS NOT NULL
+	  AND APP.APPROVAL_GB_CODE = '10'
+	  AND APP.APPROVAL_TYPE_CODE != '80'  /* 참조 제외 */
+	 ) A 
+	ORDER BY A.SUN ASC
+  </select>
+
+  <!-- 신청자 정보 조회 -->
+  <!-- Oracle: SELECT a.created_by, b.email_id FROM appl_matcode ... -->
+  <select id="selectRequesterByDocId" parameterType="map" resultType="map">
+    SELECT 
+           DOC.CREATED_BY AS "userId",
+           U.EMP_NAME AS "empName",
+           U.EMAIL_ID AS "emailId",
+           U.EMP_CODE AS "userGuid"
+    FROM ONERP_APP_DOCUMENT DOC
+    LEFT JOIN PF_EMPLOYEE U ON DOC.CREATED_BY = U.EMP_CODE
+    WHERE DOC.DOC_ID = #{docId}
+  </select>
+
+  <!-- 구매요청 정보 조회 -->
+  <select id="selectPurreqByDocId" parameterType="map" resultType="map">
+    SELECT 
+           DOC.DOC_ID AS "docId",
+           DOC.DOC_TITLE AS "docTitle",
+           U.EMP_NAME AS "requester",
+           U.EMP_NAME ||' ('|| cd.DEPT_NME ||')' as "requesterInfo"
+    FROM onerp_app_document doc
+    LEFT JOIN PF_EMPLOYEE U ON DOC.CREATED_BY = U.EMP_CODE
+    JOIN CMDEPTCD CD
+        ON U.OFFICE_ID = CD.OFFICE_ID
+        AND U.DEPT_CODE = CD.DEPT_CDE
+    WHERE DOC.DOC_ID = #{docId}							
+  </select>
+
+  <!-- 공통 사원 이메일 조회 -->
+  <select id="selectEmployeeEmails" resultType="map">
+    SELECT 
+           EMP_CODE AS "userGuid",
+           EMP_NAME AS "empName",
+           EMAIL_ID AS "emailId"
+    FROM PF_EMPLOYEE
+    WHERE EMP_CODE IN
+    <foreach item="empCode" collection="empCodes" open="(" separator="," close=")">
+      #{empCode}
+    </foreach>
+      AND EMAIL_ID IS NOT NULL
+  </select>
+
+</mapper>

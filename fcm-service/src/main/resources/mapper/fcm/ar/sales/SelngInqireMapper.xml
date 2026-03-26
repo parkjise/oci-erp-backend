@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : SelngInqireMapper.xml (fcm-service)
+  설명        : 매출내역 조회 MyBatis 매퍼 XML 파일
+  변경이력    :
+  - 2026.01.15 : 고은서 (최초 작성)
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.fcm.ar.sales.mapper.SelngInqireMapper">
+
+    <!-- 매출내역 목록 조회 -->
+    <select id="selectSelngInqireList"
+            parameterType="com.ocic.onerp.fcm.ar.sales.dto.request.SelngInqireSrchRequest"
+            resultType="com.ocic.onerp.fcm.ar.sales.dto.response.SelngInqireListResponse"
+			fetchSize="1000"
+	>
+		/* com.ocic.onerp.fcm.ar.sales.mapper.SelngInqireMapper.selectSelngInqireList : 매출내역 목록 조회 */
+		SELECT slsMstId, orgNme, salesNo, salesType, invoiceType, salesDate, glDate,
+		       custno, custname, regtno, billCustno, billCustname, billRegtno,
+		       payCustno, payCustname, complete, salesPerson, curr, exchgType, exchgRate,
+		       revenueAmt, vatAmt, receivableAmt, revenueAmtKrw, vatAmtKrw, receivableAmtKrw,
+		       ordType, splitYn, vatName, receiptAmt, remainAmt, dueDate,
+		       shipCustname, glSlipNo, description, vatNumber, recAccNme,
+		       attribute2, attribute6, attribute7,
+		       channel1Nme, channel2Nme, channel3Nme,
+		       terr1Nme, terr2Nme, terr3Nme, terr4Nme,
+		       parCustno, parCustname, salesDept, disposalOrgNm, salesYm,
+		       ordNo, countryNme, docId, appStatusName, postYn, transName, cdStatus
+		FROM (
+		SELECT M.SLS_MST_ID as slsMstId,
+		            M.ORG_NME as orgNme,
+		            M.SALES_NO as salesNo,
+		            M.SALES_TYPE as salesType,
+		            M.INVOICE_TYPE as invoiceType,
+		             TO_CHAR(M.SALES_DATE, 'YYYYMMDD') AS salesDate,
+		             TO_CHAR(M.GL_DATE, 'YYYYMMDD') AS glDate,
+		             M.CUSTNO as custno,
+		             M.CUSTNAME as custname,
+		             M.REGTNO as regtno,
+		             M.BILL_CUSTNO as billCustno,
+		             M.BILL_CUSTNAME as billCustname,
+		             M.BILL_REGTNO as billRegtno,
+		             M.PAY_CUSTNO as payCustno,
+		             M.PAY_CUSTNAME as payCustname,
+		             M.COMPLETE as complete,
+		             M.SALES_PERSON as salesPerson,
+		             M.CURR as curr,
+		             M.EX_RATE_TYPE as exchgType,
+		             M.EX_RATE as exchgRate,
+		             M.REVENUE_AMT as revenueAmt,
+		             M.VAT_AMT as vatAmt,
+		             M.RECEIVABLE_AMT as receivableAmt,
+		             M.REVENUE_AMT_KR as revenueAmtKrw,
+		             M.VAT_AMT_KR as vatAmtKrw,
+		             M.RECEIVABLE_AMT_KR as receivableAmtKrw,
+		             M.ORD_TYPE as ordType,
+		             M.SPLIT_YN as splitYn,
+		             M.VAT_NAME as vatName,
+		             M.RECEIPT_AMT as receiptAmt,
+		             M.REMAIN_AMT as remainAmt,
+		             TO_CHAR(M.DUE_DATE, 'YYYYMMDD') AS dueDate,
+		             M.SHIP_CUSTNAME as shipCustname,
+		             M.GL_SLIP_NO as glSlipNo,
+		             M.DESCRIPTION as description,
+		             M.VAT_NUMBER as vatNumber,
+		             M.REC_ACC_NME as recAccNme,
+		             M.ATTRIBUTE2 as attribute2,
+		             M.ATTRIBUTE6 as attribute6,
+		             M.ATTRIBUTE7 as attribute7,
+		             M.CHANNEL1_NME as channel1Nme,
+		             M.CHANNEL2_NME as channel2Nme,
+		             M.CHANNEL3_NME as channel3Nme,
+		             M.TERR_1_NME as terr1Nme,
+		             M.TERR_2_NME as terr2Nme,
+		             M.TERR_3_NME as terr3Nme,
+		             M.TERR_4_NME as terr4Nme,
+		             M.PAR_CUSTNO as parCustno,
+		             M.PAR_CUSTNAME as parCustname,
+		             M.SALES_DEPT as salesDept,
+		            M.DISPOSAL_ORG_NM as disposalOrgNm,
+		            TO_CHAR(M.SALES_DATE, 'YYYYMM')        AS salesYm,
+		             M.ORD_NO as ordNo,
+		             M.COUNTRY_NME as countryNme,
+		             M.DOC_ID as docId,
+		             (SELECT G.NAME1 FROM ONERP_CODES G WHERE G.MODULE='EA' AND G.TYPE='EDI008' AND G.CODE=GW.CD_STATUS) AS appStatusName,
+		            F_GET_POST_YN(M.ACC_SLP_ID)  AS postYn,
+		             T.TYPE_NAME      AS transName,
+		             GW.CD_STATUS as cdStatus,
+		             ROW_NUMBER() OVER (PARTITION BY M.SLS_MST_ID ORDER BY M.SLS_MST_ID) AS RN
+		  FROM    SASLSMST_V M
+		        ,EDIM200T GW
+		        ,TRANSACTION_TYPE T
+		  WHERE
+		         M.DOC_ID             = GW.NO_IDX(+)
+		  AND    M.OFFICE_ID            =  T.OFFICE_ID (+)
+		  AND    M.TRANS_TYPE          =  T.TRANSACTION_ID (+)
+		  AND	 M.OFFICE_ID            LIKE  #{asOfficeId}
+		  AND    M.SALES_DATE BETWEEN TO_DATE(#{asSaleDateFr},'YYYYMMDD') AND TO_DATE(#{asSaleDateTo},'YYYYMMDD')
+		  <if test="asOrgId != null and asOrgId != '' and asOrgId != 'all'">
+		  AND    NVL(M.ORG_ID,' ')        LIKE  #{asOrgId}
+		  </if>
+		  <if test="asShipCustno != null and asShipCustno != ''">
+		  AND    NVL(M.SHIP_CUSTNO,  NVL(#{asShipCustno},' ')) LIKE #{asShipCustno}
+		  </if>
+		  <if test="asRemainYn != null and asRemainYn != ''">
+		  AND  (  M.REMAIN_AMT != 0 AND #{asRemainYn} = 'Y' OR #{asRemainYn} = 'N'  )
+		  </if>
+		  <if test="asInvoiceType != null and asInvoiceType != '' and asInvoiceType != 'all'">
+		  AND    NVL(M.INVOICE_TYPE, ' ')    LIKE  #{asInvoiceType}
+		  </if>
+		  <if test="asTransType != null and asTransType != ''">
+		  AND    NVL(T.TYPE_NAME, ' ')      LIKE  #{asTransType}
+		  </if>
+		  <if test="asCurr != null and asCurr != ''">
+		  AND    NVL(M.CURR, ' ')          LIKE  #{asCurr}
+		  </if>
+		  <if test="asParCustno != null and asParCustno != ''">
+		  AND    NVL(M.PAR_CUSTNO, ' ')      LIKE  #{asParCustno}
+		  </if>
+		  <if test="asOrdNo != null and asOrdNo != ''">
+		  AND    NVL(M.ORD_NO, ' ')        LIKE  #{asOrdNo}
+		  </if>
+          <if test="asSalesNo != null and asSalesNo != ''">
+          AND    NVL(M.SALES_NO, ' ')      LIKE  '%' || #{asSalesNo} || '%'
+          </if>
+          <if test="asCustno != null and asCustno != ''">
+          AND    NVL(M.CUSTNO,' ')        LIKE  #{asCustno}
+          </if>
+          <if test="asSaleDept != null and asSaleDept != ''">
+          AND    NVL(APPS.F_GET_INTNL_DEPT_CODE(M.OFFICE_ID, NVL(M.SALES_DEPT,' '), 'AC'), ' ') LIKE APPS.F_GET_INTNL_DEPT_CODE(#{asOfficeId}, #{asSaleDept}, 'AC') || '%'
+          </if>
+          <if test="asSalesType != null and asSalesType != '' and asSalesType != 'all'">
+          AND    NVL(M.SALES_TYPE,' ')      LIKE  #{asSalesType}
+          </if>
+		) WHERE RN = 1
+		  ORDER BY ordNo, salesNo
+    </select>
+
+    <select id = "selectSelngInqireDetail"
+		parameterType="com.ocic.onerp.fcm.ar.sales.dto.request.SelngInqireDetailSrchRequest"
+		resultType="com.ocic.onerp.fcm.ar.sales.dto.response.SelngInqireDetailResponse"
+		fetchSize="1000"
+	>
+		/* com.ocic.onerp.fcm.ar.sales.mapper.SelngInqireMapper.selectSelngInqireDetail : 매출내역 상세 조회 */
+        SELECT    D.SLS_DTL_ID as slsDtlId,
+			      D.SLS_MST_ID as slsMstId,
+			      D.MATCODE as matcode,
+			      '' AS pMatcode,
+			      F_GET_ITEM_NAME(M.OFFICE_ID, M.ORG_ID, D.MATCODE) matName,
+			      D.ITEM_UNIT as itemUnit,
+			      D.ITEM_QTY as itemQty,
+			      D.CURR as curr,
+			      D.EX_RATE_TYPE as exRateType,
+			      D.EX_RATE as exRate,
+			      D.ITEM_PRICE as itemPrice,
+			      D.ITEM_AMT as itemAmt,
+			      D.VAT_CODE as vatCode,
+			      '' AS pVatCode,
+			      F_GET_VAT_NAME(M.OFFICE_ID, D.VAT_CODE) as vatName,
+			      F_GET_VAT_RATE(M.OFFICE_ID, M.VAT_CODE) vatRate,
+			      D.VAT_AMT as vatAmt,
+			      D.ITEM_AMT_KR as itemAmtKr,
+			      D.VAT_AMT_KR as vatAmtKr,
+			      D.USER_ID as userId,
+			      D.WRK_DATE as wrkDate,
+			      D.ITEM_ACCT_CODE AS itemAcctCode,
+            	  T.ACC_NAME AS itemAcctName,
+			      D.VAT_ACCT_CODE AS vatAcctCode,
+            	  P.ACC_NAME AS vatAcctName,
+			      D.DESCRIPTION as description,
+			      M.COMPLETE as complete,
+			      D.DISCOUNT as discount,
+			      D.DISCOUNT_KR as discountKr,
+			      D.DR_CR_TYPE as drCrType,
+			      D.ATTRIBUTE1 as attribute1,
+			      D.ATTRIBUTE2 as attribute2,
+			      D.ATTRIBUTE3 as attribute3,
+			      D.ATTRIBUTE4 as attribute4,
+			      D.ATTRIBUTE5 as attribute5,
+			      D.ATTRIBUTE6 as attribute6,
+			      D.ATTRIBUTE7 as attribute7,
+			      D.ATTRIBUTE8 as attribute8,
+			      D.ATTRIBUTE9 as attribute9,
+			      D.ATTRIBUTE10 as attribute10,
+			      D.ORD_NO as ordNo,
+			      D.ORD_SEQ as ordSeq,
+			      M.CHANNEL1 as channel1,
+			      M.CHANNEL2 as channel2,
+			      M.CHANNEL3 as channel3,
+			      (SELECT A.CHANNEL1
+			      FROM SAORD_H A
+			                    ,SAORD_D B
+			      WHERE A.ORD_NO = D.ORD_NO
+			              AND  A.SAORD_ID = B.SAORD_ID
+			      AND   B.ORD_SEQ = D.ORD_SEQ) as jiyong,
+			      '' AS scheduleDate,
+			      F_GET_CURR_FORMAT(M.OFFICE_ID , D.CURR )    AS eCurrFormat,
+			      F_GET_CURR_PRECISION(M.OFFICE_ID , D.CURR )  AS eCurrDeci
+
+		FROM    SASLSDTL D,
+		        SASLSMST M,
+	            ACACCCDE T,
+	            ACACCCDE P
+		
+		WHERE  TO_CHAR(M.SLS_MST_ID)  =  #{asSlsMstId}
+		AND    M.SLS_MST_ID  =  D.SLS_MST_ID
+	    AND    D.ITEM_ACCT_CODE = T.ACC_CODE
+	    AND    D.VAT_ACCT_CODE = P.ACC_CODE(+)
+		ORDER BY D.SLS_DTL_ID
+    </select>
+</mapper>

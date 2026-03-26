@@ -1,0 +1,142 @@
+#
+# 프로젝트 명  : ONERP
+# 파일 명     : application-dev.yml (gateway-service)
+# 설명        : gateway-service 모듈의 로컬 환경 설정 파일
+# 변경이력    :
+# - 2025.10.30 : ckkim (최초 작성)
+#
+spring:
+  # 데이터소스 설정: MyBatis 및 common-lib의 MyBatis가 사용할 단일 데이터소스
+  datasource:
+    driver-class-name: oracle.jdbc.OracleDriver
+    url: ${DB_URL:jdbc:oracle:thin:@localhost:1521:XE}
+    username: ${DB_USER:}
+    password: ${DB_PASS:}
+  data:
+    redis:
+      host: 222.106.252.150 # 로컬 Redis 호스트
+      port: 6379 # 로컬 Redis 포트
+      database: 1 # <<--- 로컬 환경에서는 DB Index 0 사용
+      # password: # 로컬 Redis에 비밀번호가 없다면 주석 처리 또는 제거
+  cloud:
+    gateway:
+      routes:
+        # Auth Service의 OpenAPI 문서 라우팅 (Gateway를 통해 프록시)
+        - id: auth-service-openapi
+          uri: http://222.106.252.150:8082
+          order: -1
+          predicates:
+            - Path=/api/auth/v3/api-docs
+          filters:
+            - RewritePath=/api/auth/v3/api-docs, /v3/api-docs
+
+        # System Service의 OpenAPI 문서 라우팅 (Gateway를 통해 프록시)
+        - id: system-service-openapi
+          uri: http://222.106.252.150:8083
+          order: -1
+          predicates:
+            - Path=/api/system/v3/api-docs
+          filters:
+            - RewritePath=/api/system/v3/api-docs, /v3/api-docs
+
+        # Fcm Service의 OpenAPI 문서 라우팅 (Gateway를 통해 프록시)
+        - id: fcm-service-openapi
+          uri: http://222.106.252.150:8084
+          order: -1
+          predicates:
+            - Path=/api/fcm/v3/api-docs
+          filters:
+            - RewritePath=/api/fcm/v3/api-docs, /v3/api-docs
+
+        # Appr Service의 OpenAPI 문서 라우팅 (Gateway를 통해 프록시)
+        - id: appr-service-openapi
+          uri: http://222.106.252.150:8085
+          order: -1
+          predicates:
+            - Path=/api/appr/v3/api-docs
+          filters:
+            - RewritePath=/api/appr/v3/api-docs, /v3/api-docs
+
+        # Auth Service 라우팅 (일반 API)
+        - id: auth-service
+          uri: http://222.106.252.150:8082 # Auth Service의 고정 주소
+          predicates:
+            - Path=/api/auth/** # 클라이언트 요청 경로 패턴
+          filters:
+            - RewritePath=/api/auth(?<segment>.*), /auth$\{segment}
+            - RemoveRequestHeader=Authorization
+
+        # System Service 라우팅 (일반 API)
+        - id: system-service
+          uri: http://222.106.252.150:8083 # System Service의 고정 주소
+          predicates:
+            - Path=/api/system/** # 클라이언트 요청 경로 패턴
+          filters:
+            - RewritePath=/api/system(?<segment>.*), /system$\{segment}
+            - RemoveRequestHeader=Authorization
+
+        # Fcm Service 라우팅 (FCM, HR, PO, COM 통합 그룹)
+        # FCM 라우팅
+        - id: fcm-service-fcm
+          uri: http://222.106.252.150:8084
+          predicates:
+            - Path=/api/fcm/**
+          filters:
+            - RewritePath=/api/fcm(?<segment>.*), /fcm$\{segment}
+            - RemoveRequestHeader=Authorization
+        # HR 라우팅
+        - id: fcm-service-hr
+          uri: http://222.106.252.150:8084
+          predicates:
+            - Path=/api/hr/**
+          filters:
+            - RewritePath=/api/hr(?<segment>.*), /hr$\{segment}
+            - RemoveRequestHeader=Authorization
+        # PO 라우팅
+        - id: fcm-service-po
+          uri: http://222.106.252.150:8084
+          predicates:
+            - Path=/api/po/**
+          filters:
+            - RewritePath=/api/po(?<segment>.*), /po$\{segment}
+            - RemoveRequestHeader=Authorization
+
+        # COM 라우팅
+        - id: fcm-service-com
+          uri: http://222.106.252.150:8084
+          predicates:
+            - Path=/api/com/**
+          filters:
+            - RewritePath=/api/com(?<segment>.*), /com$\{segment}
+            - RemoveRequestHeader=Authorization
+
+        # Appr Service 라우팅 (전자결재)
+        - id: appr-service
+          uri: http://222.106.252.150:8085
+          predicates:
+            - Path=/api/appr/**
+          filters:
+            - RewritePath=/api/appr(?<segment>.*), /appr$\{segment}
+            - RemoveRequestHeader=Authorization
+
+# CORS 설정 (프론트엔드 Origin 허용)
+cors:
+  allowed-origins:
+    - http://localhost:5173 # 로컬 개발 환경 (Vite 기본 포트)
+    - http://localhost:5174 # Appr 로컬 개발 환경 (Vite 기본 포트)
+    - http://222.106.252.150:8090 # 개발서버 프론트엔드
+    - http://222.106.252.150:8086 # 개발서버 Appr 프론트엔드
+
+# JWT 설정 (AuthService와 동일한 secret 키를 사용해야 합니다)
+jwt:
+  secret: ${JWT_SECRET:}
+  accessTokenExpiration: 1800000 # Access Token 만료 시간 (1시간 = 30분 * 60초 * 1000밀리초)
+  refreshTokenExpiration: 28800000 # Refresh Token 만료 시간 (8시간 = 8시간 * 60분 * 60초 * 1000밀리초)
+
+# 개발 서버 환경 로깅 설정
+# LOG_PATH 환경변수로 로그 경로 설정 (Docker Compose에서 설정)
+logging:
+  level:
+    com.ocic.onerp.gateway: DEBUG
+  logback:
+    config-file: classpath:logback-spring.xml

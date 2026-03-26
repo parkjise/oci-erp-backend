@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : SlipSummaryMapper.xml (fcm-service)
+  설명        : 전표 조회를 위한 MyBatis 매퍼 XML 파일
+  변경이력    :
+  - 2026.01.14 : 최초 작성
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.fcm.gl.slip.mapper.SlipSummaryMapper">
+
+    <!-- 전표요약조회 -->
+    <select id="selectStatementInfo"
+            resultType="com.ocic.onerp.fcm.gl.slip.dto.response.SlipSummaryResponse"
+            parameterType="com.ocic.onerp.fcm.gl.slip.dto.request.SlipSummaryRequest"
+            fetchSize="1000">
+        SELECT   A.EXPTN_TGT                              AS exptnTgt
+                ,A.BLT_DATE_ACK_SLP||'-'||TRIM(TO_CHAR(A.SER_ACK_SLP)) AS glNumber
+                ,A.DESCRIPTION                           AS description
+                ,A.SLIP_TYPE_NAME                        AS slipTypeName
+                ,A.SLIP_EXPTN_SRC_NAME                   AS slipExptnSrcName
+                ,A.SUM_TOT_AMT                           AS sumTotAmt
+                ,A.CR_DB_CNT                             AS crDbCnt
+                ,A.MAKE_DEPT                             AS makeDept
+                ,A.MAKE_DEPT_NAME                        AS makeDeptName
+                ,A.CUR_UNIT                              AS curUnit
+                ,A.EXCHG_RATE_TYPE                       AS exchgRateType
+                ,A.EXCHG_RATE                            AS exchgRate
+                ,A.SLP_HEADER_ID                         AS slpHeaderId
+                ,A.SLIP_TYPE                             AS slipType
+                ,A.SLIP_EXPTN_SRC                        AS slipExptnSrc
+                ,LPAD(#{AS_G_CURR},3,' ')                AS gCurr
+                ,#{AS_G_CURR_DECI}                       AS gCurrDeci
+                ,LPAD(#{AS_G_CURR_FORMAT},10,' ')        AS gCurrFormat
+                ,C.CUSTNAME                              AS custName
+                ,A.SOURCE_TABLE                          AS sourceTable
+                ,A.SOURCE_KEY_NAME                       AS sourceKeyName
+                ,A.SOURCE_KEY                            AS sourceKey
+                ,D.SOURCE_ID                             AS dSourceId
+                ,A.DVS_NAME                              AS dvsName
+                ,A.BLT_DEPT_ACK_SLP                      AS bltDeptAckSlp
+                ,A.BLT_DATE_ACK_SLP                      AS bltDateAckSlp
+                ,A.SER_ACK_SLP                           AS serAckSlp
+                ,A.CREATED_BY_NAME                       AS createdByName
+                ,A.CREATION_DATE                         AS creationDate
+                ,A.LAST_UPDATED_BY_NAME                  AS lastUpdatedByName
+                ,A.LAST_UPDATE_DATE                      AS lastUpdateDate
+                ,A.TERMINAL_ID                           AS terminalId
+                ,A.PROGRAM_ID                            AS programId
+                ,A.ACK_PER_NAME                          AS ackPerName
+                ,A.ACK_DATE                              AS ackDate
+                ,A.EAT_KEY                               AS eatKey
+                ,A.DOC_ID                                AS docId
+                ,A.EDIM_STATUS                           AS edimStatus
+                ,A.EDIM_STATUS_NAME                      AS edimStatusName
+                ,A.APP_SEQ                               AS appSeq
+                ,A.ATTRIBUTE8                            AS attribute8
+                ,A.ATTRIBUTE10                           AS attribute10
+                ,A.REFERENCE2                            AS reference2
+        FROM	ACACKSLPH_V 	A,
+        ACACKSLPD D,
+        CD_CUSTOMER C
+        WHERE	1=1
+        AND		A.BLT_OFFICE_ID			=	#{OFFICE_ID}
+        AND		A.BLT_DATE_ACK_SLP BETWEEN	#{DATE_FR} AND #{DATE_TR}
+        AND		A.SLP_HEADER_ID		=		D.SLP_HEADER_ID (+)
+        AND		NVL(D.SEQ_ACK_SLP, 1)	=		F_GET_GL_SLIP_MIN_LINE_SEQ(A.SLP_HEADER_ID)
+        AND		D.BLT_OFFICE_ID			=		C.OFFICE_ID (+)
+        AND		D.ACC_MGMT_NBR3		=		C.CUSTNO (+)
+        <if test='DVS != null and DVS !="" and DVS != "%"'>
+            AND     (#{DVS} = '%' OR NVL(A.DVS,' ')	LIKE #{DVS})
+        </if>
+        <if test="SLIP_TYPE != null and SLIP_TYPE != ''">
+            AND		(#{SLIP_TYPE} = '%' OR A.SLIP_TYPE LIKE #{SLIP_TYPE})
+        </if>
+        <if test="SLIP_EXPTN_SRC != null and SLIP_EXPTN_SRC != ''">
+            AND		(#{SLIP_EXPTN_SRC} = '%' OR A.SLIP_EXPTN_SRC LIKE #{SLIP_EXPTN_SRC})
+        </if>
+        <if test="DESCRIPTION != null and DESCRIPTION != ''">
+            AND		(#{DESCRIPTION} = '%' OR NVL(A.DESCRIPTION, '%') LIKE '%'||#{DESCRIPTION}||'%')
+        </if>
+        <if test="CURRENCY != null and CURRENCY != ''">
+            AND		(#{CURRENCY} = '%' OR NVL(A.CUR_UNIT,  #{CURRENCY}) LIKE #{CURRENCY})
+        </if>
+        <if test="MAKE_DEPT != null and MAKE_DEPT != ''">
+            AND		(#{MAKE_DEPT} = '%' OR NVL(F_GET_INTNL_DEPT_CODE(#{OFFICE_ID},A.MAKE_DEPT, 'AC'), ' ') LIKE F_GET_INTNL_DEPT_CODE(#{OFFICE_ID}, #{MAKE_DEPT}, 'AC')||'%')
+        </if>
+        <if test="MAKE_USER != null and MAKE_USER != ''">
+            AND		(#{MAKE_USER} = '%' OR A.USER_ID LIKE #{MAKE_USER})
+        </if>
+        <if test='POSTED != null and POSTED !="" and POSTED != "%"'>
+            AND		(#{POSTED} = '%' OR A.EXPTN_TGT LIKE #{POSTED})
+        </if>
+        ORDER BY A.BLT_DATE_ACK_SLP, A.SER_ACK_SLP
+    </select>
+
+</mapper>

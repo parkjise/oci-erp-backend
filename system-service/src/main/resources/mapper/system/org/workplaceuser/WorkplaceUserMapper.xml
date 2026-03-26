@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : WorkplaceUserMapper.xml (system-service)
+  설명        : 사업장사용자 관리 MyBatis 매퍼 XML 파일
+  변경이력    :
+  - 2025.11.25 : ckkim (최초작성)
+  - 2025.12.10 : ckkim (테이블명 변경 및 resultMap 제거)
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.system.org.workplaceuser.mapper.WorkplaceUserMapper">
+
+  <!-- 사업장사용자 헤더 목록 조회 (사용자 목록) -->
+  <select id="selectWorkplaceUserHeaderList" resultType="com.ocic.onerp.system.org.workplaceuser.dto.WorkplaceUserHeaderDto" parameterType="com.ocic.onerp.system.org.workplaceuser.dto.request.WorkplaceUserHeaderSearchRequest">
+    SELECT
+      e.OFFICE_ID AS officeId,
+      e.DEPT_CODE AS deptCode,
+      cd.DEPT_NME AS deptName,
+      e.EMP_CODE AS empCode,
+      e.EMP_NAME AS empName,
+      e.USE_YN AS useYn,
+      CASE WHEN EXISTS (
+        SELECT 1 
+        FROM PF_USER_ORG oud
+        WHERE oud.OFFICE_ID = e.OFFICE_ID
+          AND oud.EMPY_ID = e.EMP_CODE
+      ) THEN 'Y' ELSE 'N' END AS orgFlag,
+      CASE WHEN (
+        SELECT COUNT(*)
+        FROM PF_USER_ORG oud
+        WHERE oud.OFFICE_ID = e.OFFICE_ID
+          AND oud.EMPY_ID = e.EMP_CODE
+      ) > 1 THEN 'M' ELSE 'S' END AS multiFlag
+    FROM PF_EMPLOYEE e
+    LEFT JOIN CMDEPTCD cd
+      ON e.OFFICE_ID = cd.OFFICE_ID
+      AND e.DEPT_CODE = cd.DEPT_CDE
+    <where>
+      AND e.OFFICE_ID = #{officeId}
+      <if test='type != null and type != "" and name != null and name != ""'>
+        <choose>
+          <when test='type == "1"'>
+            AND (UPPER(cd.DEPT_NME) LIKE '%' || UPPER(#{name}) || '%' OR UPPER(e.DEPT_CODE) LIKE '%' || UPPER(#{name}) || '%')
+          </when>
+          <when test='type == "2"'>
+            AND UPPER(e.EMP_NAME) LIKE '%' || UPPER(#{name}) || '%'
+          </when>
+          <when test='type == "3"'>
+            AND UPPER(e.EMP_CODE) LIKE '%' || UPPER(#{name}) || '%'
+          </when>
+        </choose>
+      </if>
+      <if test='useYn != null and useYn != ""'>
+        AND e.USE_YN LIKE #{useYn}
+      </if>
+    </where>
+    ORDER BY e.EMP_NAME
+  </select>
+
+  <!-- 사업장사용자 상세 목록 조회 (사용자별 사업장 목록) -->
+  <select id="selectWorkplaceUserDetailList" resultType="com.ocic.onerp.system.org.workplaceuser.dto.WorkplaceUserDetailDto" parameterType="com.ocic.onerp.system.org.workplaceuser.dto.request.WorkplaceUserDetailSearchRequest">
+    SELECT
+      OUD.OFFICE_ID AS officeId,
+      OUD.EMPY_ID AS empyId,
+      OUD.ORG_ID AS orgId,
+      OUD.ORG_ID AS oriOrgId,
+      OUD.MULTI_ORG_YNO AS multiOrgYno,
+      NULL AS userId,
+      NULL AS wrkDate,
+      OUD.PRIMARY AS primary,
+      OUD.CREATED_BY AS createdBy,
+      OUD.CREATION_DATE AS creationDate,
+      OUD.LAST_UPDATED_BY AS lastUpdatedBy,
+      OUD.LAST_UPDATE_DATE AS lastUpdateDate,
+      OUD.PROGRAM_ID AS programId,
+      OUD.TERMINAL_ID AS terminalId
+    FROM PF_USER_ORG OUD
+    WHERE OUD.OFFICE_ID = #{officeId}
+      AND OUD.EMPY_ID = #{empyId}
+    ORDER BY OUD.PRIMARY DESC, OUD.ORG_ID
+  </select>
+
+  <!-- 사업장사용자 상세 등록 -->
+  <insert id="insertWorkplaceUserDetail" parameterType="com.ocic.onerp.system.org.workplaceuser.dto.WorkplaceUserDetailDto">
+    INSERT INTO PF_USER_ORG (
+      OFFICE_ID,
+      EMPY_ID,
+      ORG_ID,
+      MULTI_ORG_YNO,
+      PRIMARY,
+      CREATED_BY,
+      CREATION_DATE,
+      LAST_UPDATED_BY,
+      LAST_UPDATE_DATE,
+      PROGRAM_ID,
+      TERMINAL_ID
+    ) VALUES (
+      #{detail.officeId},
+      #{detail.empyId},
+      #{detail.orgId},
+      #{detail.multiOrgYno},
+      #{detail.primary},
+      #{detail.createdBy},
+      CURRENT_TIMESTAMP,
+      #{detail.lastUpdatedBy},
+      CURRENT_TIMESTAMP,
+      #{detail.programId},
+      #{detail.terminalId}
+    )
+  </insert>
+
+  <!-- 사업장사용자 상세 수정 -->
+  <update id="updateWorkplaceUserDetail" parameterType="com.ocic.onerp.system.org.workplaceuser.dto.WorkplaceUserDetailDto">
+    UPDATE PF_USER_ORG
+    SET
+      ORG_ID = #{detail.orgId},
+      MULTI_ORG_YNO = #{detail.multiOrgYno},
+      PRIMARY = #{detail.primary},
+      LAST_UPDATED_BY = #{detail.lastUpdatedBy},
+      LAST_UPDATE_DATE = CURRENT_TIMESTAMP,
+      PROGRAM_ID = #{detail.programId},
+      TERMINAL_ID = #{detail.terminalId}
+    WHERE OFFICE_ID = #{detail.officeId}
+      AND EMPY_ID = #{detail.empyId}
+      AND ORG_ID = #{detail.oriOrgId}
+  </update>
+
+  <!-- 사업장사용자 상세 삭제 -->
+  <delete id="deleteWorkplaceUserDetail">
+    DELETE FROM PF_USER_ORG
+    WHERE OFFICE_ID = #{officeId}
+      AND EMPY_ID = #{empyId}
+      AND ORG_ID = #{orgId}
+  </delete>
+
+</mapper>
+

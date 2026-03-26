@@ -1,0 +1,362 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.ma.budget.allocation.mapper.ExpenseBudgetRegistMapper">
+
+    <!-- ================================================= -->
+    <!-- 초기화: 통제코드 조회 (주예산 + 비용예산) -->
+    <!-- AS-IS: bgab101e0_mapper.xml#init -->
+    <!-- ================================================= -->
+    <select id="init"
+            parameterType="com.ocic.onerp.ma.budget.allocation.dto.request.ExpenseBudgetRegistInitRequest"
+            resultType="com.ocic.onerp.ma.budget.allocation.dto.response.ExpenseBudgetRegistInitResponse">
+        /* com.ocic.onerp.ma.budget.allocation.mapper.ExpenseBudgetRegistMapper.init : 초기화 통제코드 조회 */
+        SELECT BG_CODE_ID AS bgCodeId
+              ,BG_CODE    AS bgCode
+        FROM   BG_CODE
+        WHERE  OFFICE_ID   = #{asOfficeId}
+        AND    BG_YEAR     = #{asBgYear}
+        AND    EXPENSE_YN  = 'Y'
+        AND    PRIMARY_CHK = 'Y'
+        AND    BG_CODE = (SELECT MAX(BG_CODE) AS BG_CODE
+                          FROM   BG_CODE
+                          WHERE  OFFICE_ID   = #{asOfficeId}
+                          AND    BG_YEAR     = #{asBgYear}
+                          AND    EXPENSE_YN  = 'Y'
+                          AND    PRIMARY_CHK = 'Y')
+    </select>
+
+    <!-- ================================================= -->
+    <!-- 통제코드 ID 조회 -->
+    <!-- AS-IS: bgab101e0_mapper.xml#selectBgCodeId -->
+    <!-- ================================================= -->
+    <select id="selectBgCodeId"
+            parameterType="com.ocic.onerp.ma.budget.allocation.dto.request.ExpenseBudgetRegistBgCodeIdRequest"
+            resultType="com.ocic.onerp.ma.budget.allocation.dto.response.ExpenseBudgetRegistBgCodeIdResponse">
+        /* com.ocic.onerp.ma.budget.allocation.mapper.ExpenseBudgetRegistMapper.selectBgCodeId : 통제코드 ID 조회 */
+        SELECT BG_CODE_ID         AS bgCodeId
+              ,#{asBgCode}        AS bgCode
+        FROM   BG_CODE
+        WHERE  OFFICE_ID = #{asOfficeId}
+        AND    BG_YEAR   = #{asBgYear}
+        AND    BG_CODE   = #{asBgCode}
+    </select>
+
+    <!-- ================================================= -->
+    <!-- 비용예산 목록 조회 -->
+    <!-- AS-IS: bgab101e0_mapper.xml#selectListHeader -->
+    <!-- ================================================= -->
+    <select id="selectListHeader"
+            parameterType="com.ocic.onerp.ma.budget.allocation.dto.request.ExpenseBudgetRegistSrchRequest"
+            resultType="com.ocic.onerp.ma.budget.allocation.dto.response.ExpenseBudgetRegistListResponse">
+        /* com.ocic.onerp.ma.budget.allocation.mapper.ExpenseBudgetRegistMapper.selectListHeader : 비용예산 목록 조회 */
+        SELECT A.OFFICE_ID                                          AS officeId
+              ,A.BG_YEAR                                            AS bgYear
+              ,A.BG_CODE                                            AS bgCode
+              ,A.DEPT_CODE                                          AS deptCode
+              ,D.DEPT_NME                                           AS deptName
+              ,A.ACCT_CODE                                          AS acctCode
+              ,AA.ACC_NAME                                          AS accountName
+              ,A.PROJECT_CODE                                       AS projectCode
+              ,A.MTH_01                                             AS mth01
+              ,A.MTH_02                                             AS mth02
+              ,A.MTH_03                                             AS mth03
+              ,A.MTH_04                                             AS mth04
+              ,A.MTH_05                                             AS mth05
+              ,A.MTH_06                                             AS mth06
+              ,A.MTH_07                                             AS mth07
+              ,A.MTH_08                                             AS mth08
+              ,A.MTH_09                                             AS mth09
+              ,A.MTH_10                                             AS mth10
+              ,A.MTH_11                                             AS mth11
+              ,A.MTH_12                                             AS mth12
+              ,A.CREATED_BY                                         AS createdBy
+              ,TO_CHAR(A.CREATION_DATE, 'YYYY-MM-DD HH24:MI:SS')   AS creationDate
+              ,A.LAST_UPDATED_BY                                    AS lastUpdatedBy
+              ,TO_CHAR(A.LAST_UPDATE_DATE, 'YYYY-MM-DD HH24:MI:SS') AS lastUpdateDate
+              ,A.PROGRAM_ID                                         AS programId
+              ,A.TERMINAL_ID                                        AS terminalId
+              ,A.BG_CODE_ID                                         AS bgCodeId
+              ,A.ATTRIBUTE10                                        AS attribute10
+              ,A.DEPT_CODE                                          AS oriDeptCode
+              ,A.ACCT_CODE                                          AS oriAcctCode
+        FROM   BG_DETAIL  A
+              ,CMDEPTCD   D
+              ,ACACCCDE   AA
+        WHERE  A.OFFICE_ID = #{asOfficeId}
+        AND    A.BG_YEAR   = #{asBgYear}
+        AND    A.BG_CODE   = #{asBgCode}
+        <if test="asDeptCode != null and asDeptCode != ''">
+        AND    A.DEPT_CODE = #{asDeptCode}
+        </if>
+        <if test="asAcctCode != null and asAcctCode != ''">
+        AND    A.ACCT_CODE = #{asAcctCode}
+        </if>
+        <if test="asProjectCode != null and asProjectCode != ''">
+        AND    A.PROJECT_CODE = #{asProjectCode}
+        </if>
+        AND    A.OFFICE_ID = D.OFFICE_ID(+)
+        AND    A.DEPT_CODE = D.DEPT_CDE(+)
+        AND    A.OFFICE_ID = AA.OFFICE_ID(+)
+        AND    A.ACCT_CODE = AA.ACC_CODE(+)
+    </select>
+
+    <!-- ================================================= -->
+    <!-- 통제코드 목록 조회 (비용예산용) -->
+    <!-- AS-IS: list_mapper.xml#selectBgControlAllList -->
+    <!-- ================================================= -->
+    <select id="selectControlCodeList"
+            parameterType="com.ocic.onerp.ma.budget.allocation.dto.request.ExpenseBudgetRegistControlCodeRequest"
+            resultType="com.ocic.onerp.ma.budget.allocation.dto.response.ExpenseBudgetRegistControlCodeResponse">
+        /* com.ocic.onerp.ma.budget.allocation.mapper.ExpenseBudgetRegistMapper.selectControlCodeList : 통제코드 목록 조회 */
+        SELECT DISTINCT(BG_CODE) AS bgCode
+        FROM   BG_CODE
+        WHERE  OFFICE_ID = #{officeId}
+        AND    (#{asType} = '%'
+            OR  #{asType} = 'E' AND EXPENSE_YN = 'Y'
+            OR  #{asType} = 'I' AND INVEST_YN  = 'Y')
+    </select>
+
+    <!-- ================================================= -->
+    <!-- 연도복사 중복 확인 -->
+    <!-- AS-IS: bgab101e0_mapper.xml#selectCountInfo -->
+    <!-- ================================================= -->
+    <select id="selectCountInfo"
+            parameterType="com.ocic.onerp.ma.budget.allocation.dto.request.ExpenseBudgetRegistCountInfoRequest"
+            resultType="com.ocic.onerp.ma.budget.allocation.dto.response.ExpenseBudgetRegistCountInfoResponse">
+        /* com.ocic.onerp.ma.budget.allocation.mapper.ExpenseBudgetRegistMapper.selectCountInfo : 연도복사 중복 확인 */
+        SELECT COUNT(*) AS cnt
+        FROM   BG_DETAIL
+        WHERE  BG_YEAR = #{asCopyTo}
+        AND    BG_CODE = #{asBgCode}
+        <if test="asDeptCode != null and asDeptCode != ''">
+        AND    DEPT_CODE = #{asDeptCode}
+        </if>
+        <if test="asAcctCode != null and asAcctCode != ''">
+        AND    ACCT_CODE = #{asAcctCode}
+        </if>
+    </select>
+
+    <!-- ================================================= -->
+    <!-- 연도복사: 기존 데이터 BG_DETAIL_DELETE로 백업 후 삭제하고 From→To 복사 -->
+    <!-- AS-IS: bgab101e0_mapper.xml#insertCopyCur -->
+    <!-- 3단계: 1) To년도 데이터 백업 → 2) To년도 데이터 삭제 → 3) From년도 → To년도 복사 -->
+    <!-- ================================================= -->
+
+    <!-- 1단계: To년도 기존 데이터를 BG_DETAIL_DELETE로 백업 -->
+    <insert id="backupCopyCurToDelete"
+            parameterType="com.ocic.onerp.ma.budget.allocation.dto.request.ExpenseBudgetRegistCopyCurRequest">
+        /* com.ocic.onerp.ma.budget.allocation.mapper.ExpenseBudgetRegistMapper.backupCopyCurToDelete : 연도복사 백업 */
+        INSERT INTO BG_DETAIL_DELETE
+            (OFFICE_ID, BG_YEAR, BG_CODE, DEPT_CODE, ACCT_CODE, PROJECT_CODE
+            ,MTH_01, MTH_02, MTH_03, MTH_04, MTH_05, MTH_06
+            ,MTH_07, MTH_08, MTH_09, MTH_10, MTH_11, MTH_12
+            ,ATTRIBUTE1, ATTRIBUTE2, ATTRIBUTE3, ATTRIBUTE4, ATTRIBUTE5
+            ,ATTRIBUTE6, ATTRIBUTE7, ATTRIBUTE8, ATTRIBUTE9, ATTRIBUTE10
+            ,CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE
+            ,PROGRAM_ID, TERMINAL_ID, BASIC_UPLOAD, BG_CODE_ID)
+        SELECT OFFICE_ID, BG_YEAR, BG_CODE, DEPT_CODE, ACCT_CODE, PROJECT_CODE
+              ,MTH_01, MTH_02, MTH_03, MTH_04, MTH_05, MTH_06
+              ,MTH_07, MTH_08, MTH_09, MTH_10, MTH_11, MTH_12
+              ,ATTRIBUTE1, ATTRIBUTE2, ATTRIBUTE3, ATTRIBUTE4, ATTRIBUTE5
+              ,ATTRIBUTE6, ATTRIBUTE7, ATTRIBUTE8, ATTRIBUTE9
+              ,#{asAttribute10}
+              ,CREATED_BY, CREATION_DATE
+              ,#{lastUpdatedBy}, SYSDATE
+              ,#{programId}, #{terminalId}
+              ,BASIC_UPLOAD, BG_CODE_ID
+        FROM   BG_DETAIL
+        WHERE  BG_YEAR = #{asCopyTo}
+        AND    BG_CODE = #{asBgCode}
+        <if test="asDeptCode != null and asDeptCode != ''">
+        AND    DEPT_CODE = #{asDeptCode}
+        </if>
+        <if test="asAcctCode != null and asAcctCode != ''">
+        AND    ACCT_CODE = #{asAcctCode}
+        </if>
+    </insert>
+
+    <!-- 2단계: To년도 기존 데이터 삭제 -->
+    <delete id="deleteCopyCur"
+            parameterType="com.ocic.onerp.ma.budget.allocation.dto.request.ExpenseBudgetRegistCopyCurRequest">
+        /* com.ocic.onerp.ma.budget.allocation.mapper.ExpenseBudgetRegistMapper.deleteCopyCur : 연도복사 대상 삭제 */
+        DELETE FROM BG_DETAIL
+        WHERE  BG_YEAR = #{asCopyTo}
+        AND    BG_CODE = #{asBgCode}
+        <if test="asDeptCode != null and asDeptCode != ''">
+        AND    DEPT_CODE = #{asDeptCode}
+        </if>
+        <if test="asAcctCode != null and asAcctCode != ''">
+        AND    ACCT_CODE = #{asAcctCode}
+        </if>
+    </delete>
+
+    <!-- 3단계: From년도 데이터를 To년도로 복사 -->
+    <insert id="insertCopyCur"
+            parameterType="com.ocic.onerp.ma.budget.allocation.dto.request.ExpenseBudgetRegistCopyCurRequest">
+        /* com.ocic.onerp.ma.budget.allocation.mapper.ExpenseBudgetRegistMapper.insertCopyCur : 연도복사 실행 */
+        INSERT INTO BG_DETAIL
+            (OFFICE_ID, BG_YEAR, BG_CODE, DEPT_CODE, ACCT_CODE, PROJECT_CODE
+            ,MTH_01, MTH_02, MTH_03, MTH_04, MTH_05, MTH_06
+            ,MTH_07, MTH_08, MTH_09, MTH_10, MTH_11, MTH_12
+            ,ATTRIBUTE1, ATTRIBUTE2, ATTRIBUTE3, ATTRIBUTE4, ATTRIBUTE5
+            ,ATTRIBUTE6, ATTRIBUTE7, ATTRIBUTE8, ATTRIBUTE9, ATTRIBUTE10
+            ,CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE
+            ,PROGRAM_ID, TERMINAL_ID, BASIC_UPLOAD, BG_CODE_ID)
+        SELECT OFFICE_ID
+              ,#{asCopyTo}
+              ,BG_CODE, DEPT_CODE, ACCT_CODE, PROJECT_CODE
+              ,MTH_01, MTH_02, MTH_03, MTH_04, MTH_05, MTH_06
+              ,MTH_07, MTH_08, MTH_09, MTH_10, MTH_11, MTH_12
+              ,ATTRIBUTE1, ATTRIBUTE2, ATTRIBUTE3, ATTRIBUTE4, ATTRIBUTE5
+              ,ATTRIBUTE6, ATTRIBUTE7, ATTRIBUTE8, ATTRIBUTE9
+              ,#{asAttribute10}
+              ,#{lastUpdatedBy}, SYSDATE
+              ,#{lastUpdatedBy}, SYSDATE
+              ,#{programId}, #{terminalId}
+              ,BASIC_UPLOAD, BG_CODE_ID
+        FROM   BG_DETAIL
+        WHERE  BG_YEAR = #{asCopyFr}
+        AND    BG_CODE = #{asBgCode}
+        <if test="asDeptCode != null and asDeptCode != ''">
+        AND    DEPT_CODE = #{asDeptCode}
+        </if>
+        <if test="asAcctCode != null and asAcctCode != ''">
+        AND    ACCT_CODE = #{asAcctCode}
+        </if>
+    </insert>
+
+    <!-- ================================================= -->
+    <!-- 비용예산 신규 등록 -->
+    <!-- AS-IS: bgab101e0_mapper.xml#insertHeader -->
+    <!-- ================================================= -->
+    <insert id="insertHeader"
+            parameterType="com.ocic.onerp.ma.budget.allocation.dto.request.ExpenseBudgetRegistData">
+        /* com.ocic.onerp.ma.budget.allocation.mapper.ExpenseBudgetRegistMapper.insertHeader : 비용예산 신규 등록 */
+        INSERT INTO BG_DETAIL (
+            OFFICE_ID
+           ,BG_YEAR
+           ,BG_CODE
+           ,DEPT_CODE
+           ,ACCT_CODE
+           ,PROJECT_CODE
+           ,MTH_01, MTH_02, MTH_03, MTH_04, MTH_05, MTH_06
+           ,MTH_07, MTH_08, MTH_09, MTH_10, MTH_11, MTH_12
+           ,BG_CODE_ID
+           ,ATTRIBUTE10
+           ,CREATED_BY
+           ,CREATION_DATE
+           ,LAST_UPDATED_BY
+           ,LAST_UPDATE_DATE
+           ,PROGRAM_ID
+           ,TERMINAL_ID
+        )
+        VALUES (
+            #{data.officeId}
+           ,#{data.bgYear}
+           ,#{data.bgCode}
+           ,#{data.deptCode}
+           ,#{data.acctCode}
+           ,#{data.projectCode}
+           ,#{data.mth01}, #{data.mth02}, #{data.mth03}, #{data.mth04}, #{data.mth05}, #{data.mth06}
+           ,#{data.mth07}, #{data.mth08}, #{data.mth09}, #{data.mth10}, #{data.mth11}, #{data.mth12}
+           ,#{data.bgCodeId}
+           ,#{data.attribute10}
+           ,#{data.lastUpdatedBy}
+           ,SYSDATE
+           ,#{data.lastUpdatedBy}
+           ,SYSDATE
+           ,#{data.programId}
+           ,#{data.terminalId}
+        )
+    </insert>
+
+    <!-- ================================================= -->
+    <!-- 비용예산 수정 -->
+    <!-- AS-IS: bgab101e0_mapper.xml#updateHeader -->
+    <!-- ================================================= -->
+    <update id="updateHeader"
+            parameterType="com.ocic.onerp.ma.budget.allocation.dto.request.ExpenseBudgetRegistData">
+        /* com.ocic.onerp.ma.budget.allocation.mapper.ExpenseBudgetRegistMapper.updateHeader : 비용예산 수정 */
+        UPDATE BG_DETAIL
+        SET    OFFICE_ID        = #{data.officeId}
+              ,BG_YEAR          = #{data.bgYear}
+              ,BG_CODE          = #{data.bgCode}
+              ,DEPT_CODE        = #{data.deptCode}
+              ,ACCT_CODE        = #{data.acctCode}
+              ,PROJECT_CODE     = #{data.projectCode}
+              ,MTH_01           = #{data.mth01}
+              ,MTH_02           = #{data.mth02}
+              ,MTH_03           = #{data.mth03}
+              ,MTH_04           = #{data.mth04}
+              ,MTH_05           = #{data.mth05}
+              ,MTH_06           = #{data.mth06}
+              ,MTH_07           = #{data.mth07}
+              ,MTH_08           = #{data.mth08}
+              ,MTH_09           = #{data.mth09}
+              ,MTH_10           = #{data.mth10}
+              ,MTH_11           = #{data.mth11}
+              ,MTH_12           = #{data.mth12}
+              ,BG_CODE_ID       = #{data.bgCodeId}
+              ,ATTRIBUTE10      = #{data.attribute10}
+              ,LAST_UPDATED_BY  = #{data.lastUpdatedBy}
+              ,LAST_UPDATE_DATE = SYSDATE
+              ,PROGRAM_ID       = #{data.programId}
+              ,TERMINAL_ID      = #{data.terminalId}
+        WHERE  OFFICE_ID     = #{data.officeId}
+        AND    BG_CODE       = #{data.bgCode}
+        AND    DEPT_CODE     = #{data.oriDeptCode}
+        AND    ACCT_CODE     = #{data.oriAcctCode}
+        AND    PROJECT_CODE  = #{data.projectCode}
+        AND    BG_YEAR       = #{data.bgYear}
+    </update>
+
+    <!-- ================================================= -->
+    <!-- 비용예산 삭제 (백업 후 삭제) -->
+    <!-- AS-IS: bgab101e0_mapper.xml#deleteHeader -->
+    <!-- ================================================= -->
+
+    <!-- 삭제 전 BG_DETAIL_DELETE로 백업 -->
+    <insert id="backupBeforeDelete"
+            parameterType="com.ocic.onerp.ma.budget.allocation.dto.request.ExpenseBudgetRegistData">
+        /* com.ocic.onerp.ma.budget.allocation.mapper.ExpenseBudgetRegistMapper.backupBeforeDelete : 삭제 전 백업 */
+        INSERT INTO BG_DETAIL_DELETE
+            (OFFICE_ID, BG_YEAR, BG_CODE, DEPT_CODE, ACCT_CODE, PROJECT_CODE
+            ,MTH_01, MTH_02, MTH_03, MTH_04, MTH_05, MTH_06
+            ,MTH_07, MTH_08, MTH_09, MTH_10, MTH_11, MTH_12
+            ,ATTRIBUTE1, ATTRIBUTE2, ATTRIBUTE3, ATTRIBUTE4, ATTRIBUTE5
+            ,ATTRIBUTE6, ATTRIBUTE7, ATTRIBUTE8, ATTRIBUTE9, ATTRIBUTE10
+            ,CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE
+            ,PROGRAM_ID, TERMINAL_ID, BASIC_UPLOAD, BG_CODE_ID)
+        SELECT OFFICE_ID, BG_YEAR, BG_CODE, DEPT_CODE, ACCT_CODE, PROJECT_CODE
+              ,MTH_01, MTH_02, MTH_03, MTH_04, MTH_05, MTH_06
+              ,MTH_07, MTH_08, MTH_09, MTH_10, MTH_11, MTH_12
+              ,ATTRIBUTE1, ATTRIBUTE2, ATTRIBUTE3, ATTRIBUTE4, ATTRIBUTE5
+              ,ATTRIBUTE6, ATTRIBUTE7, ATTRIBUTE8, ATTRIBUTE9
+              ,#{data.attribute10}
+              ,CREATED_BY, CREATION_DATE
+              ,#{data.lastUpdatedBy}, SYSDATE
+              ,#{data.programId}, #{data.terminalId}
+              ,BASIC_UPLOAD, BG_CODE_ID
+        FROM   BG_DETAIL
+        WHERE  BG_YEAR      = #{data.bgYear}
+        AND    BG_CODE      = #{data.bgCode}
+        AND    DEPT_CODE    = #{data.oriDeptCode}
+        AND    ACCT_CODE    = #{data.oriAcctCode}
+        AND    PROJECT_CODE = #{data.projectCode}
+    </insert>
+
+    <!-- 실제 삭제 -->
+    <delete id="deleteHeader"
+            parameterType="com.ocic.onerp.ma.budget.allocation.dto.request.ExpenseBudgetRegistData">
+        /* com.ocic.onerp.ma.budget.allocation.mapper.ExpenseBudgetRegistMapper.deleteHeader : 비용예산 삭제 */
+        DELETE FROM BG_DETAIL
+        WHERE  OFFICE_ID     = #{data.officeId}
+        AND    BG_CODE       = #{data.bgCode}
+        AND    DEPT_CODE     = #{data.oriDeptCode}
+        AND    ACCT_CODE     = #{data.oriAcctCode}
+        AND    PROJECT_CODE  = #{data.projectCode}
+        AND    BG_YEAR       = #{data.bgYear}
+    </delete>
+
+</mapper>
+

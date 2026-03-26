@@ -1,0 +1,227 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.fcm.gl.closing.popup.mapper.MtClosPopupMapper">
+
+  <!-- 월마감 팝업 월 목록 조회 -->
+  <select id="selectMtClosPopupMTList" resultType="com.ocic.onerp.fcm.gl.closing.popup.dto.response.MtClosPopupMTListResponse" parameterType="com.ocic.onerp.fcm.gl.closing.popup.dto.request.MtClosPopupSrchRequest">
+    /* com.ocic.onerp.fcm.gl.closing.popup.mapper.MtClosPopupMapper.selectMtClosPopupMTList : 월마감 팝업 월 목록 조회 */
+    SELECT P.OFFICE_ID
+          ,P.ACC_YEAR
+          ,P.PERIOD_NUM
+          ,P.PERIOD_NAME
+          ,P.DATE_F
+          ,P.DATE_T
+          ,P.ADJUST_FLAG
+          ,P.REAL_YEAR || P.REAL_MTH AS YYMM
+    FROM GL_PERIODS P
+    WHERE P.OFFICE_ID = #{request.officeId}
+      AND P.ACC_YEAR LIKE #{request.year}
+      AND COALESCE(P.ADJUST_FLAG, 'N') LIKE #{request.adjustFlag}
+    ORDER BY P.OFFICE_ID
+            ,P.ACC_YEAR
+            ,P.PERIOD_NUM
+  </select>
+
+  <!-- 월마감 GLG 삭제 -->
+  <delete id="deleteAcmthglg">
+    /* com.ocic.onerp.fcm.gl.closing.popup.mapper.MtClosPopupMapper.deleteAcmthglg : 월마감 GLG 삭제 */
+    DELETE FROM ACMTHGLG
+    WHERE OFFICE_ID = #{officeId}
+      AND YEAR || MTH BETWEEN #{realYmF} AND #{realYmT}
+      AND CASE WHEN #{dvs} = '%' THEN #{dvs} ELSE COALESCE(DVS, ' ') END LIKE #{dvs}
+      AND EXISTS (
+        SELECT 1
+        FROM ACMTHGLG
+        WHERE OFFICE_ID = #{officeId}
+          AND YEAR || MTH BETWEEN #{realYmF} AND #{realYmT}
+          AND CASE WHEN #{dvs} = '%' THEN #{dvs} ELSE COALESCE(DVS, ' ') END LIKE #{dvs}
+      )
+  </delete>
+
+  <!-- 월마감 SLG 삭제 -->
+  <delete id="deleteAcmthslg">
+    /* com.ocic.onerp.fcm.gl.closing.popup.mapper.MtClosPopupMapper.deleteAcmthslg : 월마감 SLG 삭제 */
+    DELETE FROM ACMTHSLG
+    WHERE OFFICE_ID = #{officeId}
+      AND YEAR || MTH BETWEEN #{realYmF} AND #{realYmT}
+      AND CASE WHEN #{dvs} = '%' THEN #{dvs} ELSE COALESCE(DVS, ' ') END LIKE #{dvs}
+      AND EXISTS (
+        SELECT 1
+        FROM ACMTHSLG
+        WHERE OFFICE_ID = #{officeId}
+          AND YEAR || MTH BETWEEN #{realYmF} AND #{realYmT}
+          AND CASE WHEN #{dvs} = '%' THEN #{dvs} ELSE COALESCE(DVS, ' ') END LIKE #{dvs}
+      )
+  </delete>
+
+  <!-- 월마감 SLG/GLG 데이터 조회 (P_ACCT_MTH_SLG_GLG_NEW용) -->
+  <select id="selectAcmthSlgGlgData" resultType="java.util.HashMap">
+    /* com.ocic.onerp.fcm.gl.closing.popup.mapper.MtClosPopupMapper.selectAcmthSlgGlgData : 월마감 SLG/GLG 데이터 조회 */
+    SELECT D.DVS AS dvs
+          ,D.ACC_CODE AS accCode
+          ,CASE WHEN COALESCE(A.ACC_MGMT_LVL, '0') = '0' THEN ' '
+                WHEN COALESCE(A.ACC_MGMT_LVL, '0') = '3' THEN ' '
+                ELSE COALESCE(D.ACC_MGMT_NBR1, ' ') END AS mgmt1
+          ,CASE WHEN COALESCE(A.ACC_MGMT_LVL, '0') = '0' THEN ' '
+                WHEN COALESCE(A.ACC_MGMT_LVL, '0') = '1' THEN ' '
+                ELSE COALESCE(D.ACC_MGMT_NBR2, ' ') END AS mgmt2
+          ,CASE WHEN D.DR_CR_TYPE = 'D' THEN COALESCE(D.OCCUR_AMT_FR, 0) ELSE 0 END AS drQty
+          ,CASE WHEN D.DR_CR_TYPE = 'D' THEN COALESCE(D.OCCUR_AMT, 0) ELSE 0 END AS drAmt
+          ,CASE WHEN D.DR_CR_TYPE = 'C' THEN COALESCE(D.OCCUR_AMT_FR, 0) ELSE 0 END AS crQty
+          ,CASE WHEN D.DR_CR_TYPE = 'C' THEN COALESCE(D.OCCUR_AMT, 0) ELSE 0 END AS crAmt
+          ,COALESCE(D.CURR, ' ') AS unit
+          ,COALESCE(D.ORG_ID, ' ') AS orgId
+    FROM ACACKSLPD D
+    INNER JOIN ACACKSLPH H ON D.SLP_HEADER_ID = H.SLP_HEADER_ID
+    LEFT JOIN ACACCCDE A ON D.ACC_CODE = A.ACC_CODE
+    WHERE D.BLT_OFFICE_ID = #{officeId}
+      AND SUBSTR(D.BLT_DATE_ACK_SLP, 1, 6) = #{year} || #{mth}
+      AND H.EXPTN_TGT = 'Y'
+      AND CASE WHEN #{dvs} = '%' THEN #{dvs} ELSE COALESCE(D.DVS, ' ') END LIKE #{dvs}
+    ORDER BY D.ACC_CODE
+  </select>
+
+  <!-- 월마감 SLG 존재 여부 확인 -->
+  <select id="countAcmthslg" resultType="int">
+    /* com.ocic.onerp.fcm.gl.closing.popup.mapper.MtClosPopupMapper.countAcmthslg : 월마감 SLG 존재 여부 확인 */
+    SELECT COUNT(*)
+    FROM ACMTHSLG
+    WHERE OFFICE_ID = #{officeId}
+      AND YEAR = #{year}
+      AND MTH = #{mth}
+      AND COALESCE(DVS, ' ') = #{dvs}
+      AND ACC_CODE = #{accCode}
+      AND ACC_MGMT_NBR1 = #{accMgmtNbr1}
+      AND ACC_MGMT_NBR2 = #{accMgmtNbr2}
+  </select>
+
+  <!-- 월마감 SLG 삽입 -->
+  <insert id="insertAcmthslg">
+    /* com.ocic.onerp.fcm.gl.closing.popup.mapper.MtClosPopupMapper.insertAcmthslg : 월마감 SLG 삽입 */
+    INSERT INTO ACMTHSLG (
+      OFFICE_ID, YEAR, MTH, DVS, ACC_CODE, ACC_MGMT_NBR1, ACC_MGMT_NBR2,
+      UNIT, DR_QTY, DR_AMT, CR_QTY, CR_AMT, ORG_ID,
+      CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE, PROGRAM_ID, TERMINAL_ID
+    ) VALUES (
+      #{data.officeId}, #{data.year}, #{data.mth}, #{data.dvs}, #{data.accCode}, #{data.accMgmtNbr1}, #{data.accMgmtNbr2},
+      #{data.unit}, #{data.drQty}, #{data.drAmt}, #{data.crQty}, #{data.crAmt}, #{data.orgId},
+      #{data.userId}, SYSDATE, #{data.userId}, SYSDATE, #{data.programId}, #{data.terminalId}
+    )
+  </insert>
+
+  <!-- 월마감 SLG 업데이트 -->
+  <update id="updateAcmthslg">
+    /* com.ocic.onerp.fcm.gl.closing.popup.mapper.MtClosPopupMapper.updateAcmthslg : 월마감 SLG 업데이트 */
+    UPDATE ACMTHSLG
+    SET DR_QTY = COALESCE(DR_QTY, 0) + #{data.drQty}
+       ,DR_AMT = COALESCE(DR_AMT, 0) + #{data.drAmt}
+       ,CR_QTY = COALESCE(CR_QTY, 0) + #{data.crQty}
+       ,CR_AMT = COALESCE(CR_AMT, 0) + #{data.crAmt}
+       ,LAST_UPDATED_BY = #{data.userId}
+       ,LAST_UPDATE_DATE = SYSDATE
+    WHERE OFFICE_ID = #{data.officeId}
+      AND YEAR = #{data.year}
+      AND MTH = #{data.mth}
+      AND DVS = #{data.dvs}
+      AND ACC_CODE = #{data.accCode}
+      AND ACC_MGMT_NBR1 = #{data.accMgmtNbr1}
+      AND ACC_MGMT_NBR2 = #{data.accMgmtNbr2}
+  </update>
+
+  <!-- 월마감 GLG 존재 여부 확인 -->
+  <select id="countAcmthglg" resultType="int">
+    /* com.ocic.onerp.fcm.gl.closing.popup.mapper.MtClosPopupMapper.countAcmthglg : 월마감 GLG 존재 여부 확인 */
+    SELECT COUNT(*)
+    FROM ACMTHGLG
+    WHERE OFFICE_ID = #{officeId}
+      AND YEAR = #{year}
+      AND MTH = #{mth}
+      AND DVS = #{dvs}
+      AND ACC_CODE = #{accCode}
+  </select>
+
+  <!-- 월마감 GLG 삽입 -->
+  <insert id="insertAcmthglg">
+    /* com.ocic.onerp.fcm.gl.closing.popup.mapper.MtClosPopupMapper.insertAcmthglg : 월마감 GLG 삽입 */
+    INSERT INTO ACMTHGLG (
+      OFFICE_ID, YEAR, MTH, DVS, ACC_CODE,
+      DR_AMT, CR_AMT, DR_AMT_CASH, CR_AMT_CASH, DR_AMT_OTHER, CR_AMT_OTHER, ORG_ID,
+      CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE, PROGRAM_ID, TERMINAL_ID
+    ) VALUES (
+      #{data.officeId}, #{data.year}, #{data.mth}, #{data.dvs}, #{data.accCode},
+      #{data.drAmt}, #{data.crAmt}, #{data.drAmtCash}, #{data.crAmtCash}, #{data.drAmtOther}, #{data.crAmtOther}, #{data.orgId},
+      #{data.userId}, SYSDATE, #{data.userId}, SYSDATE, #{data.programId}, #{data.terminalId}
+    )
+  </insert>
+
+  <!-- 월마감 GLG 업데이트 -->
+  <update id="updateAcmthglg">
+    /* com.ocic.onerp.fcm.gl.closing.popup.mapper.MtClosPopupMapper.updateAcmthglg : 월마감 GLG 업데이트 */
+    UPDATE ACMTHGLG
+    SET DR_AMT = COALESCE(DR_AMT, 0) + #{data.drAmt}
+       ,CR_AMT = COALESCE(CR_AMT, 0) + #{data.crAmt}
+       ,DR_AMT_OTHER = COALESCE(DR_AMT_OTHER, 0) + #{data.drAmtOther}
+       ,CR_AMT_OTHER = COALESCE(CR_AMT_OTHER, 0) + #{data.crAmtOther}
+       ,LAST_UPDATED_BY = #{data.userId}
+       ,LAST_UPDATE_DATE = SYSDATE
+    WHERE OFFICE_ID = #{data.officeId}
+      AND YEAR = #{data.year}
+      AND MTH = #{data.mth}
+      AND DVS = #{data.dvs}
+      AND ACC_CODE = #{data.accCode}
+  </update>
+
+  <!-- 월마감 SLG 상위 계정 코드 조회 (P_ACCT_SUM_HIGH_SLG_NEW용) -->
+  <select id="selectAcmthslgForHigh" resultType="java.util.HashMap">
+    /* com.ocic.onerp.fcm.gl.closing.popup.mapper.MtClosPopupMapper.selectAcmthslgForHigh : 월마감 SLG 상위 계정 코드 조회 */
+    SELECT DVS AS dvs
+          ,ACC_CODE AS accCode
+          ,COALESCE(ACC_MGMT_NBR1, ' ') AS accMgmtNbr1
+          ,COALESCE(ACC_MGMT_NBR2, ' ') AS accMgmtNbr2
+          ,COALESCE(UNIT, ' ') AS unit
+          ,COALESCE(DR_QTY, 0) AS drQty
+          ,COALESCE(DR_AMT, 0) AS drAmt
+          ,COALESCE(CR_QTY, 0) AS crQty
+          ,COALESCE(CR_AMT, 0) AS crAmt
+          ,COALESCE(ORG_ID, ' ') AS orgId
+    FROM ACMTHSLG
+    WHERE OFFICE_ID = #{officeId}
+      AND YEAR = #{year}
+      AND MTH = #{mth}
+      AND DVS LIKE #{dvs}
+  </select>
+
+  <!-- 계정 상위 코드 조회 -->
+  <select id="selectHighAccCode" resultType="java.util.HashMap">
+    /* com.ocic.onerp.fcm.gl.closing.popup.mapper.MtClosPopupMapper.selectHighAccCode : 계정 상위 코드 조회 */
+    SELECT COALESCE(HIGH_ACC_CODE1, '') AS highAccCode1
+          ,COALESCE(HIGH_ACC_CODE2, '') AS highAccCode2
+          ,COALESCE(HIGH_ACC_CODE3, '') AS highAccCode3
+          ,COALESCE(HIGH_ACC_CODE4, '') AS highAccCode4
+          ,COALESCE(HIGH_ACC_CODE5, '') AS highAccCode5
+    FROM ACACCCDE
+    WHERE OFFICE_ID = #{rspnOfficeId}
+      AND ACC_CODE = #{accCode}
+  </select>
+
+  <!-- 월마감 GLG 상위 계정 코드 조회 (P_ACCT_SUM_HIGH_GLG_NEW용) -->
+  <select id="selectAcmthglgForHigh" resultType="java.util.HashMap">
+    /* com.ocic.onerp.fcm.gl.closing.popup.mapper.MtClosPopupMapper.selectAcmthglgForHigh : 월마감 GLG 상위 계정 코드 조회 */
+    SELECT DVS AS dvs
+          ,ACC_CODE AS accCode
+          ,COALESCE(ORG_ID, ' ') AS orgId
+          ,COALESCE(DR_AMT, 0) AS drAmt
+          ,COALESCE(CR_AMT, 0) AS crAmt
+          ,COALESCE(DR_AMT_CASH, 0) AS drAmtCash
+          ,COALESCE(CR_AMT_CASH, 0) AS crAmtCash
+          ,COALESCE(DR_AMT_OTHER, 0) AS drAmtOther
+          ,COALESCE(CR_AMT_OTHER, 0) AS crAmtOther
+    FROM ACMTHGLG
+    WHERE OFFICE_ID = #{officeId}
+      AND YEAR = #{year}
+      AND MTH = #{mth}
+      AND DVS LIKE #{dvs}
+  </select>
+
+</mapper>
+

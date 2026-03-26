@@ -1,0 +1,767 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : PermissionMapper.xml (system-service)
+  설명        : 권한 관리 MyBatis 매퍼 XML 파일
+  변경이력    :
+  - 2025.11.24 : ckkim (최초작성)
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.system.pgm.access.permission.mapper.PermissionMapper">
+
+    <resultMap id="RoleDtoResultMap" type="com.ocic.onerp.system.pgm.access.permission.dto.RoleDto">
+        <result property="systemId" column="SYSTEM_ID" />
+        <result property="roleNo" column="ROLE_NO" />
+        <result property="roleType" column="ROLE_TYPE" />
+        <result property="roleTypeName" column="ROLE_TYPE_NAME" />
+        <result property="parentRoleNo" column="PARENT_ROLE_NO" />
+        <result property="roleName" column="ROLE_NAME" />
+        <result property="sort" column="SORT" />
+        <result property="defaultRoleYn" column="DEFAULT_ROLE_YN" />
+        <result property="level" column="LEVEL" />
+        <result property="childChk" column="CHILD_CHK" />
+        <result property="createdBy" column="CREATED_BY" />
+        <result property="creationDate" column="CREATION_DATE" />
+        <result property="lastUpdatedBy" column="LAST_UPDATED_BY" />
+        <result property="lastUpdateDate" column="LAST_UPDATE_DATE" />
+        <result property="programId" column="PROGRAM_ID" />
+        <result property="terminalId" column="TERMINAL_ID" />
+    </resultMap>
+
+    <resultMap id="RoleUserDtoResultMap" type="com.ocic.onerp.system.pgm.access.permission.dto.RoleUserDto">
+        <result property="systemId" column="SYSTEM_ID" />
+        <result property="roleNo" column="ROLE_NO" />
+        <result property="typeId" column="TYPE_ID" />
+        <result property="typeName" column="TYPE_NAME" />
+        <result property="roleType" column="ROLE_TYPE" />
+        <result property="deptName" column="DEPT_NAME" />
+        <result property="createdBy" column="CREATED_BY" />
+        <result property="creationDate" column="CREATION_DATE" />
+        <result property="lastUpdatedBy" column="LAST_UPDATED_BY" />
+        <result property="lastUpdateDate" column="LAST_UPDATE_DATE" />
+        <result property="programId" column="PROGRAM_ID" />
+        <result property="terminalId" column="TERMINAL_ID" />
+    </resultMap>
+
+    <resultMap id="RoleMenuDtoResultMap" type="com.ocic.onerp.system.pgm.access.permission.dto.RoleMenuDto">
+        <result property="systemId" column="SYSTEM_ID" />
+        <result property="roleNo" column="ROLE_NO" />
+        <result property="pgmNo" column="PGM_NO" />
+        <result property="parentPgmNo" column="PARENT_PGM_NO" />
+        <result property="pgmName" column="PGM_NAME" />
+        <result property="level" column="LEVEL" />
+        <result property="programPath" column="PROGRAM_PATH" />
+        <result property="isLeaf" column="IS_LEAF" />
+        <result property="createdBy" column="CREATED_BY" />
+        <result property="creationDate" column="CREATION_DATE" />
+        <result property="lastUpdatedBy" column="LAST_UPDATED_BY" />
+        <result property="lastUpdateDate" column="LAST_UPDATE_DATE" />
+        <result property="programId" column="PROGRAM_ID" />
+        <result property="terminalId" column="TERMINAL_ID" />
+    </resultMap>
+
+    <resultMap id="AuthTypeDtoResultMap" type="com.ocic.onerp.system.pgm.access.permission.dto.AuthTypeDto">
+        <result property="parentCode" column="PARENT_CODE" />
+        <result property="code" column="CODE" />
+        <result property="codeId" column="CODE_ID" />
+        <result property="codeName" column="CODE_NAME" />
+        <result property="name1" column="NAME1" />
+    </resultMap>
+
+    <resultMap id="RoleTypeHistDtoResultMap" type="com.ocic.onerp.system.pgm.access.permission.dto.RoleTypeHistDto">
+        <result property="systemId" column="SYSTEM_ID" />
+        <result property="roleNo" column="ROLE_NO" />
+        <result property="typeId" column="TYPE_ID" />
+        <result property="typeName" column="TYPE_NAME" />
+        <result property="roleType" column="ROLE_TYPE" />
+        <result property="description" column="DESCRIPTION" />
+        <result property="hisUser" column="HIS_USER" />
+        <result property="hisType" column="HIS_TYPE" />
+        <result property="hisDate" column="HIS_DATE" />
+        <result property="hisId" column="HIS_ID" />
+    </resultMap>
+
+    <resultMap id="RoleMenuHistDtoResultMap" type="com.ocic.onerp.system.pgm.access.permission.dto.RoleMenuHistDto">
+        <result property="systemId" column="SYSTEM_ID" />
+        <result property="roleNo" column="ROLE_NO" />
+        <result property="pgmNo" column="PGM_NO" />
+        <result property="description" column="DESCRIPTION" />
+        <result property="hisUser" column="HIS_USER" />
+        <result property="hisType" column="HIS_TYPE" />
+        <result property="hisDate" column="HIS_DATE" />
+        <result property="hisId" column="HIS_ID" />
+        <result property="pgmName" column="PGM_NAME" />
+        <result property="windowId" column="WINDOW_ID" />
+        <result property="pgmType" column="PGM_TYPE" />
+    </resultMap>
+
+    <resultMap id="RoleMenuWinObjDtoResultMap" type="com.ocic.onerp.system.pgm.access.permission.dto.RoleMenuWinObjDto">
+        <result property="systemId" column="SYSTEM_ID" />
+        <result property="roleNo" column="ROLE_NO" />
+        <result property="pgmNo" column="PGM_NO" />
+        <result property="objectId" column="OBJECT_ID" />
+        <result property="objectType" column="OBJECT_TYPE" />
+        <result property="objName" column="OBJ_NAME" />
+        <result property="roleEnabled" column="ROLE_ENABLED" />
+        <result property="retrieveEnabled" column="RETRIEVE_ENABLED" />
+        <result property="createEnabled" column="CREATE_ENABLED" />
+        <result property="updateEnabled" column="UPDATE_ENABLED" />
+        <result property="deleteEnabled" column="DELETE_ENABLED" />
+        <result property="createdBy" column="CREATED_BY" />
+        <result property="creationDate" column="CREATION_DATE" />
+        <result property="lastUpdatedBy" column="LAST_UPDATED_BY" />
+        <result property="lastUpdateDate" column="LAST_UPDATE_DATE" />
+        <result property="programId" column="PROGRAM_ID" />
+        <result property="terminalId" column="TERMINAL_ID" />
+    </resultMap>
+
+    <resultMap id="RoleMenuWinObjHistDtoResultMap" type="com.ocic.onerp.system.pgm.access.permission.dto.RoleMenuWinObjHistDto">
+        <result property="hisDate" column="HIS_DATE" />
+        <result property="hisType" column="HIS_TYPE" />
+        <result property="hisUser" column="HIS_USER" />
+        <result property="description" column="DESCRIPTION" />
+        <result property="systemId" column="SYSTEM_ID" />
+        <result property="roleNo" column="ROLE_NO" />
+        <result property="pgmNo" column="PGM_NO" />
+        <result property="objectId" column="OBJECT_ID" />
+        <result property="objectType" column="OBJECT_TYPE" />
+        <result property="objName" column="OBJ_NAME" />
+        <result property="roleEnabled" column="ROLE_ENABLED" />
+        <result property="retrieveEnabled" column="RETRIEVE_BTN" />
+        <result property="createEnabled" column="CREATE_BTN" />
+        <result property="updateEnabled" column="UPDATE_BTN" />
+        <result property="deleteEnabled" column="DELETE_BTN" />
+        <result property="createdBy" column="CREATED_BY" />
+        <result property="creationDate" column="CREATION_DATE" />
+        <result property="lastUpdatedBy" column="LAST_UPDATED_BY" />
+    </resultMap>
+
+    <!-- ========== 권한 타입 코드 조회 ========== -->
+    <select id="selectAuthType" resultMap="AuthTypeDtoResultMap">
+        SELECT
+            TYPE AS PARENT_CODE,
+            CODE,
+            CODE AS CODE_ID,
+            NAME1 AS CODE_NAME,
+            NAME1
+        FROM ONERP_CODES
+        WHERE OFFICE_ID = #{officeId}
+          AND TYPE = #{parentCode}
+          AND ENABLED_FLAG = 'Y'
+        ORDER BY ORDER_SEQ
+    </select>
+
+    <!-- ========== 권한(Role) 관리 ========== -->
+    <!-- 권한 목록 조회 (트리 구조) -->
+    <select id="selectRole" resultMap="RoleDtoResultMap" parameterType="com.ocic.onerp.system.pgm.access.permission.dto.request.RoleSearchRequest">
+        SELECT
+            LEVEL AS "LEVEL",
+            R1.SYSTEM_ID,
+            R1.ROLE_NO,
+            R1.PARENT_ROLE_NO,
+            R1.ROLE_TYPE,
+            C.NAME1 AS ROLE_TYPE_NAME,
+            R1.ROLE_NAME,
+            R1.SORT,
+            R1.DEFAULT_ROLE_YN,
+            CASE 
+                WHEN EXISTS (
+                    SELECT 1 FROM ONERP_ROLE TR2 
+                    WHERE TR2.SYSTEM_ID = R1.SYSTEM_ID 
+                      AND TR2.PARENT_ROLE_NO = R1.ROLE_NO
+                ) THEN 'Y' 
+                ELSE 'N' 
+            END AS CHILD_CHK,
+            R1.CREATED_BY,
+            R1.CREATION_DATE,
+            R1.LAST_UPDATED_BY,
+            R1.LAST_UPDATE_DATE,
+            R1.PROGRAM_ID,
+            R1.TERMINAL_ID
+        FROM ONERP_ROLE R1
+        LEFT JOIN ONERP_CODES C
+            ON R1.SYSTEM_ID = C.OFFICE_ID
+            AND C.TYPE = '00000005'
+            AND R1.ROLE_TYPE = C.CODE
+        WHERE R1.SYSTEM_ID = #{systemId}
+        START WITH R1.PARENT_ROLE_NO = #{topRoleNo}
+        CONNECT BY PRIOR R1.ROLE_NO = R1.PARENT_ROLE_NO
+          AND R1.SYSTEM_ID = #{systemId}
+        ORDER SIBLINGS BY R1.SORT, R1.ROLE_NO
+    </select>
+
+    <!-- 권한 상세 조회 -->
+    <select id="selectRoleByRoleNo" resultMap="RoleDtoResultMap">
+        SELECT
+            R1.SYSTEM_ID,
+            R1.ROLE_NO,
+            R1.ROLE_TYPE,
+            C.NAME1 AS ROLE_TYPE_NAME,
+            R1.PARENT_ROLE_NO,
+            R1.ROLE_NAME,
+            R1.SORT,
+            R1.DEFAULT_ROLE_YN,
+            CASE 
+                WHEN EXISTS (
+                    SELECT 1 FROM ONERP_ROLE R2 
+                    WHERE R2.SYSTEM_ID = R1.SYSTEM_ID 
+                      AND R2.PARENT_ROLE_NO = R1.ROLE_NO
+                ) THEN 'Y' 
+                ELSE 'N' 
+            END AS CHILD_CHK,
+            R1.CREATED_BY,
+            R1.CREATION_DATE,
+            R1.LAST_UPDATED_BY,
+            R1.LAST_UPDATE_DATE,
+            R1.PROGRAM_ID,
+            R1.TERMINAL_ID
+        FROM ONERP_ROLE R1
+        LEFT JOIN ONERP_CODES C
+            ON R1.SYSTEM_ID = C.OFFICE_ID
+            AND C.TYPE = '00000005'
+            AND R1.ROLE_TYPE = C.CODE
+        WHERE R1.SYSTEM_ID = #{systemId}
+          AND R1.ROLE_NO = #{roleNo}
+    </select>
+
+    <!-- 권한 등록 -->
+    <insert id="insertRole" parameterType="com.ocic.onerp.system.pgm.access.permission.dto.RoleDto">
+        INSERT INTO ONERP_ROLE (
+            SYSTEM_ID, ROLE_NO, ROLE_TYPE, PARENT_ROLE_NO, ROLE_NAME, SORT, DEFAULT_ROLE_YN,
+            CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE,
+            PROGRAM_ID, TERMINAL_ID
+        ) VALUES (
+            #{systemId}, #{roleNo}, #{roleType}, #{parentRoleNo}, #{roleName}, 
+            COALESCE(#{sort}, 0), COALESCE(#{defaultRoleYn}, 'N'),
+            COALESCE(#{createdBy}, 'SYSTEM'), CURRENT_TIMESTAMP,
+            COALESCE(#{lastUpdatedBy}, 'SYSTEM'), CURRENT_TIMESTAMP,
+            COALESCE(#{programId}, 'SYSTEM-SERVICE'), COALESCE(#{terminalId}, 'LOCAL')
+        )
+    </insert>
+
+    <!-- 권한 수정 -->
+    <update id="updateRole" parameterType="com.ocic.onerp.system.pgm.access.permission.dto.RoleDto">
+        UPDATE ONERP_ROLE
+        SET
+            ROLE_TYPE = #{roleType},
+            PARENT_ROLE_NO = #{parentRoleNo},
+            ROLE_NAME = #{roleName},
+            SORT = #{sort},
+            DEFAULT_ROLE_YN = #{defaultRoleYn},
+            LAST_UPDATED_BY = COALESCE(#{lastUpdatedBy}, 'SYSTEM'),
+            LAST_UPDATE_DATE = CURRENT_TIMESTAMP,
+            PROGRAM_ID = COALESCE(#{programId}, 'SYSTEM-SERVICE'),
+            TERMINAL_ID = COALESCE(#{terminalId}, 'LOCAL')
+        WHERE SYSTEM_ID = #{systemId}
+          AND ROLE_NO = #{roleNo}
+    </update>
+
+    <!-- 권한명 변경 -->
+    <update id="updateRoleName">
+        UPDATE ONERP_ROLE
+        SET
+            ROLE_NAME = #{roleName},
+            LAST_UPDATED_BY = 'SYSTEM',
+            LAST_UPDATE_DATE = CURRENT_TIMESTAMP,
+            PROGRAM_ID = 'SYSTEM-SERVICE',
+            TERMINAL_ID = 'LOCAL'
+        WHERE SYSTEM_ID = #{systemId}
+          AND ROLE_NO = #{roleNo}
+    </update>
+
+    <!-- 권한 삭제 -->
+    <delete id="deleteRole">
+        DELETE FROM ONERP_ROLE
+        WHERE SYSTEM_ID = #{systemId}
+          AND ROLE_NO = #{roleNo}
+    </delete>
+
+    <!-- 권한 복사 -->
+    <insert id="insertRoleCopy">
+        INSERT INTO ONERP_ROLE (
+            SYSTEM_ID, ROLE_NO, ROLE_TYPE, PARENT_ROLE_NO, ROLE_NAME, SORT, DEFAULT_ROLE_YN,
+            CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE,
+            PROGRAM_ID, TERMINAL_ID
+        )
+        SELECT
+            SYSTEM_ID,
+            (SELECT TO_CHAR(COALESCE(MAX(TO_NUMBER(ROLE_NO)), 0) + 1, 'FM0000000000') FROM ONERP_ROLE WHERE SYSTEM_ID = #{systemId}) AS ROLE_NO,
+            ROLE_TYPE,
+            PARENT_ROLE_NO,
+            ROLE_NAME || '_COPY',
+            SORT,
+            'N' AS DEFAULT_ROLE_YN,
+            #{userId} AS CREATED_BY,
+            CURRENT_TIMESTAMP,
+            #{userId} AS LAST_UPDATED_BY,
+            CURRENT_TIMESTAMP,
+            'SYSTEM-SERVICE' AS PROGRAM_ID,
+            'LOCAL' AS TERMINAL_ID
+        FROM ONERP_ROLE
+        WHERE SYSTEM_ID = #{systemId}
+          AND ROLE_NO = #{roleNo}
+    </insert>
+
+    <!-- 최대 권한번호 조회 -->
+    <select id="getMaxRoleNo" resultType="String">
+        SELECT TO_CHAR(MAX(TO_NUMBER(ROLE_NO)) + 1, 'FM0000000000') AS ROLE_NO
+        FROM ONERP_ROLE
+        WHERE SYSTEM_ID = #{systemId}
+    </select>
+
+    <!-- 하위 권한 존재 여부 확인 -->
+    <select id="countChildRole" resultType="int">
+        SELECT COUNT(*)
+        FROM ONERP_ROLE
+        WHERE SYSTEM_ID = #{systemId}
+          AND PARENT_ROLE_NO = #{roleNo}
+    </select>
+
+    <!-- ========== 권한 사용자(RoleUser) 관리 ========== -->
+    <!-- 권한별 사용자 목록 조회 -->
+    <select id="selectRoleUserList" resultMap="RoleUserDtoResultMap">
+        SELECT
+            ORT.SYSTEM_ID,
+            ORT.ROLE_NO,
+            ORT.TYPE_ID,
+            ORT.TYPE_NAME,
+            ORT.ROLE_TYPE,
+            D.DEPT_NME AS DEPT_NAME,
+            ORT.CREATED_BY,
+            ORT.CREATION_DATE,
+            ORT.LAST_UPDATED_BY,
+            ORT.LAST_UPDATE_DATE,
+            ORT.PROGRAM_ID,
+            ORT.TERMINAL_ID
+        FROM ONERP_ROLE_TYPE ORT
+        LEFT JOIN PF_EMPLOYEE E
+            ON ORT.SYSTEM_ID = E.OFFICE_ID
+            AND ORT.TYPE_ID = E.EMP_CODE
+        LEFT JOIN CMDEPTCD D
+            ON E.OFFICE_ID = D.OFFICE_ID
+            AND E.DEPT_CODE = D.DEPT_CDE
+        WHERE ORT.SYSTEM_ID = #{systemId}
+          AND ORT.ROLE_NO = #{roleNo}
+        ORDER BY ORT.TYPE_ID
+    </select>
+
+    <!-- 권한 사용자 등록 -->
+    <insert id="insertRoleUser" parameterType="com.ocic.onerp.system.pgm.access.permission.dto.RoleUserDto">
+        INSERT INTO ONERP_ROLE_TYPE (
+            SYSTEM_ID, ROLE_NO, TYPE_ID, TYPE_NAME, ROLE_TYPE,
+            CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE,
+            PROGRAM_ID, TERMINAL_ID
+        ) VALUES (
+            #{systemId}, #{roleNo}, #{typeId}, #{typeName}, #{roleType},
+            COALESCE(#{createdBy}, 'SYSTEM'), CURRENT_TIMESTAMP,
+            COALESCE(#{lastUpdatedBy}, 'SYSTEM'), CURRENT_TIMESTAMP,
+            COALESCE(#{programId}, 'SYSTEM-SERVICE'), COALESCE(#{terminalId}, 'LOCAL')
+        )
+    </insert>
+
+    <!-- 권한 사용자 삭제 -->
+    <delete id="deleteRoleUser">
+        DELETE FROM ONERP_ROLE_TYPE
+        WHERE SYSTEM_ID = #{systemId}
+          AND ROLE_NO = #{roleNo}
+          AND TYPE_ID = #{typeId}
+    </delete>
+
+    <!-- 권한 사용자 이력 저장 -->
+    <insert id="insertRoleTypeHist" parameterType="com.ocic.onerp.system.pgm.access.permission.dto.RoleTypeHistDto">
+        INSERT INTO ONERP_ROLE_TYPE_HIS (
+            HIS_DATE, HIS_TYPE, HIS_USER, DESCRIPTION,
+            SYSTEM_ID, ROLE_NO, TYPE_ID, TYPE_NAME, ROLE_TYPE,
+            CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE,
+            PROGRAM_ID, TERMINAL_ID, HIS_ID
+        )
+        SELECT
+            CURRENT_TIMESTAMP AS HIS_DATE,
+            #{hisType} AS HIS_TYPE,
+            #{hisUser} AS HIS_USER,
+            #{description} AS DESCRIPTION,
+            #{systemId} AS SYSTEM_ID,
+            #{roleNo} AS ROLE_NO,
+            #{typeId} AS TYPE_ID,
+            #{typeName} AS TYPE_NAME,
+            #{roleType} AS ROLE_TYPE,
+            COALESCE(#{createdBy}, 'SYSTEM') AS CREATED_BY,
+            CURRENT_TIMESTAMP,
+            COALESCE(#{lastUpdatedBy}, 'SYSTEM') AS LAST_UPDATED_BY,
+            CURRENT_TIMESTAMP,
+            COALESCE(#{programId}, 'SYSTEM-SERVICE') AS PROGRAM_ID,
+            COALESCE(#{terminalId}, 'LOCAL') AS TERMINAL_ID,
+            (SELECT COALESCE(MAX(HIS_ID), 0) + 1 FROM ONERP_ROLE_TYPE_HIS) AS HIS_ID
+        FROM DUAL
+    </insert>
+
+    <!-- 권한 사용자 이력 조회 -->
+    <select id="selectRoleTypeHist" resultMap="RoleTypeHistDtoResultMap">
+        SELECT
+            HIS_ID,
+            HIS_DATE,
+            HIS_TYPE,
+            HIS_USER,
+            DESCRIPTION,
+            SYSTEM_ID,
+            ROLE_NO,
+            TYPE_ID,
+            TYPE_NAME,
+            ROLE_TYPE
+        FROM ONERP_ROLE_TYPE_HIS
+        WHERE SYSTEM_ID = #{systemId}
+          AND ROLE_NO = #{roleNo}
+          <if test="hisType != null and hisType != ''">
+            AND HIS_TYPE = #{hisType}
+          </if>
+          <if test="dateFr != null and dateFr != ''">
+            AND TO_CHAR(HIS_DATE, 'YYYY-MM-DD') &gt;= #{dateFr}
+          </if>
+          <if test="dateTo != null and dateTo != ''">
+            AND TO_CHAR(HIS_DATE, 'YYYY-MM-DD') &lt;= #{dateTo}
+          </if>
+          <if test="description != null and description != ''">
+            AND (DESCRIPTION LIKE '%' || #{description} || '%' OR TYPE_NAME LIKE '%' || #{description} || '%')
+          </if>
+        ORDER BY HIS_DATE DESC
+    </select>
+
+    <!-- ========== 권한 메뉴(RoleMenu) 관리 ========== -->
+    <!-- 권한별 메뉴 목록 조회 (트리 구조) -->
+    <select id="selectRoleMenu" resultMap="RoleMenuDtoResultMap">
+        WITH RM_BASE AS (
+            SELECT /*+ MATERIALIZE */
+                SYSTEM_ID, ROLE_NO, PGM_NO,
+                MAX(CREATED_BY) AS CREATED_BY,
+                MAX(CREATION_DATE) AS CREATION_DATE,
+                MAX(LAST_UPDATED_BY) AS LAST_UPDATED_BY,
+                MAX(LAST_UPDATE_DATE) AS LAST_UPDATE_DATE,
+                MAX(PROGRAM_ID) AS PROGRAM_ID,
+                MAX(TERMINAL_ID) AS TERMINAL_ID
+            FROM ONERP_ROLE_MENU
+            WHERE SYSTEM_ID = #{systemId}
+              AND ROLE_NO = #{roleNo}
+            GROUP BY SYSTEM_ID, ROLE_NO, PGM_NO
+        ),
+        BRANCH_INFO AS (
+            SELECT /*+ MATERIALIZE */
+                DISTINCT PARENT_PGM_NO
+            FROM ONERP_MENU
+            WHERE SYSTEM_ID = #{systemId}
+              AND PARENT_PGM_NO IS NOT NULL
+        )
+        SELECT
+            LEVEL AS "LEVEL",
+            RM.SYSTEM_ID,
+            RM.ROLE_NO,
+            M.PGM_NO,
+            M.PARENT_PGM_NO,
+            M.PGM_NAME,
+            M.PATH AS PROGRAM_PATH,
+            CASE WHEN B.PARENT_PGM_NO IS NOT NULL THEN 'N' ELSE 'Y' END AS IS_LEAF,
+            RM.CREATED_BY,
+            RM.CREATION_DATE,
+            RM.LAST_UPDATED_BY,
+            RM.LAST_UPDATE_DATE,
+            RM.PROGRAM_ID,
+            RM.TERMINAL_ID
+        FROM ONERP_MENU M
+        INNER JOIN RM_BASE RM 
+            ON M.SYSTEM_ID = RM.SYSTEM_ID 
+            AND M.PGM_NO = RM.PGM_NO
+        LEFT JOIN BRANCH_INFO B 
+            ON M.PGM_NO = B.PARENT_PGM_NO
+        START WITH M.PARENT_PGM_NO = COALESCE(#{pgmNo}, '90000')
+        CONNECT BY PRIOR M.PGM_NO = M.PARENT_PGM_NO
+               AND PRIOR M.SYSTEM_ID = M.SYSTEM_ID
+        ORDER SIBLINGS BY M.SORT, M.PGM_NO
+    </select>
+
+    <!-- 권한 메뉴 등록 -->
+    <insert id="insertRoleMenu" parameterType="com.ocic.onerp.system.pgm.access.permission.dto.RoleMenuDto">
+        MERGE INTO ONERP_ROLE_MENU T
+        USING DUAL
+        ON (T.SYSTEM_ID = #{systemId} AND T.ROLE_NO = #{roleNo} AND T.PGM_NO = #{pgmNo})
+        WHEN NOT MATCHED THEN
+            INSERT (
+                SYSTEM_ID, ROLE_NO, PGM_NO,
+                CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE,
+                PROGRAM_ID, TERMINAL_ID
+            ) VALUES (
+                #{systemId}, #{roleNo}, #{pgmNo},
+                COALESCE(#{createdBy}, 'SYSTEM'), CURRENT_TIMESTAMP,
+                COALESCE(#{lastUpdatedBy}, 'SYSTEM'), CURRENT_TIMESTAMP,
+                COALESCE(#{programId}, 'SYSTEM-SERVICE'), COALESCE(#{terminalId}, 'LOCAL')
+            )
+    </insert>
+
+    <!-- 권한 메뉴 삭제 -->
+    <delete id="deleteRoleMenu">
+        DELETE FROM ONERP_ROLE_MENU
+        WHERE SYSTEM_ID = #{systemId}
+          AND ROLE_NO = #{roleNo}
+          AND PGM_NO = #{pgmNo}
+    </delete>
+
+    <!-- 권한 메뉴 이력 저장 -->
+    <insert id="insertRoleMenuHist" parameterType="com.ocic.onerp.system.pgm.access.permission.dto.RoleMenuHistDto">
+        INSERT INTO ONERP_ROLE_MENU_HIS (
+            HIS_DATE, HIS_TYPE, HIS_USER, DESCRIPTION,
+            SYSTEM_ID, ROLE_NO, PGM_NO,
+            CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE,
+            PROGRAM_ID, TERMINAL_ID, HIS_ID
+        )
+        SELECT
+            CURRENT_TIMESTAMP AS HIS_DATE,
+            #{hisType} AS HIS_TYPE,
+            #{hisUser} AS HIS_USER,
+            #{description} AS DESCRIPTION,
+            #{systemId} AS SYSTEM_ID,
+            #{roleNo} AS ROLE_NO,
+            #{pgmNo} AS PGM_NO,
+            COALESCE(#{createdBy}, 'SYSTEM') AS CREATED_BY,
+            CURRENT_TIMESTAMP,
+            COALESCE(#{lastUpdatedBy}, 'SYSTEM') AS LAST_UPDATED_BY,
+            CURRENT_TIMESTAMP,
+            COALESCE(#{programId}, 'SYSTEM-SERVICE') AS PROGRAM_ID,
+            COALESCE(#{terminalId}, 'LOCAL') AS TERMINAL_ID,
+            (SELECT COALESCE(MAX(HIS_ID), 0) + 1 FROM ONERP_ROLE_MENU_HIS) AS HIS_ID
+        FROM DUAL
+    </insert>
+
+    <!-- 권한 메뉴 이력 조회 -->
+    <select id="selectRoleMenuHist" resultMap="RoleMenuHistDtoResultMap">
+        SELECT
+            H.HIS_ID,
+            H.HIS_DATE,
+            H.HIS_TYPE,
+            H.HIS_USER,
+            H.DESCRIPTION,
+            H.SYSTEM_ID,
+            H.ROLE_NO,
+            H.PGM_NO,
+            M.PGM_NAME,
+            M.PATH AS WINDOW_ID,
+            M.PGM_TYPE
+        FROM ONERP_ROLE_MENU_HIS H
+        LEFT JOIN ONERP_MENU M
+            ON H.SYSTEM_ID = M.SYSTEM_ID
+            AND H.PGM_NO = M.PGM_NO
+        WHERE H.SYSTEM_ID = #{systemId}
+          AND H.ROLE_NO = #{roleNo}
+          <if test="hisType != null and hisType != ''">
+            AND H.HIS_TYPE = #{hisType}
+          </if>
+          <if test="dateFr != null and dateFr != ''">
+            AND TO_CHAR(H.HIS_DATE, 'YYYY-MM-DD') &gt;= #{dateFr}
+          </if>
+          <if test="dateTo != null and dateTo != ''">
+            AND TO_CHAR(H.HIS_DATE, 'YYYY-MM-DD') &lt;= #{dateTo}
+          </if>
+          <if test="description != null and description != ''">
+            AND (H.DESCRIPTION LIKE '%' || #{description} || '%' OR M.PGM_NAME LIKE '%' || #{description} || '%')
+          </if>
+        ORDER BY H.HIS_DATE DESC
+    </select>
+    
+    <!-- 사용자 추가를 위한 사용자 조회 -->
+    <select id="selectUserPick" resultType="com.ocic.onerp.system.pgm.access.permission.dto.UserPickDto">
+        SELECT
+            E.EMP_CODE AS empCode,
+            E.EMP_NAME AS empName,
+            D.DEPT_NME AS deptName
+        FROM PF_EMPLOYEE E
+        LEFT JOIN CMDEPTCD D
+            ON E.OFFICE_ID = D.OFFICE_ID
+            AND E.DEPT_CODE = D.DEPT_CDE
+        WHERE E.OFFICE_ID = #{systemId}
+          AND E.USE_YN = 'Y'
+          <if test="searchText != null and searchText != ''">
+            AND (E.EMP_CODE LIKE '%' || #{searchText} || '%' OR E.EMP_NAME LIKE '%' || #{searchText} || '%')
+          </if>
+        ORDER BY E.EMP_NAME
+    </select>
+
+    <!-- 메뉴 설정을 위한 메뉴 선택 리스트 조회 -->
+    <select id="selectRoleMenuPick" resultType="com.ocic.onerp.system.pgm.access.permission.dto.MenuPickDto">
+        SELECT a.lvl as "level",
+               a.systemId as "systemId",
+               a.pgmNo as "pgmNo",
+               a.parentPgmNo as "parentPgmNo",
+               a.pgmName as "pgmName",
+               (SELECT COUNT(*) 
+                FROM ONERP_ROLE_MENU RM 
+                WHERE RM.SYSTEM_ID = a.systemId 
+                  AND RM.ROLE_NO = #{roleNo} 
+                  AND RM.PGM_NO = a.pgmNo) as "roleCount"
+        FROM (
+            SELECT LEVEL AS lvl,
+                menu.SYSTEM_ID AS systemId,
+                menu.PGM_NO AS pgmNo,
+                menu.PARENT_PGM_NO AS parentPgmNo,
+                menu.PGM_NAME AS pgmName,
+                menu.SORT AS sort
+            FROM ONERP_MENU menu
+            START WITH menu.PARENT_PGM_NO = '90000'
+                AND menu.SYSTEM_ID = #{systemId}
+            CONNECT BY PRIOR menu.PGM_NO = menu.PARENT_PGM_NO
+                AND menu.SYSTEM_ID = #{systemId}
+        ) a
+        ORDER BY a.lvl, a.sort
+    </select>
+
+    <!-- 버튼 권한 목록 조회 (전체 버튼 + 권한 정보) -->
+    <select id="selectRoleMenuWinObjList" resultMap="RoleMenuWinObjDtoResultMap">
+        SELECT
+            W.SYSTEM_ID,
+            #{roleNo} AS ROLE_NO,
+            W.PGM_NO,
+            W.OBJ_ID AS OBJECT_ID,
+            W.OBJ_TYPE AS OBJECT_TYPE,
+            W.OBJ_NAME,
+            COALESCE(RW.ROLE_ENABLED, 'N') AS ROLE_ENABLED,
+            COALESCE(RW.RETRIEVE_ENABLED, 'B') AS RETRIEVE_ENABLED,
+            COALESCE(RW.CREATE_ENABLED, 'B') AS CREATE_ENABLED,
+            COALESCE(RW.UPDATE_ENABLED, 'B') AS UPDATE_ENABLED,
+            COALESCE(RW.DELETE_ENABLED, 'B') AS DELETE_ENABLED
+        FROM ONERP_WINOBJ W
+        LEFT JOIN ONERP_ROLE_MENU_WINOBJ RW
+            ON W.SYSTEM_ID = RW.SYSTEM_ID
+            AND W.PGM_NO = RW.PGM_NO
+            AND W.OBJ_ID = RW.OBJECT_ID
+            AND RW.ROLE_NO = #{roleNo}
+        WHERE W.SYSTEM_ID = #{systemId}
+          AND W.PGM_NO = #{pgmNo}
+          AND W.USE_YN = 'Y'
+        ORDER BY W.OBJ_ID
+    </select>
+
+    <!-- 버튼 권한 저장 (Merge) -->
+    <update id="upsertRoleMenuWinObj" parameterType="com.ocic.onerp.system.pgm.access.permission.dto.RoleMenuWinObjDto">
+        MERGE INTO ONERP_ROLE_MENU_WINOBJ RW
+        USING DUAL
+           ON (RW.SYSTEM_ID = #{systemId} AND RW.ROLE_NO = #{roleNo} AND RW.PGM_NO = #{pgmNo} AND RW.OBJECT_ID = #{objectId})
+        WHEN MATCHED THEN
+            UPDATE SET
+                ROLE_ENABLED = #{roleEnabled},
+                RETRIEVE_ENABLED = #{retrieveEnabled},
+                CREATE_ENABLED = #{createEnabled},
+                UPDATE_ENABLED = #{updateEnabled},
+                DELETE_ENABLED = #{deleteEnabled},
+                LAST_UPDATED_BY = COALESCE(#{lastUpdatedBy}, 'SYSTEM'),
+                LAST_UPDATE_DATE = CURRENT_TIMESTAMP,
+                PROGRAM_ID = COALESCE(#{programId}, 'SYSTEM-SERVICE'),
+                TERMINAL_ID = COALESCE(#{terminalId}, 'LOCAL')
+        WHEN NOT MATCHED THEN
+            INSERT (
+                SYSTEM_ID, ROLE_NO, PGM_NO, OBJECT_ID, OBJECT_TYPE,
+                ROLE_ENABLED, RETRIEVE_ENABLED, CREATE_ENABLED, UPDATE_ENABLED, DELETE_ENABLED,
+                CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE,
+                PROGRAM_ID, TERMINAL_ID
+            ) VALUES (
+                #{systemId}, #{roleNo}, #{pgmNo}, #{objectId}, #{objectType},
+                #{roleEnabled}, #{retrieveEnabled}, #{createEnabled}, #{updateEnabled}, #{deleteEnabled},
+                COALESCE(#{createdBy}, 'SYSTEM'), CURRENT_TIMESTAMP,
+                COALESCE(#{lastUpdatedBy}, 'SYSTEM'), CURRENT_TIMESTAMP,
+                COALESCE(#{programId}, 'SYSTEM-SERVICE'), COALESCE(#{terminalId}, 'LOCAL')
+            )
+    </update>
+
+    <!-- 버튼 권한 이력 저장 -->
+    <insert id="insertRoleMenuWinObjHist" parameterType="com.ocic.onerp.system.pgm.access.permission.dto.RoleMenuWinObjHistDto">
+        INSERT INTO ONERP_ROLE_MENU_WINOBJ_HIS (
+            HIS_DATE, HIS_TYPE, HIS_USER, DESCRIPTION,
+            SYSTEM_ID, ROLE_NO, PGM_NO, OBJECT_ID, OBJECT_TYPE,
+            ROLE_ENABLED, RETRIEVE_BTN, CREATE_BTN, UPDATE_BTN, DELETE_BTN,
+            CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE,
+            PROGRAM_ID, TERMINAL_ID
+        )
+        SELECT
+            CURRENT_TIMESTAMP, #{hisType}, #{hisUser}, #{description},
+            #{systemId}, #{roleNo}, #{pgmNo}, #{objectId}, #{objectType},
+            #{roleEnabled}, #{retrieveEnabled}, #{createEnabled}, #{updateEnabled}, #{deleteEnabled},
+            COALESCE(#{createdBy}, 'SYSTEM'), CURRENT_TIMESTAMP,
+            COALESCE(#{lastUpdatedBy}, 'SYSTEM'), CURRENT_TIMESTAMP,
+            COALESCE(#{programId}, 'SYSTEM-SERVICE'), COALESCE(#{terminalId}, 'LOCAL')
+        FROM DUAL
+    </insert>
+
+    <!-- 버튼 권한 이력 조회 -->
+    <select id="selectRoleMenuWinObjHist" resultMap="RoleMenuWinObjHistDtoResultMap">
+        SELECT
+            H.HIS_DATE,
+            H.HIS_TYPE,
+            H.HIS_USER,
+            H.DESCRIPTION,
+            H.SYSTEM_ID,
+            H.ROLE_NO,
+            H.PGM_NO,
+            H.OBJECT_ID,
+            H.OBJECT_TYPE,
+            W.OBJ_NAME,
+            H.ROLE_ENABLED,
+            H.RETRIEVE_BTN,
+            H.CREATE_BTN,
+            H.UPDATE_BTN,
+            H.DELETE_BTN,
+            H.CREATED_BY,
+            H.CREATION_DATE,
+            H.LAST_UPDATED_BY
+        FROM ONERP_ROLE_MENU_WINOBJ_HIS H
+        LEFT JOIN ONERP_WINOBJ W
+            ON H.SYSTEM_ID = W.SYSTEM_ID
+            AND H.PGM_NO = W.PGM_NO
+            AND H.OBJECT_ID = W.OBJ_ID
+        WHERE H.SYSTEM_ID = #{systemId}
+          AND H.ROLE_NO = #{roleNo}
+          AND H.PGM_NO = #{pgmNo}
+          <if test="hisType != null and hisType != ''">
+            AND H.HIS_TYPE = #{hisType}
+          </if>
+          <if test="dateFr != null and dateFr != ''">
+            AND TO_CHAR(H.HIS_DATE, 'YYYY-MM-DD') &gt;= #{dateFr}
+          </if>
+          <if test="dateTo != null and dateTo != ''">
+            AND TO_CHAR(H.HIS_DATE, 'YYYY-MM-DD') &lt;= #{dateTo}
+          </if>
+          <if test="description != null and description != ''">
+            AND (H.DESCRIPTION LIKE '%' || #{description} || '%' OR W.OBJ_NAME LIKE '%' || #{description} || '%')
+          </if>
+        ORDER BY H.HIS_DATE DESC
+    </select>
+
+    <!-- 버튼 권한 목록 조회 (사용자 다중 권한 고려) -->
+    <select id="selectRoleMenuWinObjListByUserRoles" resultMap="RoleMenuWinObjDtoResultMap">
+        SELECT
+            W.SYSTEM_ID,
+            NULL AS ROLE_NO,
+            W.PGM_NO,
+            W.OBJ_ID AS OBJECT_ID,
+            W.OBJ_TYPE AS OBJECT_TYPE,
+            W.OBJ_NAME,
+            CASE WHEN EXISTS (
+                SELECT 1 
+                FROM ONERP_ROLE_MENU_WINOBJ RW 
+                WHERE RW.SYSTEM_ID = W.SYSTEM_ID 
+                  AND RW.PGM_NO = W.PGM_NO 
+                  AND RW.OBJECT_ID = W.OBJ_ID
+                  AND RW.ROLE_ENABLED = 'Y'
+                  AND RW.ROLE_NO IN 
+                  <foreach item="roleNo" collection="roleNos" open="(" separator="," close=")">
+                    #{roleNo}
+                  </foreach>
+            ) THEN 'Y' ELSE 'N' END AS ROLE_ENABLED,
+            'N' AS RETRIEVE_ENABLED,
+            'N' AS CREATE_ENABLED,
+            'N' AS UPDATE_ENABLED,
+            'N' AS DELETE_ENABLED
+        FROM ONERP_WINOBJ W
+        WHERE W.SYSTEM_ID = #{systemId}
+          AND W.PGM_NO = #{pgmNo}
+          AND W.USE_YN = 'Y'
+          AND W.VISIBLE_YN = 'Y'
+        ORDER BY W.OBJ_ID
+    </select>
+
+</mapper>
+

@@ -1,0 +1,315 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : NotePayableSlipRegistMapper.xml (fcm-service)
+  설명        : 자금관리 > 어음 > 지급어음 > 지급어음 전표등록 MyBatis Mapper XML
+  변경이력    :
+  - 2026.03.18 : 윤동수 (최초 작성)
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.tr.notes.notespayable.mapper.NotePayableSlipRegistMapper">
+
+    <sql id="selectColumns">
+        A.ISSUE_DATE
+        ,A.OFFICE_ID
+        ,A.NOTE_PAYABLE_ID
+        ,A.NOTE_PAYABLE_NUMBER
+        ,A.NOTE_PAYABLE_STATUS
+        ,A.CONFIRM_FLAG
+        ,A.NOTE_KIND
+        ,A.DEPARTMENT
+        ,A.PAY_PURPOSE
+        ,A.MATURE_DATE
+        ,A.VALUE_DATE
+        ,A.WITHDRAW_DATE
+        ,A.REMARK
+        ,A.ISSUE_AMOUNT
+        ,A.CLEARING_BANK
+        ,C.CDE_NME AS CLEARING_BANK_NM
+        ,B.CUSTNAME AS CUSTNAME
+--         ,A.LAST_UPDATE_DATE
+--         ,A.LAST_UPDATED_BY
+--         ,A.LAST_UPDATE_LOGIN
+--         ,A.CREATION_DATE
+--         ,A.CREATED_BY
+        ,A.NO_DATE
+--         ,A.VALUE_DATE AS GL_DATE
+        ,A.PAYMENT_ID
+        ,A.CUSTNO
+        ,A.TRANS_ID
+--         ,DECODE(A.TRANS_ID, NULL, NULL, H.BLT_DEPT_ACK_SLP||'-'||H.BLT_DATE_ACK_SLP||'-'||LTRIM(TO_CHAR(H.SER_ACK_SLP))) AS GL_SLIP_NO
+        ,A.ATTRIBUTE1 AS ACCT_NBR
+        ,A.DVS
+        ,A.ORG_ID
+        ,A.ATTRIBUTE8
+        ,CASE WHEN A.BASIC_UPLOAD = 'Y' THEN A.ATTRIBUTE9
+            ELSE F_GET_PAY_MTHD(A.OFFICE_ID, (SELECT D.CST_PAY_MTHD FROM ACCT.ACPAYMENT D WHERE D.PAYMENT_ID = A.PAYMENT_ID))
+        END AS PAY_MTH
+        ,F_GET_ORG_NAME(A.OFFICE_ID, A.ORG_ID) AS ORG_NAME
+    </sql>
+
+    <select
+            id="selectList"
+            resultType="com.ocic.onerp.tr.notes.notespayable.dto.response.NotePayableSlipRegistListResponse"
+            parameterType="com.ocic.onerp.tr.notes.notespayable.dto.request.NotePayableSlipRegistSearchRequest"
+    >
+        SELECT
+            <include refid="selectColumns"/>
+            ,NULL AS BLT_DEPT_ACK_SLP
+            ,NULL AS BLT_DATE_ACK_SLP
+            ,NULL AS SER_ACK_SLP
+            ,NULL AS EXPTN_TGT
+            ,NULL AS RN
+        FROM CTR_NOTE_PAYABLE A
+        LEFT JOIN CD_CUSTOMER B
+            ON A.OFFICE_ID = B.OFFICE_ID
+                AND A.CUSTNO = B.CUSTNO
+        LEFT JOIN CMETC C
+            ON C.ETC_CDE_TYPE = 'BNKCDE'
+                AND A.OFFICE_ID = C.OFFICE_ID
+                AND A.CLEARING_BANK = C.DTL_ETC_TYPE
+        WHERE
+            A.OFFICE_ID = #{asOfficeId}
+            AND A.CONFIRM_FLAG = 'Y'
+            AND A.MATURE_DATE_CONFIRM = 'Y'
+            AND A.TRANS_ID IS NULL
+            AND COALESCE(A.NOTE_PAYABLE_STATUS, 'N') != '결제'
+        <if test="asOrgId != null">
+            AND A.ORG_ID = #{asOrgId}
+        </if>
+        <if test="dateAsFrDate != null">
+            AND A.MATURE_DATE >= #{dateAsFrDate}
+        </if>
+        <if test="dateAsToDate != null">
+            AND A.MATURE_DATE <![CDATA[<]]> #{dateAsToDate}
+        </if>
+        <if test="likeAsNoteNum != null">
+            AND A.NOTE_PAYABLE_NUMBER LIKE #{likeAsNoteNum}
+        </if>
+        <if test="asDocument != null">
+            AND A.ATTRIBUTE8 = #{asDocument}
+        </if>
+        <if test="asCustno != null">
+            AND A.CUSTNO = #{asCustno}
+        </if>
+
+        UNION ALL
+
+        SELECT *
+        FROM (
+            SELECT
+                <include refid="selectColumns"/>
+                ,H.BLT_DEPT_ACK_SLP
+                ,H.BLT_DATE_ACK_SLP
+                ,H.SER_ACK_SLP
+                ,H.EXPTN_TGT
+                ,ROW_NUMBER() OVER(
+                    PARTITION BY
+                        A.TRANS_ID
+                        ORDER BY A.NOTE_PAYABLE_ID
+                    ) AS RN
+            FROM CTR_NOTE_PAYABLE A
+            INNER JOIN TR_ACACKSLPH H
+                ON A.TRANS_ID = H.SLP_HEADER_ID
+            LEFT JOIN CD_CUSTOMER B
+                ON A.OFFICE_ID = B.OFFICE_ID
+                    AND A.CUSTNO = B.CUSTNO
+            LEFT JOIN CMETC C
+                ON C.ETC_CDE_TYPE = 'BNKCDE'
+                    AND A.OFFICE_ID = C.OFFICE_ID
+                    AND A.CLEARING_BANK = C.DTL_ETC_TYPE
+            WHERE
+                A.OFFICE_ID = #{asOfficeId}
+                AND A.CONFIRM_FLAG = 'Y'
+                AND A.TRANS_ID IS NOT NULL
+                AND COALESCE(A.NOTE_PAYABLE_STATUS, 'N') = '결제'
+            <if test="asOrgId != null">
+                AND A.ORG_ID = #{asOrgId}
+            </if>
+            <if test="dateAsFrDate != null">
+                AND A.MATURE_DATE >= #{dateAsFrDate}
+            </if>
+            <if test="dateAsToDate != null">
+                AND A.MATURE_DATE <![CDATA[<]]> #{dateAsToDate}
+            </if>
+            <if test="likeAsNoteNum != null">
+                AND A.NOTE_PAYABLE_NUMBER LIKE #{likeAsNoteNum}
+            </if>
+            <if test="asDocument != null">
+                AND A.ATTRIBUTE8 = #{asDocument}
+            </if>
+            <if test="asCustno != null">
+                AND A.CUSTNO = #{asCustno}
+            </if>
+        ) T
+        WHERE T.RN = 1
+
+        ORDER BY MATURE_DATE, CUSTNAME
+    </select>
+
+    <select
+            id="selectCtrLoanPayableList"
+            resultType="com.ocic.onerp.tr.notes.notespayable.dto.response.CtrNotePayableDto"
+            parameterType="com.ocic.onerp.tr.notes.notespayable.dto.request.NotePayableSlipRegistSlipRequest"
+    >
+        SELECT *
+        FROM CTR_NOTE_PAYABLE
+        WHERE
+            OFFICE_ID = #{officeId}
+            AND TRANS_ID IS NULL
+            AND CONFIRM_FLAG = 'Y'
+            AND NOTE_PAYABLE_ID IN
+        <foreach item="item" collection="idList" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+    </select>
+
+    <select
+            id="selectTrInterfaceSequenceNextVal"
+            resultType="Long"
+            flushCache="true" useCache="false"
+    >
+        SELECT TR_INTERFACE_S.NEXTVAL FROM DUAL
+    </select>
+
+    <select
+            id="getAcpaymentInfo"
+            resultType="com.ocic.onerp.tr.notes.notespayable.dto.response.AcpaymentInfoResponse"
+    >
+        SELECT
+            A.MK_DEPT
+            ,A.ACC_CODE
+        FROM ACPAYMENT A
+        WHERE A.PAYMENT_ID = #{paymentId}
+    </select>
+
+    <select
+            id="getCmbankAccCode"
+            resultType="String"
+            parameterType="com.ocic.onerp.tr.notes.notespayable.dto.request.CmbankSelectDto"
+    >
+        SELECT
+            B.ACC_CODE
+        FROM CMBANK B
+        WHERE B.OFFIDE_ID = #{officeId}
+            AND B.BANK_CODE = #{bankCode}
+            AND B.ACC_NBR = #{accNbr}
+    </select>
+
+    <select
+            id="getRspnOffice"
+            resultType="String"
+    >
+        SELECT F_GET_RSPN_OFFICE(#{officeId}) FROM DUAL
+    </select>
+
+    <select
+            id="getTrLookups"
+            resultType="String"
+    >
+        SELECT F_GET_TR_LOOKUPS(#{officeId}, #{lookupType}) FROM DUAL
+    </select>
+
+    <select
+            id="getOrgCde"
+            resultType="String"
+    >
+        SELECT F_GET_ORG_CDE(#{officeId}, #{deptCde}) FROM DUAL
+    </select>
+
+    <select
+            id="getDvsCde"
+            resultType="String"
+    >
+        SELECT F_GET_DVS_CDE(#{officeId}, #{deptCde}) FROM DUAL
+    </select>
+
+    <select
+            id="getAcacccdeInfo"
+            resultType="com.ocic.onerp.tr.notes.notespayable.dto.response.AcacccdeInfoResponse"
+    >
+        SELECT
+            A.ACC_MGMT_NBR1_OPT
+            ,A.ACC_MGMT_NBR1_TYPE
+            ,A.ACC_MGMT_NBR2_OPT
+            ,A.ACC_MGMT_NBR2_TYPE
+        FROM ACACCCDE A
+        WHERE A.OFFICE_ID = #{officeId}
+            AND A.ACC_CODE = #{accCode}
+    </select>
+
+    <update
+            id="updateAfterCreateSlip"
+            parameterType="com.ocic.onerp.tr.notes.notespayable.dto.request.NotePayableSlipRegistSlipRequest"
+    >
+        UPDATE CTR_NOTE_PAYABLE
+        SET TRANS_ID = #{slpHeaderId},
+            VALUE_DATE = #{dateGlDate},
+            LAST_UPDATED_BY = #{lastUpdatedBy},
+            LAST_UPDATE_DATE = #{lastUpdateDate},
+            PROGRAM_ID = #{programId},
+            TERMINAL_ID = #{terminalId}
+        WHERE
+            OFFICE_ID = #{officeId}
+            AND TRANS_ID IS NULL
+            AND CONFIRM_FLAG = 'Y'
+            AND NOTE_PAYABLE_ID IN
+            <foreach item="item" collection="idList" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+    </update>
+
+    <update
+            id="updateAfterDeleteSlip"
+            parameterType="com.ocic.onerp.tr.notes.notespayable.dto.request.NotePayableSlipRegistSaveData"
+    >
+        UPDATE CTR_NOTE_PAYABLE
+        SET TRANS_ID = NULL,
+            ATTRIBUTE6 = NULL,
+            VALUE_DATE = NULL,
+            LAST_UPDATED_BY = #{lastUpdatedBy},
+            LAST_UPDATE_DATE = #{lastUpdateDate},
+            PROGRAM_ID = #{programId},
+            TERMINAL_ID = #{terminalId}
+        WHERE
+            TRANS_ID = #{transId}
+    </update>
+
+    <select
+            id="getTrAcackslphInfo"
+            resultType="com.ocic.onerp.tr.notes.notespayable.dto.response.TrAcackslphInfoResponse"
+    >
+        SELECT
+            SLP_HEADER_ID
+            ,BLT_OFFICE_ID
+            ,BLT_DEPT_ACK_SLP
+            ,BLT_DATE_ACK_SLP
+            ,SER_ACK_SLP
+            ,COALESCE(EXPTN_TGT, 'N') AS EXPTN_TGT
+        FROM TR_ACACKSLPH
+        WHERE
+            SLP_HEADER_ID = #{slpHeaderId}
+    </select>
+
+    <select
+            id="getAutoPostYn"
+            resultType="String"
+    >
+        SELECT F_GET_AUTO_POST_YN(#{officeId}, #{module}) FROM DUAL
+    </select>
+
+    <delete
+            id="deleteSlipHeader"
+    >
+        DELETE FROM TR_ACACKSLPH H
+        WHERE H.SLP_HEADER_ID = #{slpHeaderId}
+    </delete>
+
+    <delete
+            id="deleteSlipDetail"
+    >
+        DELETE FROM TR_ACACKSLPD D
+        WHERE D.SLP_HEADER_ID = #{slpHeaderId}
+    </delete>
+
+</mapper>

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : BankTransInqireMapper.xml (fcm-service)
+  설명        : 은행거래내역 조회 매퍼 XML 파일
+  변경이력    :
+  - 2026.03.11 : LeeSangChan (최초 작성)
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.tr.cashflow.cashflow.mapper.BankTransInqireMapper">
+
+    <!-- 은행거래내역 조회 -->
+    <select id="selectBankTransInqireList" resultType="com.ocic.onerp.tr.cashflow.cashflow.dto.response.BankTransInqireListResponse" parameterType="com.ocic.onerp.tr.cashflow.cashflow.dto.request.BankTransInqireSrchRequest">
+        /* com.ocic.onerp.tr.cashflow.cashflow.mapper.BankTransInqireMapper.selectBankTransInqireList : 은행거래내역 조회 */
+        SELECT 
+            FAMILY_JUMINNO AS familyJuminno,   
+            ACCT_NO AS acctNo,   
+            ACCT_TXDAY AS acctTxday,   
+            ACCT_TXDAY_SEQ AS acctTxdaySeq,   
+            IO_GB AS ioGb,   
+            JEOKYO AS jeokyo,   
+            TX_AMT AS txAmt,   
+            TX_CUR_BAL AS txCurBal,   
+            BIGO AS bigo,   
+            HIS_HAND_REGDAY AS hisHandRegday,   
+            CURRENCY AS currency,   
+            ORG_BANK_CD AS orgBankCd,   
+            ORG_ACCT_NO AS orgAcctNo,   
+            BANK_NM AS bankNm,   
+            CO_NM AS coNm,   
+            BRANCH AS branch,
+            ACCT_NM AS acctNm,   
+            TR_TYPE AS trType,   
+            REMITTER_NM AS remitterNm,
+            CASE WHEN IO_GB = '입금' THEN TX_AMT ELSE 0 END AS deposit,
+            CASE WHEN IO_GB = '출금' THEN TX_AMT ELSE 0 END AS withdraw,
+            TRSC_TM AS trscTm
+        FROM 
+            CTR_ISS_ACCT_NEW_V 	  
+        WHERE 
+            BANK_NM LIKE '%' || #{asBankNm} || '%'
+            AND ACCT_NO LIKE '%' || REPLACE(#{asAcctNo}, '-', '') || '%'
+            AND ACCT_TXDAY BETWEEN #{asDateFr} AND #{asDateTo}
+        <if test='asBankCode != null and asBankCode != ""'>
+            AND ORG_BANK_CD = #{asBankCode}
+        </if>
+        ORDER BY 
+            ACCT_TXDAY DESC, ORG_ACCT_NO DESC, ACCT_TXDAY_SEQ DESC
+    </select>
+
+</mapper>

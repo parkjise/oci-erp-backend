@@ -1,0 +1,26 @@
+# application-local.sample.yml (gateway-service)
+# 복사하여 application-local.yml로 만들고 실제 값을 채운 뒤 로컬에서 사용하세요.
+spring:
+  datasource:
+    url: jdbc:oracle:thin:@localhost:1521:XE
+    username: YOUR_LOCAL_DB_USER
+    password: YOUR_LOCAL_DB_PASS
+  data:
+    redis:
+      host: 222.106.252.150 # 로컬 Redis 호스트
+      port: 6379 # 로컬 Redis 포트
+      database: 0 # <<--- 로컬 환경에서는 DB Index 0 사용
+      # password: # 로컬 Redis에 비밀번호가 없다면 주석 처리 또는 제거
+
+# 로컬 환경에서 상세 로깅 설정 (개발 편의)
+logging:
+  level:
+    root: INFO
+    com.ocic.onerp: DEBUG
+    com.ocic.onerp.gateway: DEBUG
+    org.springframework.security: DEBUG 
+
+jwt:
+  secret: YOUR_LOCAL_JWT_SECRET
+  accessTokenExpiration: 3600000
+  refreshTokenExpiration: 2592000000 # 30일 	

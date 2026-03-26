@@ -1,0 +1,465 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : ApInvElecTaxMapper.xml (fcm-service)
+  설명        : AP_INV_ELEC_TAX MyBatis 매퍼 XML 파일
+  변경이력    :
+  - 2026.03.04 : 윤동수 (최초 작성)
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.fcm.ap.evidence.mapper.ApInvElecTaxMapper">
+
+    <select
+            id="selectAcpayctfhNextVal"
+            resultType="java.math.BigDecimal"
+            flushCache="true" useCache="false"
+    >
+        SELECT ACPAYCTFH_S.NEXTVAL FROM DUAL
+    </select>
+
+    <select
+            id="selectAcpayctfdNextVal"
+            resultType="java.math.BigDecimal"
+            flushCache="true" useCache="false"
+    >
+        SELECT ACPAYCTFD_S.NEXTVAL FROM DUAL
+    </select>
+
+    <select
+            id="getEmpDeptCode"
+            resultType="String"
+    >
+        SELECT F_GET_EMP_DEPT_CODE(#{officeId}, #{userId}) FROM DUAL
+    </select>
+
+    <select
+            id="getApInvNextSer"
+            resultType="java.math.BigDecimal"
+            flushCache="true" useCache="false"
+    >
+        SELECT F_GET_AP_INV_NEXT_SER(#{mkDate}) FROM DUAL
+    </select>
+
+    <select
+            id="getDvsCde"
+            resultType="String"
+    >
+        SELECT F_GET_DVS_CDE(#{officeId}, #{deptCde}) FROM DUAL
+    </select>
+
+    <select
+            id="getDueDateNew"
+            resultType="java.time.LocalDate"
+    >
+        SELECT F_GET_DUE_DATE_NEW(#{date}, #{paymentTerms}, #{type}) FROM DUAL
+    </select>
+
+    <select
+            id="getCmetcName"
+            resultType="String"
+    >
+        SELECT F_GET_CMETC_NAME(#{officeId}, #{etcCdeType}, #{dtlEtcType}) FROM DUAL
+    </select>
+
+    <select
+            id="getVatDeptOrg"
+            resultType="String"
+    >
+        SELECT F_GET_VAT_DEPT_ORG(#{officeId}, #{org}) FROM DUAL
+    </select>
+
+    <select
+            id="getCustName"
+            resultType="String"
+    >
+        SELECT F_GET_CUST_NAME(#{officeId}, #{custno}) FROM DUAL
+    </select>
+
+    <select
+            id="getCustRegtnoB"
+            resultType="String"
+    >
+        SELECT F_GET_CUST_REGTNO_B(#{officeId}, #{accMgmtNbr1}) FROM DUAL
+    </select>
+
+    <select
+            id="getCustomerInfo"
+            resultType="com.ocic.onerp.fcm.ap.evidence.dto.response.CdCustomerInfoResponse"
+    >
+        SELECT
+            C.STLM_TERM
+            ,C.BUSINESS
+            ,C.METHOD
+            ,C.ACCT_NUM1
+        FROM CD_CUSTOMER C
+        WHERE C.OFFICE_ID = #{officeId} AND C.CUSTNO = #{custno}
+    </select>
+
+    <select
+            id="getDtlEtcType"
+            resultType="String"
+    >
+        SELECT
+            B.DTL_ETC_TYPE
+        FROM CD_TAXCODE A
+        INNER JOIN CMETC B ON A.CATEGORY2 = B.CDE_NME
+        WHERE
+            A.TAX_TYPE = 'AP'
+            AND A.TAX_CODE = #{taxCode}
+            AND B.ETC_CDE_TYPE = 'EXPEVD'
+    </select>
+
+    <insert
+            id="insertAcpayctfh"
+            parameterType="com.ocic.onerp.fcm.ap.evidence.dto.request.AcpayctfhData"
+    >
+        INSERT INTO ACPAYCTFH (
+            MK_OFFICE_ID, MK_DEPT_PAY_CERTF, MK_DATE_PAY_CERTF, SER_PAY_CERTF, DVS,
+            REQ_PER, PAY_HOPE_DATE, PAY_HOPE_MATU_DATE, PAY_HOPE_MTHD, CST_PAY_MTHD,
+            PAY_RSLN_KIND, REM_VNDR, CUSTNO, MGMT_NBR, EXCHG_RATE,
+            ACC_CODE, FUND_ACK_DATE, CASH_ACK_AMT, CHKG_ACK_AMT, BILL_ACK_AMT,
+            FRGNC_ACK_AMT, FUND_ENFCM_DATE, CASH_ENFCM_AMT, CHKG_ENFCM_AMT, BILL_ENFCM_AMT,
+            FRGNC_ENFCM_AMT, CHK_NBR, NOTE_NBR, REQ_AMT, RMTNC_COMIS,
+            CURR_UNIT, FRGN_CURR_AMT, PAY_CERT_EXPTN_SRC, PAY_SITE_DEPT, VNDR_DEPT,
+            COST_CODE, ITEM_CODE, CASH_FLOW_CODE, NOTE_PAY_TRS_DATE, ACT_DATE,
+            PAY_CERTF_ACK_DATE, RFUND_SLP_ACK_DATE, BRCH_MATRL, CHK_DATE_MATRL, CHK_NBR_MATRL,
+            BLT_OFFICE_ID, BLT_DEPT_ACK_SLP, BLT_DATE_ACK_SLP, SER_ACK_SLP, BLT_OFFICE_ID_RFND,
+            BLT_DEPT_RFND_SLP, BLT_DATE_RFND_SLP, SER_RFND_SLP, BLT_OFFICE_ID_TRR, BLT_DEPT_TRR_SLP,
+            BLT_DATE_TRR_SLP, SER_TRR_SLP, CST_PAY_REQ_TYPE, CST_PAY_CREA_YN, ORG_ID,
+            MAKE_USER_ID, USER_ID, WRK_DATE, EXCHANGE_RATE_TYPE, SLIP_NUMBER,
+            EXCHANGE_RATE, PAID_AMOUNT, PAID_FRGN_AMOUNT, PAID_DATE, DESCRIPTION,
+            APPLIED_AMOUNT, APPLIED_FRGN_AMOUNT, TAX_CODE, PAYMENT_TERMS, INVOICE_NO,
+            TAX_NO, TAX_REMARK, CONTRACT_NO, DOC_TYPE, DOC_NUMBER,
+            GL_DATE, PREPAY_COMPLETE, ACC_MGMT_NBR2_TYPE, ACC_MGMT_NBR2, CLOSE_CAL_DATE,
+            STATUS, APP_SEQ, PAY_CUS_CDE, PSSN_DEPT, INVOICE_ID,
+            ATTRIBUTE1, ATTRIBUTE2, ATTRIBUTE3, ATTRIBUTE4, ATTRIBUTE5,
+            ATTRIBUTE6, ATTRIBUTE7, ATTRIBUTE8, ATTRIBUTE9, ATTRIBUTE10,
+            EAT_KEY, DOC_ID, EXCHANGE_DATE, EAT_KEY2, DOC_ID2,
+            CANCEL_DATE, CANCEL_EX_DATE, CANCEL_EX_TYPE, CANCEL_EX_RATE, CANCEL_INVOICE_ID,
+            CANCEL_INVOICE_NO, ACC_SLP_ID,
+            CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE, PROGRAM_ID, TERMINAL_ID
+        ) VALUES (
+                     #{mkOfficeId}, #{mkDeptPayCertf}, #{mkDatePayCertf}, #{serPayCertf}, #{dvs},
+                     #{reqPer}, #{payHopeDate}, #{payHopeMatuDate}, #{payHopeMthd}, #{cstPayMthd},
+                     #{payRslnKind}, #{remVndr}, #{custno}, #{mgmtNbr}, #{exchgRate},
+                     #{accCode}, #{fundAckDate}, #{cashAckAmt}, #{chkgAckAmt}, #{billAckAmt},
+                     #{frgncAckAmt}, #{fundEnfcmDate}, #{cashEnfcmAmt}, #{chkgEnfcmAmt}, #{billEnfcmAmt},
+                     #{frgncEnfcmAmt}, #{chkNbr}, #{noteNbr}, #{reqAmt}, #{rmtncComis},
+                     #{currUnit}, #{frgnCurrAmt}, #{payCertExptnSrc}, #{paySiteDept}, #{vndrDept},
+                     #{costCode}, #{itemCode}, #{cashFlowCode}, #{notePayTrsDate}, #{actDate},
+                     #{payCertfAckDate}, #{rfundSlpAckDate}, #{brchMatrl}, #{chkDateMatrl}, #{chkNbrMatrl},
+                     #{bltOfficeId}, #{bltDeptAckSlp}, #{bltDateAckSlp}, #{serAckSlp}, #{bltOfficeIdRfnd},
+                     #{bltDeptRfndSlp}, #{bltDateRfndSlp}, #{serRfndSlp}, #{bltOfficeIdTrr}, #{bltDeptTrrSlp},
+                     #{bltDateTrrSlp}, #{serTrrSlp}, #{cstPayReqType}, #{cstPayCreaYn}, #{orgId},
+                     #{makeUserId}, #{userId}, #{wrkDate}, #{exchangeRateType}, #{slipNumber},
+                     #{exchangeRate}, #{paidAmount}, #{paidFrgnAmount}, #{paidDate}, #{description},
+                     #{appliedAmount}, #{appliedFrgnAmount}, #{taxCode}, #{paymentTerms}, #{invoiceNo},
+                     #{taxNo}, #{taxRemark}, #{contractNo}, #{docType}, #{docNumber},
+                     #{glDate}, #{prepayComplete}, #{accMgmtNbr2Type}, #{accMgmtNbr2}, #{closeCalDate},
+                     #{status}, #{appSeq}, #{payCusCde}, #{pssnDept}, #{invoiceId},
+                     #{attribute1}, #{attribute2}, #{attribute3}, #{attribute4}, #{attribute5},
+                     #{attribute6}, #{attribute7}, #{attribute8}, #{attribute9}, #{attribute10},
+                     #{eatKey}, #{docId}, #{exchangeDate}, #{eatKey2}, #{docId2},
+                     #{cancelDate}, #{cancelExDate}, #{cancelExType}, #{cancelExRate}, #{cancelInvoiceId},
+                     #{cancelInvoiceNo}, #{accSlpId},
+                     #{lastUpdatedBy}, #{lastUpdateDate}, #{lastUpdatedBy}, #{lastUpdateDate}, #{programId}, #{terminalId}
+                 )
+    </insert>
+
+    <insert
+            id="insertAcpayctfd"
+            parameterType="com.ocic.onerp.fcm.ap.evidence.dto.request.AcpayctfdData"
+    >
+        INSERT INTO ACPAYCTFD (
+            MK_OFFICE_ID, MK_DEPT_PAY_CERTF, MK_DATE_PAY_CERTF, SER_PAY_CERTF, SEQ_PAY_CERTF,
+            DR_CR_TYPE, OPT_NUM, ACC_CODE, BDGT_CODE, OCCUR_AMT,
+            FRGN_CURR_AMT, REM, DVS, PSSN_DEPT, ACC_MGMT_NBR1_TYPE,
+            ACC_MGMT_NBR1, ACC_MGMT_NBR2_TYPE, ACC_MGMT_NBR2, ACC_MGMT_NBR3_TYPE, ACC_MGMT_NBR3,
+            FUND_ICM_EXPN_CODE, REL_CO_CODE, OCCUR_DATE, MATUR_DATE, UNIT,
+            EXCHG_RATE, ACC_REL_AMT, VAT_WTH_TAX_TYPE, TAX_AFFR_VNDR, ENT_EXPN_YN,
+            BDGT_LIMIT_YN, COST_CODE, FIN_GDS_GRP_CODE, HOPE_MATUR_DATE, CASH_FLOW_CODE,
+            TR_RE_DEPT, TR_RE_DATE, BLT_OFFICE_ID, BLT_DEPT_ACK_SLP, BLT_DATE_ACK_SLP,
+            SER_ACK_SLP, SEQ_ACK_SLP, BLT_OFFICE_ID_RFND, BLT_DEPT_RFND_SLP, BLT_DATE_RFND_SLP,
+            SER_RFND_SLP, SEQ_RFND_SLP, BLT_OFFICE_ID_TRR, BLT_DEPT_TRR_SLP, BLT_DATE_TRR_SLP,
+            SER_TRR_SLP, SEQ_TRR_SLP, ORG_ID, MAKE_USER_ID, USER_ID,
+            WRK_DATE, IN_CODE, IN_SLIP, IN_DATE, IN_NO,
+            IN_SEQ, TAX_TYPE, TAX_AMT, INVOICE_QTY, KPONO,
+            KPO_OSEQ, PREPAID_EXP, ASSET_YN, INVOICE_PRICE, FA_INTERFACE,
+            FA_INTERFACE_ID, GL_DATE, EXPENSE_HEADER_ID, CC_INTERFACE_ID, REL_ACC_CDE,
+            PROJECT_CODE, INVOICE_ID, INVOICE_LINE_ID, CURRENCY, CHANNEL1,
+            CHANNEL2, CHANNEL3, ITEM_CODE, ITEM_SEGMENT1, ITEM_SEGMENT2,
+            ITEM_SEGMENT3, INT_RATE, ATTRIBUTE1, ATTRIBUTE2, ATTRIBUTE3,
+            ATTRIBUTE4, ATTRIBUTE5, ATTRIBUTE6, ATTRIBUTE7, ATTRIBUTE8,
+            ATTRIBUTE9, ATTRIBUTE10, EXP_EVD, APPLIED_AMT, APPLIED_FRGN_AMT,
+            CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE, PROGRAM_ID, TERMINAL_ID
+        ) VALUES (
+                     #{mkOfficeId}, #{mkDeptPayCertf}, #{mkDatePayCertf}, #{serPayCertf}, #{seqPayCertf},
+                     #{drCrType}, #{optNum}, #{accCode}, #{bdgtCode}, #{occurAmt},
+                     #{frgnCurrAmt}, #{rem}, #{dvs}, #{pssnDept}, #{accMgmtNbr1Type},
+                     #{accMgmtNbr1}, #{accMgmtNbr2Type}, #{accMgmtNbr2}, #{accMgmtNbr3Type}, #{accMgmtNbr3},
+                     #{fundIcmExpnCode}, #{relCoCode}, #{occurDate}, #{maturDate}, #{unit},
+                     #{exchgRate}, #{accRelAmt}, #{vatWthTaxType}, #{taxAffrVndr}, #{entExpnYn},
+                     #{bdgtLimitYn}, #{costCode}, #{finGdsGrpCode}, #{hopeMaturDate}, #{cashFlowCode},
+                     #{trReDept}, #{trReDate}, #{bltOfficeId}, #{bltDeptAckSlp}, #{bltDateAckSlp},
+                     #{serAckSlp}, #{seqAckSlp}, #{bltOfficeIdRfnd}, #{bltDeptRfndSlp}, #{bltDateRfndSlp},
+                     #{serRfndSlp}, #{seqRfndSlp}, #{bltOfficeIdTrr}, #{bltDeptTrrSlp}, #{bltDateTrrSlp},
+                     #{serTrrSlp}, #{seqTrrSlp}, #{orgId}, #{makeUserId}, #{userId},
+                     #{wrkDate}, #{inCode}, #{inSlip}, #{inDate}, #{inNo},
+                     #{inSeq}, #{taxType}, #{taxAmt}, #{invoiceQty}, #{kpono},
+                     #{kpoOseq}, #{prepaidExp}, #{assetYn}, #{invoicePrice}, #{faInterface},
+                     #{faInterfaceId}, #{glDate}, #{expenseHeaderId}, #{ccInterfaceId}, #{relAccCde},
+                     #{projectCode}, #{invoiceId}, #{invoiceLineId}, #{currency}, #{channel1},
+                     #{channel2}, #{channel3}, #{itemCode}, #{itemSegment1}, #{itemSegment2},
+                     #{itemSegment3}, #{intRate}, #{attribute1}, #{attribute2}, #{attribute3},
+                     #{attribute4}, #{attribute5}, #{attribute6}, #{attribute7}, #{attribute8},
+                     #{attribute9}, #{attribute10}, #{expEvd}, #{appliedAmt}, #{appliedFrgnAmt},
+                     #{lastUpdatedBy}, #{lastUpdateDate}, #{lastUpdatedBy}, #{lastUpdateDate}, #{programId}, #{terminalId}
+                 )
+    </insert>
+
+    <insert
+            id="insertAcvat"
+            parameterType="com.ocic.onerp.fcm.ap.evidence.dto.request.AcvatData"
+    >
+        INSERT INTO ACVAT (
+            MK_OFFICE_ID, MK_DEPT_PAY_CERTF, MK_DATE_PAY_CERTF, SER_PAY_CERTF, SEQ_PAY_CERTF,
+            DR_CR_TYPE, REL_ACC_CODE, REL_ACC_SUB_CODE, REL_VALUE, VAT,
+            BILL_PSSN_DEPT, CUSTNO, CO_ID, FIRM_NAME, PRST_NAME,
+            CO_ADDR, CNT_BIL_ISSUE_DATE, CNT_BIL_TYPE, VAT_TYPE, PRC,
+            QTY, AMT, BLT_OFFICE_ID, BLT_DEPT_ACK_SLP, BLT_DATE_ACK_SLP,
+            SER_ACK_SLP, SEQ_ACK_SLP, ORG_ID, USER_ID, WRK_DATE,
+            VAT_NUMBER, ELEC_YN, EX_DEDUCT_REASON, ASSET_YN, ASSET_REASON,
+            TRANS_YN, DTLETC_REASON, INVOICE_ID, INVOICE_LINE_ID, ATTRIBUTE1,
+            ATTRIBUTE2, ATTRIBUTE3, ATTRIBUTE4, ATTRIBUTE5, ATTRIBUTE6,
+            ATTRIBUTE7, ATTRIBUTE8, ATTRIBUTE9, ATTRIBUTE10,
+            CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE, PROGRAM_ID, TERMINAL_ID
+        ) VALUES (
+            #{mkOfficeId}, #{mkDeptPayCertf}, #{mkDatePayCertf}, #{serPayCertf}, #{seqPayCertf},
+            #{drCrType}, #{relAccCode}, #{relAccSubCode}, #{relValue}, #{vat},
+            #{billPssnDept}, #{custno}, #{coId}, #{firmName}, #{prstName},
+            #{coAddr}, #{cntBilIssueDate}, #{cntBilType}, #{vatType}, #{prc},
+            #{qty}, #{amt}, #{bltOfficeId}, #{bltDeptAckSlp}, #{bltDateAckSlp},
+            #{serAckSlp}, #{seqAckSlp}, #{orgId}, #{userId}, #{wrkDate},
+            #{vatNumber}, #{elecYn}, #{exDeductReason}, #{assetYn}, #{assetReason},
+            #{transYn}, #{dtletcReason}, #{invoiceId}, #{invoiceLineId}, #{attribute1},
+            #{attribute2}, #{attribute3}, #{attribute4}, #{attribute5}, #{attribute6},
+            #{attribute7}, #{attribute8}, #{attribute9}, #{attribute10},
+            #{lastUpdatedBy}, #{lastUpdateDate}, #{lastUpdatedBy}, #{lastUpdateDate}, #{programId}, #{terminalId}
+        )
+    </insert>
+
+    <select
+            id="checkExistZdtv3tApHead"
+            parameterType="com.ocic.onerp.fcm.ap.evidence.dto.request.Zdtv3tApHeadData"
+            resultType="Long"
+            flushCache="true" useCache="false"
+    >
+        SELECT COUNT(*)
+        FROM ZDTV3T_AP_HEAD H
+        WHERE
+            H.BUKRS = #{bukrs}
+          AND H.ISSUE_DATE = #{issueDate}
+          AND H.BUPLA = #{bupla}
+          AND H.INV_SEQ = #{invSeq}
+          AND (H.INVOICE_ID IS NOT NULL OR H.INVOICE_LINE_ID IS NOT NULL)
+    </select>
+
+    <update
+            id="updateZdtv3tApHeadOnCrt"
+            parameterType="com.ocic.onerp.fcm.ap.evidence.dto.request.Zdtv3tApHeadData"
+    >
+        UPDATE ZDTV3T_AP_HEAD H
+        SET H.INVOICE_ID = #{invoiceId}
+            ,H.INVOICE_LINE_ID = #{invoiceLineId}
+        WHERE
+            H.BUKRS = #{bukrs}
+            AND H.ISSUE_DATE = #{issueDate}
+            AND H.BUPLA = #{bupla}
+            AND H.INV_SEQ = #{invSeq}
+    </update>
+
+    <update
+            id="updateAcpayctfhOnCrt"
+    >
+        UPDATE ACPAYCTFH
+        SET EAT_KEY = NULL
+          , DOC_ID = NULL
+        WHERE INVOICE_NO = #{invoiceId}
+    </update>
+
+    <select
+            id="selectAcpayctfh"
+            parameterType="com.ocic.onerp.fcm.ap.evidence.dto.request.AcpayctfhSrchRequest"
+            resultType="com.ocic.onerp.fcm.ap.evidence.dto.response.AcpayctfhResponse"
+    >
+        SELECT
+            H.MK_OFFICE_ID
+            ,H.MK_DEPT_PAY_CERTF
+            ,H.MK_DATE_PAY_CERTF
+            ,H.SER_PAY_CERTF
+            ,H.DVS
+            ,H.REQ_PER
+            ,H.PAY_HOPE_DATE
+            ,H.PAY_HOPE_MATU_DATE
+            ,H.PAY_HOPE_MTHD
+            ,H.CST_PAY_MTHD
+            ,H.PAY_RSLN_KIND
+            ,H.REM_VNDR
+            ,H.CUSTNO
+            ,H.MGMT_NBR
+            ,H.EXCHG_RATE
+            ,H.ACC_CODE
+            ,H.FUND_ACK_DATE
+            ,H.CASH_ACK_AMT
+            ,H.CHKG_ACK_AMT
+            ,H.BILL_ACK_AMT
+            ,H.FRGNC_ACK_AMT
+            ,H.FUND_ENFCM_DATE
+            ,H.CASH_ENFCM_AMT
+            ,H.CHKG_ENFCM_AMT
+            ,H.BILL_ENFCM_AMT
+            ,H.FRGNC_ENFCM_AMT
+            ,H.CHK_NBR
+            ,H.NOTE_NBR
+            ,H.REQ_AMT
+            ,H.RMTNC_COMIS
+            ,H.CURR_UNIT
+            ,H.FRGN_CURR_AMT
+            ,H.PAY_CERT_EXPTN_SRC
+            ,H.PAY_SITE_DEPT
+            ,H.VNDR_DEPT
+            ,H.COST_CODE
+            ,H.ITEM_CODE
+            ,H.CASH_FLOW_CODE
+            ,H.NOTE_PAY_TRS_DATE
+            ,H.ACT_DATE
+            ,H.PAY_CERTF_ACK_DATE
+            ,H.RFUND_SLP_ACK_DATE
+            ,H.BRCH_MATRL
+            ,H.CHK_DATE_MATRL
+            ,H.CHK_NBR_MATRL
+            ,H.BLT_OFFICE_ID
+            ,H.BLT_DEPT_ACK_SLP
+            ,H.BLT_DATE_ACK_SLP
+            ,H.SER_ACK_SLP
+            ,H.BLT_OFFICE_ID_RFND
+            ,H.BLT_DEPT_RFND_SLP
+            ,H.BLT_DATE_RFND_SLP
+            ,H.SER_RFND_SLP
+            ,H.BLT_OFFICE_ID_TRR
+            ,H.BLT_DEPT_TRR_SLP
+            ,H.BLT_DATE_TRR_SLP
+            ,H.SER_TRR_SLP
+            ,H.CST_PAY_REQ_TYPE
+            ,H.CST_PAY_CREA_YN
+            ,H.ORG_ID
+            ,H.MAKE_USER_ID
+            ,H.USER_ID
+            ,H.WRK_DATE
+            ,H.EXCHANGE_RATE_TYPE
+            ,H.SLIP_NUMBER
+            ,H.EXCHANGE_RATE
+            ,H.PAID_AMOUNT
+            ,H.PAID_FRGN_AMOUNT
+            ,H.PAID_DATE
+            ,H.DESCRIPTION
+            ,H.APPLIED_AMOUNT
+            ,H.APPLIED_FRGN_AMOUNT
+            ,H.TAX_CODE
+            ,H.PAYMENT_TERMS
+            ,H.INVOICE_NO
+            ,H.TAX_NO
+            ,H.TAX_REMARK
+            ,H.CONTRACT_NO
+            ,H.DOC_TYPE
+            ,H.DOC_NUMBER
+            ,H.GL_DATE
+            ,H.PREPAY_COMPLETE
+            ,H.ACC_MGMT_NBR2_TYPE
+            ,H.ACC_MGMT_NBR2
+            ,H.CLOSE_CAL_DATE
+            ,H.STATUS
+            ,H.APP_SEQ
+            ,H.PAY_CUS_CDE
+            ,H.PSSN_DEPT
+            ,H.INVOICE_ID
+            ,H.ATTRIBUTE1
+            ,H.ATTRIBUTE2
+            ,H.ATTRIBUTE3
+            ,H.ATTRIBUTE4
+            ,H.ATTRIBUTE5
+            ,H.ATTRIBUTE6
+            ,H.ATTRIBUTE7
+            ,H.ATTRIBUTE8
+            ,H.ATTRIBUTE9
+            ,H.ATTRIBUTE10
+            ,H.CREATED_BY
+            ,H.CREATION_DATE
+            ,H.LAST_UPDATED_BY
+            ,H.LAST_UPDATE_DATE
+            ,H.PROGRAM_ID
+            ,H.TERMINAL_ID
+            ,H.EAT_KEY
+            ,H.DOC_ID
+            ,H.EXCHANGE_DATE
+            ,H.EAT_KEY2
+            ,H.DOC_ID2
+            ,H.CANCEL_DATE
+            ,H.CANCEL_EX_DATE
+            ,H.CANCEL_EX_TYPE
+            ,H.CANCEL_EX_RATE
+            ,H.CANCEL_INVOICE_ID
+            ,H.CANCEL_INVOICE_NO
+            ,H.ACC_SLP_ID
+        FROM ACPAYCTFH H
+        WHERE H.INVOICE_ID = #{invoiceId}
+    </select>
+
+    <select
+            id="checkDetailMatch"
+            resultType="Long"
+    >
+        SELECT COUNT(*)
+        FROM ACPAYCTFD D
+        WHERE D.INVOICE_ID = #{invoiceId}
+            AND D.IN_CODE IN ('PO MATCH', 'RC MATCH', 'OSP MATCH')
+    </select>
+
+    <select
+            id="checkDetailApply"
+            resultType="Long"
+    >
+        SELECT COUNT(*)
+        FROM ACPAYCTFD D
+        WHERE D.INVOICE_ID = #{invoiceId}
+          AND D.IN_CODE = 'APPLY'
+    </select>
+
+    <delete
+            id="deleteAcvat"
+    >
+        DELETE FROM ACVAT WHERE INVOICE_ID = #{invoiceId}
+    </delete>
+
+    <delete
+            id="deleteAcpayctfd"
+    >
+        DELETE FROM ACPAYCTFD WHERE INVOICE_ID = #{invoiceId}
+    </delete>
+
+    <delete
+            id="deleteAcpayctfh"
+    >
+        DELETE FROM ACPAYCTFH WHERE INVOICE_ID = #{invoiceId}
+    </delete>
+
+    <update
+            id="updateZdtv3tApHeadOnDel"
+    >
+        UPDATE ZDTV3T_AP_HEAD
+        SET INVOICE_ID = NULL
+          ,INVOICE_LINE_ID = NULL
+        WHERE INVOICE_ID = #{invoiceId}
+    </update>
+
+</mapper>

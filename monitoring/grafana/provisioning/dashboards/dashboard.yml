@@ -1,0 +1,19 @@
+# 프로젝트 명  : ONERP
+# 파일 명     : dashboard.yml
+# 설명        : Grafana 대시보드 자동 프로비저닝 설정
+# 변경이력    :
+# - 2025.11.04 : ckkim (최초 작성)
+
+apiVersion: 1
+
+providers:
+  - name: 'Default'
+    orgId: 1
+    folder: ''
+    type: file
+    disableDeletion: false
+    editable: true
+    allowUiUpdates: true
+    options:
+      path: /etc/grafana/provisioning/dashboards
+

@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.appr.mapper.AppApprovalLineMapper">
+
+    <!-- 결재선 목록 조회 (Master only) -->
+    <select id="selectApprovalLineList" parameterType="com.ocic.onerp.appr.dto.AppApprovalLineDto" resultType="com.ocic.onerp.appr.dto.AppApprovalLineDto">
+        SELECT
+            LINE_ID, OWNER_GUID, LINE_NAME, IS_DEFAULT, REMARK, SORT_ORDER,
+            CREATED_AT, UPDATED_AT
+        FROM ONERP_APP_APPROVAL_LINE
+        WHERE OWNER_GUID = #{ownerGuid}
+        <if test="lineName != null and lineName != ''">
+            AND LINE_NAME LIKE '%' || #{lineName} || '%'
+        </if>
+        ORDER BY SORT_ORDER, LINE_ID DESC
+    </select>
+
+    <!-- 결재선 상세 조회 (Master) -->
+    <select id="selectApprovalLineDetail" parameterType="long" resultType="com.ocic.onerp.appr.dto.AppApprovalLineDto">
+        SELECT *
+        FROM ONERP_APP_APPROVAL_LINE
+        WHERE LINE_ID = #{lineId}
+    </select>
+
+    <!-- 결재선 결재자 목록 조회 -->
+    <select id="selectApprovalLineUserList" parameterType="com.ocic.onerp.appr.dto.AppApprovalLineUserDto" resultType="com.ocic.onerp.appr.dto.AppApprovalLineUserDto">
+        SELECT
+            U.LINE_ID, U.APPROVER_GUID,
+            NVL(U.APPROVER_NAME, E.EMP_NAME) AS APPROVER_NAME,
+            NVL(U.APPROVER_DEPT_CODE, E.DEPT_CODE) AS APPROVER_DEPT_CODE,
+            NVL(U.APPROVER_DEPT_NAME, D.DEPT_NME) AS APPROVER_DEPT_NAME,
+            NVL(U.APPROVER_POSITION, C.NAME1) AS APPROVER_POSITION,
+            U.APPROVER_ORDER, U.APPROVAL_TYPE_CODE, U.TARGET_TYPE,
+            U.CAN_EDIT_LINE, U.CAN_EDIT_CONTENT, U.CREATED_AT
+        FROM ONERP_APP_APPROVAL_LINE_USER U
+        LEFT JOIN PF_EMPLOYEE E ON U.APPROVER_GUID = E.EMP_CODE AND E.OFFICE_ID = #{officeId}
+        LEFT JOIN CMDEPTCD D ON E.DEPT_CODE = D.DEPT_CDE AND E.OFFICE_ID = D.OFFICE_ID
+        LEFT JOIN ONERP_CODES C ON E.PSTN_CDE = C.CODE AND C.MODULE = 'HR' AND C.TYPE = 'PSTNME'
+        WHERE U.LINE_ID = #{lineId}
+        ORDER BY U.APPROVER_ORDER
+    </select>
+
+    <!-- 결재선 등록 -->
+    <insert id="insertApprovalLine" parameterType="com.ocic.onerp.appr.dto.AppApprovalLineDto">
+        <selectKey keyProperty="lineId" resultType="long" order="BEFORE">
+            SELECT ONERP_APP_APPROVAL_LINE_SEQ.NEXTVAL FROM DUAL
+        </selectKey>
+        INSERT INTO ONERP_APP_APPROVAL_LINE (
+            LINE_ID, OWNER_GUID, LINE_NAME, REMARK, SORT_ORDER, CREATED_AT
+        ) VALUES (
+            #{lineId}, #{ownerGuid}, #{lineName}, #{remark}, #{sortOrder}, SYSDATE
+        )
+    </insert>
+
+    <!-- 결재선 수정 -->
+    <update id="updateApprovalLine" parameterType="com.ocic.onerp.appr.dto.AppApprovalLineDto">
+        UPDATE ONERP_APP_APPROVAL_LINE
+        SET
+            LINE_NAME = #{lineName},
+            REMARK = #{remark},
+            SORT_ORDER = #{sortOrder},
+            UPDATED_AT = SYSDATE
+        WHERE LINE_ID = #{lineId}
+    </update>
+
+    <!-- 결재선 명칭 수정 -->
+    <update id="updateApprovalLineName" parameterType="com.ocic.onerp.appr.dto.AppApprovalLineDto">
+        UPDATE ONERP_APP_APPROVAL_LINE
+        SET
+            LINE_NAME = #{lineName},
+            UPDATED_AT = SYSDATE
+        WHERE LINE_ID = #{lineId}
+    </update>
+
+    <!-- 결재선 삭제 -->
+    <delete id="deleteApprovalLine" parameterType="long">
+        DELETE FROM ONERP_APP_APPROVAL_LINE WHERE LINE_ID = #{lineId}
+    </delete>
+
+    <!-- 결재선 결재자 등록 -->
+    <insert id="insertApprovalLineUser" parameterType="com.ocic.onerp.appr.dto.AppApprovalLineUserDto">
+        INSERT INTO ONERP_APP_APPROVAL_LINE_USER (
+            LINE_ID, APPROVER_GUID, APPROVER_ORDER,
+            APPROVER_NAME, APPROVER_DEPT_CODE, APPROVER_DEPT_NAME, APPROVER_POSITION,
+            APPROVAL_TYPE_CODE, CREATED_AT
+        ) VALUES (
+            #{lineId}, #{approverGuid}, #{approverOrder},
+            #{approverName}, #{approverDeptCode}, #{approverDeptName}, #{approverPosition},
+            #{approvalTypeCode}, SYSDATE
+        )
+    </insert>
+
+    <!-- 결재선 결재자 전체 삭제 (수정 시 전체 삭제 후 재입력) -->
+    <delete id="deleteApprovalLineUsers" parameterType="long">
+        DELETE FROM ONERP_APP_APPROVAL_LINE_USER WHERE LINE_ID = #{lineId}
+    </delete>
+
+</mapper>

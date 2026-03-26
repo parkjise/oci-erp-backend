@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+ * 프로젝트 명  : ONERP
+ * 파일 명     : VatCnncPopupMapper.xml (fcm-service)
+ * 설명        : 부가세 연결 팝업 Mapper XML
+ * 변경이력    :
+ * - 2026.01.27 : LeeSangChan (최초 작성)
+ -->
+<mapper namespace="com.ocic.onerp.fcm.ap.expense.popup.mapper.VatCnncPopupMapper">
+
+	<!-- 전자세금계산서 존재 여부 체크 -->
+	<select id="countVatMatchingTargets" parameterType="map" resultType="int">
+		/* com.ocic.onerp.fcm.ap.expense.popup.mapper.VatCnncPopupMapper.countVatMatchingTargets : 전자세금계산서 존재 여부 체크 */
+		SELECT COUNT(*)
+	      FROM AP_ELEC_VAT_V A
+	     WHERE A.ENABLED_FLAG = 'Y'
+	       AND SUBSTR(A.ISSUE_DATE, 1, 6) = #{mkDate}
+	       AND NVL(A.TAXTOTAL, 0) = #{amount}
+		<choose>
+			<when test="invoiceLineId != null and invoiceLineId != ''">
+	       AND A.INVOICE_LINE_ID = #{invoiceLineId}
+			</when>
+			<otherwise>
+	       AND A.INVOICE_ID IS NULL
+			</otherwise>
+		</choose>
+	</select>
+
+	<select id="selectVatCnncPopupList" parameterType="com.ocic.onerp.fcm.ap.expense.popup.dto.request.VatCnncPopupSrchRequest" resultType="com.ocic.onerp.fcm.ap.expense.popup.dto.response.VatCnncPopupListResponse">
+    /* com.ocic.onerp.fcm.ap.expense.popup.mapper.VatCnncPopupMapper.selectVatCnncPopupList : 부가세 연결 팝업 목록 조회 */
+		SELECT ''                AS selChk
+		     , A.ISSUE_DATE      AS issueDate
+		     , A.SU_ID           AS suId
+		     , A.SU_NAME         AS suName
+		     , A.CHARGETOTAL     AS chargeTotal
+		     , A.TAXTOTAL        AS taxtotal
+		     , A.GRANDTOTAL      AS grandTotal
+		     , A.SU_ADDR         AS suAddr
+		     , A.ISSUE_ID        AS issueId
+		     , A.INV_SEQ         AS invSeq
+		     , A.SU_MIN          AS suMin
+		 FROM AP_ELEC_VAT_V A
+		INNER JOIN CD_CUSTOMER B ON A.CUSTNO = B.CUSTNO
+		WHERE A.INVOICE_ID  IS NULL
+		  AND DECODE(NVL(B.BILL_TO_CUST, ' '), ' ', B.CUSTNO, B.BILL_TO_CUST) = #{custNo}
+		  AND SUBSTR(A.ISSUE_DATE, 1, 6) = #{mkDate}
+		  AND NVL(A.TAXTOTAL, 0)         = #{amount}
+		  AND A.ENABLED_FLAG = 'Y'
+	</select>
+
+	<!-- 부가세 연결 (전자세금계산서 매칭) -->
+	<update id="updateVatApply" parameterType="com.ocic.onerp.fcm.ap.expense.popup.dto.request.VatCnncPopupApplyRequest">
+	    /* com.ocic.onerp.fcm.ap.expense.popup.mapper.VatCnncPopupMapper.updateVatApply : 부가세 연결 (전자세금계산서 매칭) */
+	        UPDATE ZDTV3T_AP_HEAD
+	           SET INVOICE_ID      = #{invoiceId}
+	             , INVOICE_LINE_ID = #{invoiceLineId}
+	         WHERE INV_SEQ = #{invSeq}
+	</update>
+
+	<!-- 부가세 연결 해제 (전자세금계산서 매칭 해제) -->
+	<update id="updateVatUnapply" parameterType="com.ocic.onerp.fcm.ap.expense.popup.dto.request.VatCnncPopupUnapplyRequest">
+	    /* com.ocic.onerp.fcm.ap.expense.popup.mapper.VatCnncPopupMapper.updateVatUnapply : 부가세 연결 해제 (전자세금계산서 매칭 해제) */
+	        UPDATE ZDTV3T_AP_HEAD
+	           SET INVOICE_ID      = NULL
+	             , INVOICE_LINE_ID = NULL
+	         WHERE INVOICE_ID      = #{invoiceId}
+	           AND INVOICE_LINE_ID = #{invoiceLineId}
+	</update>
+
+	<!-- 지출결의 상세 - 부가세 연결 정보 업데이트 -->
+	<update id="updateExpenseDetailVatApply" parameterType="com.ocic.onerp.fcm.ap.expense.popup.dto.request.VatCnncPopupApplyRequest">
+	    /* com.ocic.onerp.fcm.ap.expense.popup.mapper.VatCnncPopupMapper.updateExpenseDetailVatApply : 지출결의 상세 - 부가세 연결 정보 업데이트 */
+	        UPDATE ACPAYCTFD
+	           SET IN_CODE   = 'VAT MATCH(M)'
+	         WHERE INVOICE_ID      = #{invoiceId}
+	           AND INVOICE_LINE_ID = #{invoiceLineId}
+	</update>
+
+	<!-- 지출결의 상세 - 부가세 연결 정보 해제 -->
+	<update id="updateExpenseDetailVatUnapply" parameterType="com.ocic.onerp.fcm.ap.expense.popup.dto.request.VatCnncPopupUnapplyRequest">
+	    /* com.ocic.onerp.fcm.ap.expense.popup.mapper.VatCnncPopupMapper.updateExpenseDetailVatUnapply : 지출결의 상세 - 부가세 연결 정보 해제 */
+	        UPDATE ACPAYCTFD
+	           SET IN_CODE   = NULL
+	         WHERE INVOICE_ID      = #{invoiceId}
+	           AND INVOICE_LINE_ID = #{invoiceLineId}
+	</update>
+
+	<!-- 부가세 세역 - 연결 정보 업데이트 -->
+	<update id="updateAcVatApply" parameterType="com.ocic.onerp.fcm.ap.expense.popup.dto.request.VatCnncPopupApplyRequest">
+	    /* com.ocic.onerp.fcm.ap.expense.popup.mapper.VatCnncPopupMapper.updateAcVatApply : 부가세 세역 - 연결 정보 업데이트 */
+	        UPDATE ACVAT
+	           SET CNT_BIL_ISSUE_DATE = TO_DATE(#{issueDate}, 'YYYYMMDD')
+	             , CUSTNO             = #{custNo}
+	             , VAT_NUMBER         = #{issueId}
+	             , REL_VALUE          = #{chargeTotal}
+	             , FIRM_NAME          = #{suName}
+	             , ELEC_YN            = 'Y'
+	             , LAST_UPDATE_DATE   = SYSDATE
+	             , LAST_UPDATED_BY    = #{userId}
+	         WHERE MK_OFFICE_ID      = #{mkOfficeId}
+	           AND MK_DEPT_PAY_CERTF = #{mkDeptPayCertf}
+	           AND MK_DATE_PAY_CERTF = #{mkDatePayCertf}
+	           AND SER_PAY_CERTF     = #{serPayCertf}
+	           AND SEQ_PAY_CERTF     = #{seqPayCertf}
+	</update>
+
+	<!-- 부가세 세역 - 연결 정보 해제 -->
+	<update id="updateAcVatUnapply" parameterType="com.ocic.onerp.fcm.ap.expense.popup.dto.request.VatCnncPopupUnapplyRequest">
+	    /* com.ocic.onerp.fcm.ap.expense.popup.mapper.VatCnncPopupMapper.updateAcVatUnapply : 부가세 세역 - 연결 정보 해제 */
+	        UPDATE ACVAT
+	           SET VAT_NUMBER         = NULL
+	             , ELEC_YN            = 'N'
+	             , LAST_UPDATE_DATE   = SYSDATE
+	             , LAST_UPDATED_BY    = #{userId}
+	         WHERE MK_OFFICE_ID      = #{mkOfficeId}
+	           AND MK_DEPT_PAY_CERTF = #{mkDeptPayCertf}
+	           AND MK_DATE_PAY_CERTF = #{mkDatePayCertf}
+	           AND SER_PAY_CERTF     = #{serPayCertf}
+	           AND SEQ_PAY_CERTF     = #{seqPayCertf}
+	</update>
+
+	<!-- 이미 연결된 VAT 확인 -->
+	<select id="checkVatAlreadyApplied" parameterType="string" resultType="int">
+	    /* com.ocic.onerp.fcm.ap.expense.popup.mapper.VatCnncPopupMapper.checkVatAlreadyApplied : 이미 연결된 VAT 확인 */
+	        SELECT COUNT(*)
+	          FROM AP_ELEC_VAT_V
+	         WHERE INVOICE_LINE_ID = #{invoiceLineId}
+	</select>
+
+	<!-- 고아 VAT 정리 (지출결의는 삭제됐는데 VAT는 남아있는 경우) -->
+	<update id="cleanupOrphanVat">
+	    /* com.ocic.onerp.fcm.ap.expense.popup.mapper.VatCnncPopupMapper.cleanupOrphanVat : 고아 VAT 정리 */
+		 UPDATE ZDTV3T_AP_HEAD V
+		    SET V.INVOICE_ID = NULL
+		      , V.INVOICE_LINE_ID = NULL
+		  WHERE INV_SEQ IN ( SELECT V.INV_SEQ
+							   FROM CBOTAX.ZDTV3T_AP_HEAD V,
+							 	 ACCT.ACPAYCTFD D
+							  WHERE V.INVOICE_LINE_ID IS NOT NULL
+							    AND V.INVOICE_LINE_ID = D.INVOICE_LINE_ID (+)
+							    AND D.INVOICE_LINE_ID IS NULL  )
+	</update>
+</mapper>

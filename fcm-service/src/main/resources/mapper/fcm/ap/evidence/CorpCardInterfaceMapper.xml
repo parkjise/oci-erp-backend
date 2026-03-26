@@ -1,0 +1,1128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : CorpCardInterfaceMapper.xml (fcm-service)
+  설명        : 법인카드연동 MyBatis 매퍼 XML 파일
+  변경이력    :
+  - 2026.02.11 : 윤동수 (최초 작성)
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.fcm.ap.evidence.mapper.CorpCardInterfaceMapper">
+
+    <select
+            id="selectCorpCardInterfaceList"
+            resultType="com.ocic.onerp.fcm.ap.evidence.dto.response.CorpCardInterfaceListResponse"
+            parameterType="com.ocic.onerp.fcm.ap.evidence.dto.request.CorpCardInterfaceSrchRequest"
+    >
+        SELECT
+            AAH.ACCRD_APV_ID
+            ,AAH.OFFICE_ID
+            ,AAH.BANK_CODE
+            ,AAH.CARD_NO
+            ,AAH.APPROVE_DATE AS BASIC_ISO_DATE_STRING_APPROVE_DATE
+            ,AAH.APPROVE_TIME AS BASIC_ISO_TIME_STRING_APPROVE_TIME
+            ,AAH.APPROVE_NO
+            ,AAH.APPROVE_AMOUNT
+            ,AAH.CARD_KIND_NAME
+            ,AAH.MEMBER_CORP_NAME
+            ,AAH.SALE_KIND
+            ,AAH.INSTALLMENT_TERM
+            ,AAH.BUY_YN
+            ,AAH.STATUS
+            ,AAH.CANCEL_DATE AS BASIC_ISO_DATE_STRING_CANCEL_DATE
+            ,AAH.DEPT_NAME
+            ,AAH.BANK_NAME
+            ,AAH.REGISTER_DATE AS BASIC_ISO_DATE_STRING_REGISTER_DATE
+            ,AAH.SETTLE_SCHEDULE_DATE
+            ,AAH.CURR_CODE
+            ,AAH.DMST_EXCP_CODE
+            ,AAH.CARD_NO_FORMAT
+            ,AAH.ACCOUNTED_AMOUNT
+            ,AAH.SPPLY_AMOUNT
+            ,AAH.SERVICE_FEE
+            ,AAH.VAT_AMOUNT
+            ,AAH.MERCHANT_STORE_NAME
+            ,AAH.MERCHANT_STORE_BIZ_NO
+            ,AAH.MERCHANT_STORE_NO
+            ,AAH.MERCHANT_STORE_INDUSTRY
+            ,AAH.MERCHANT_STORE_BUSINESS
+            ,AAH.MERCHANT_STORE_INDUSTRY_CODE
+            ,AAH.MERCHANT_STORE_REP_NAME
+            ,AAH.MERCHANT_STORE_TEL_NO
+            ,AAH.MERCHANT_STORE_ZIPCODE
+            ,AAH.MERCHANT_STORE_ADDR1
+            ,AAH.MERCHANT_STORE_ADDR2
+            ,AAH.USE_USAGE_CODE
+            ,AAH.USER_MEMO
+            ,AAH.REGISTER_ID
+            ,AAH.REGISTER_DATETIME AS BASIC_ISO_DATE_TIME_STRING_REGISTER_DATETIME
+            ,AAH.CORR_ID
+            ,AAH.CORC_DTTM
+            ,AAH.BUSINESS_TYPE
+            ,AAH.CLOSED_INFORMATION
+            ,AAH.CLOSED_INFORMATION_UPDATED_DATE AS BASIC_ISO_DATE_STRING_CLOSED_INFORMATION_UPDATED_DATE
+            ,AAH.FOREIGN_COUNTRY_ENG_CODE
+            ,AAH.FOREIGN_COUNTRY_NAME
+            ,AAH.FOREIGN_COUNTRY_CODE
+            ,AAH.FOREIGN_EXCHANGE_RATE
+            ,AAH.FOREIGN_APPROVE_AMOUNT
+            ,AAH.RECEIPT_MOVE_GU
+            ,AAH.SHARE_USER
+            ,AAH.EAT_KEY
+            ,AAH.DOC_ID
+            ,AAH.CREATED_BY
+            ,AAH.CREATION_DATE
+            ,AAH.LAST_UPDATED_BY
+            ,AAH.LAST_UPDATE_DATE
+            ,AAH.PROGRAM_ID
+            ,AAH.TERMINAL_ID
+            ,AAH.DESCRIPTION
+            ,AAH.CUST_NO
+            ,F_GET_CUST_NAME(AAH.OFFICE_ID, AAH.CUST_NO) AS CUST_NM
+            ,PA.INVOICE_NO AS PAY_NO
+            ,AAH.RECEIPT_KIND
+            ,F_GET_ONERP_CODES(AAH.OFFICE_ID, 'GL', 'EVDKND', AAH.RECEIPT_KIND) AS RECEIPT_KIND_NM
+            ,COALESCE(AAH.ORI_SPPLY_AMOUNT, AAH.SPPLY_AMOUNT) AS ORI_SPPLY_AMOUNT
+            ,COALESCE(AAH.ORI_VAT_AMOUNT, AAH.VAT_AMOUNT) AS ORI_VAT_AMOUNT
+            ,AAH.MK_DATE_PAY_CERTF
+            ,AAH.REQ_PER
+            ,AV.CARD_NBR
+--             ,SUBSTR(AV.CARD_NBR, 1, 10) || RPAD('*', 4, '*') || SUBSTR(AV.CARD_NBR, 15, LENGTH(AV.CARD_NBR)) AS CARD_NBR_MASK
+            ,AV.MBR_NAME
+            ,AV.CARD_CO
+            ,AV.CARD_CO_NM
+            ,AV.USE_YN
+            ,AV.DEPOSITER_ID
+            ,AV.DEPOSITER
+            ,COALESCE(AV.CARD_COM_NAME, AV.CARD_CO_NM) AS CARD_COM_NAME
+            ,AV.EMP_CD
+            ,AV.USER_NM
+            ,AV.DEPT_CD
+            ,AV.DEPT_NM
+--             ,'공유하기' AS INFO_SHARE
+            ,AAHL.ACCRD_APV_LINE_ID
+            ,AAHL.SEQ
+            ,AAHL.ACC_CODE
+            ,AC.ACC_NAME
+            ,AAHL.REMARK
+            ,AAHL.REASON
+            ,AAHL.EVIDENCE
+            ,F_GET_CMETC_NAME(AAH.OFFICE_ID, 'EXPEVD', AAHL.EVIDENCE) AS EVIDENCE_NAME
+            ,AAHL.PROJECT_CODE
+            ,F_GET_PROJECT_NAME(AAH.OFFICE_ID, AV.ORG_ID, AAHL.PROJECT_CODE) AS PROJECT_NAME
+            ,AAHL.COST_CODE
+            ,F_GET_COST_NAME(AAH.OFFICE_ID, AV.ORG_ID, AAHL.COST_CODE) AS COST_CODE_NAME
+            ,AAHL.ITEM_GROUP
+            ,(SELECT MAX(NAME1)
+                FROM INV.CMCODE C
+                WHERE C.GROUP_ITEM = 'ITMGRP2' AND C.CODE_ITEM = AAHL.ITEM_GROUP
+            ) AS ITEM_GROUP_NME
+            ,AAHL.PSSN_DEPT
+            ,F_GET_DEPT_NAME(AAH.OFFICE_ID, AAHL.PSSN_DEPT) AS PSSN_DEPT_NAME
+            ,AAHL.ORG_ID
+            ,AAHL.USE_EMPLOYEE_ID
+            ,F_GET_EMP_NAME(AAH.OFFICE_ID, AAHL.USE_EMPLOYEE_ID) AS USE_EMPLOYEE_NAME
+            ,AAHL.PARTICIPANT
+            ,AAHL.ENTERTAIN_YN
+            ,AAHL.ENTERTAIN_EVIDENCE
+            ,AAHL.NON_DEDUC_YN
+            ,AAHL.NON_DEDUC_REASON
+            ,AAHL.RECEIPT_DIV_YN
+            ,AAHL.CAR_NO
+            ,F_GET_CARNO_NAME(AAH.OFFICE_ID, 'INVCAR', AAHL.CAR_NO) AS CAR_NM
+            ,COALESCE(AAHL.USE_AMOUNT, AAH.APPROVE_AMOUNT) AS USE_AMOUNT
+            ,EAV.REMARK_YN
+            ,EAV.REASON_YN
+            ,EAV.PAY_EVIDENCE_YN
+            ,EAV.PSSN_DEPT_YN
+            ,EAV.PROJECT_YN
+            ,EAV.ORG_ID AS ORG_YN
+            ,EAV.COST_CODE_YN
+            ,EAV.ITEM_GROUP_YN
+            ,EAV.USER_YN
+            ,EAV.ATTENDEE_YN
+            ,EAV.TREAT_YN
+            ,EAV.NON_DEDUCTION_YN
+            ,EAV.CARNO_YN
+            ,EAV.ENABLED_FLAG
+            ,GW.STATUS_CODE AS CD_STATUS
+            ,(SELECT DC.NAME1
+                FROM ONERP_CODES DC
+                WHERE DC.OFFICE_ID = AAH.OFFICE_ID AND DC.MODULE = 'EA' AND DC.TYPE = 'EDI008' AND DC.CODE = GW.STATUS_CODE
+            ) AS APP_STATUS_NAME
+        FROM ACCRD_APPROVE_HISTORY AAH
+            LEFT JOIN ACCRDCRD_V AV
+                ON AAH.CARD_NO = AV.CARD_NO
+            LEFT JOIN (
+                SELECT * FROM (
+                    SELECT
+                        ROW_NUMBER() OVER ( PARTITION BY X.ACCRD_APV_ID  ORDER BY  X.ACCRD_APV_LINE_ID ) AS RNUM,
+                        X.*
+                    FROM ACCRD_APPROVE_HISTORY_LINE X
+                ) T
+            <if test="asGu != null and asGu != @java.lang.String@valueOf('Y')">
+                -- 결재상신 아닌 일반 조회
+                WHERE RNUM = 1
+            </if>
+            ) AAHL
+                ON AAH.ACCRD_APV_ID = AAHL.ACCRD_APV_ID
+            LEFT JOIN ACACCCDE AC
+                ON AAHL.ACC_CODE = AC.ACC_CODE
+            LEFT JOIN EVIDENCE_ACCOUNTS_V EAV
+                ON AAHL.ACC_CODE = EAV.ACCOUNT_CODE
+            LEFT JOIN ONERP_APP_DOCUMENT GW
+                ON AAH.DOC_ID = GW.DOC_ID
+            LEFT JOIN ACPAYCTFH PA
+                ON AAH.PAY_NO = PA.INVOICE_NO
+        WHERE COALESCE(AAH.RECEIPT_KIND, '100') = '100'
+            AND AAH.OFFICE_ID = #{currentUserOfficeId}
+            AND (
+                AV.DEPOSITER_ID = #{currentUser}
+                OR AV.CTRL_USER = #{currentUser}
+                OR AV.DEPOSITER_ID LIKE
+                    (SELECT SEGMENT1
+                        FROM ONERP_CODES
+                        WHERE TYPE = 'ACCDMG'
+                                AND CODE != '##' AND CODE = #{currentUser}
+                                AND START_DATE <![CDATA[<=]]> #{today}
+                                AND END_DATE >= #{today}
+                    )
+                OR EXISTS (SELECT 1
+                                FROM APPS.PF_EMPLOYEE
+                            WHERE EMP_CODE = #{currentUser}
+                                AND AAH.SHARE_USER = EMP_NAME
+                )
+            )
+        <choose>
+            <when test="asMoveGu != null">
+                AND AAH.RECEIPT_MOVE_GU = #{asMoveGu} -- Y: 법인카드영수증 / C: 취소사용분 / P: 개인사용분
+            </when>
+            <otherwise>
+                AND AAH.RECEIPT_MOVE_GU IN ('Y', 'C', 'P') -- Y: 법인카드영수증 / C: 취소사용분 / P: 개인사용분
+            </otherwise>
+        </choose>
+        <if test="basicIsoDateStringAsDateFr != null">
+            AND AAH.APPROVE_DATE >= #{basicIsoDateStringAsDateFr}
+        </if>
+        <if test="basicIsoDateStringAsDateTo != null">
+            AND AAH.APPROVE_DATE <![CDATA[<=]]> #{basicIsoDateStringAsDateTo}
+        </if>
+        <if test="onlyNumberAsCardNo != null">
+            AND AAH.CARD_NO = #{onlyNumberAsCardNo}
+        </if>
+        <if test="asCardUser != null">
+            AND (
+                AV.DEPOSITER_ID = #{asCardUser}
+                OR
+                AAHL.USE_EMPLOYEE_ID = #{asCardUser}
+            )
+        </if>
+        <if test="asCardDept != null">
+            AND AV.DEPT_CD = #{asCardDept}
+        </if>
+        <if test="asCdStatus != null">
+            AND GW.CD_STATUS = #{asCdStatus}
+        </if>
+        <if test="likeAsStore != null">
+            AND AAH.MERCHANT_STORE_NAME LIKE #{likeAsStore}
+        </if>
+        <if test="likeAsCardAlias != null">
+            AND AV.MBR_NAME LIKE #{likeAsCardAlias}
+        </if>
+        <if test="asAccrdApvId != null">
+            -- 결재상신용 조회
+            AND AAH.ACCRD_APV_ID = #{asAccrdApvId}
+        </if>
+        ORDER BY AAH.CARD_NO, AAH.APPROVE_DATE DESC, AAH.APPROVE_TIME DESC
+    </select>
+
+    <update
+            id="updateMoveGu"
+            parameterType="com.ocic.onerp.fcm.ap.evidence.dto.request.CorpCardInterfaceSaveData"
+    >
+        UPDATE ACCRD_APPROVE_HISTORY
+            SET
+                RECEIPT_MOVE_GU = #{receiptMoveGu}
+                ,LAST_UPDATED_BY = #{lastUpdatedBy}
+                ,LAST_UPDATE_DATE = #{lastUpdateDate}
+                ,PROGRAM_ID = #{programId}
+                ,TERMINAL_ID = #{terminalId}
+        WHERE ACCRD_APV_ID = #{accrdApvId}
+    </update>
+
+    <update
+            id="updateShareUser"
+            parameterType="com.ocic.onerp.fcm.ap.evidence.dto.request.CorpCardInterfaceSaveData"
+    >
+        UPDATE ACCRD_APPROVE_HISTORY
+        SET
+            SHARE_USER = #{shareUser}
+            ,LAST_UPDATED_BY = #{lastUpdatedBy}
+            ,LAST_UPDATE_DATE = #{lastUpdateDate}
+            ,PROGRAM_ID = #{programId}
+            ,TERMINAL_ID = #{terminalId}
+        WHERE ACCRD_APV_ID = #{accrdApvId}
+    </update>
+
+    <update
+            id="updateHeaderOnApprove"
+            parameterType="com.ocic.onerp.fcm.ap.evidence.dto.request.CorpCardInterfaceSaveData"
+    >
+        UPDATE ACCRD_APPROVE_HISTORY
+        SET
+            DESCRIPTION = #{description}
+            ,MK_DATE_PAY_CERTF = #{basicIsoDateStringGlDate}
+            ,REQ_PER = #{lastUpdatedBy}
+            ,LAST_UPDATED_BY = #{lastUpdatedBy}
+            ,LAST_UPDATE_DATE = #{lastUpdateDate}
+            ,PROGRAM_ID = #{programId}
+            ,TERMINAL_ID = #{terminalId}
+        WHERE ACCRD_APV_ID = #{accrdApvId}
+    </update>
+
+    <select
+            id="selectCorpCardHistoryList"
+            resultType="com.ocic.onerp.fcm.ap.evidence.dto.response.CorpCardInterfaceListResponse"
+            parameterType="com.ocic.onerp.fcm.ap.evidence.dto.request.CorpCardHistorySrchRequest"
+    >
+        SELECT
+            AAHL.ACCRD_APV_LINE_ID
+            ,AAHL.ACCRD_APV_ID
+            ,AAHL.SEQ
+            ,AAHL.ACC_CODE
+            ,AC.ACC_NAME
+            ,AAHL.REMARK
+            ,AAHL.REASON
+            ,AAHL.EVIDENCE
+            ,F_GET_CMETC_NAME(AAH.OFFICE_ID, 'EXPEVD', AAHL.EVIDENCE) AS EVIDENCE_NAME
+            ,AAHL.PROJECT_CODE
+            ,F_GET_PROJECT_NAME(AAH.OFFICE_ID, AAHL.ORG_ID, AAHL.PROJECT_CODE) AS PROJECT_NAME
+            ,AAHL.COST_CODE
+            ,F_GET_COST_NAME(AAH.OFFICE_ID, AAHL.ORG_ID, AAHL.COST_CODE) AS COST_CODE_NAME
+            ,AAHL.ITEM_GROUP
+            ,(
+                SELECT MAX(NAME1)
+                FROM INV.CMCODE C
+                WHERE C.GROUP_ITEM = 'ITMGRP2' AND C.CODE_ITEM = AAHL.ITEM_GROUP
+            ) AS ITEM_GROUP_NME
+            ,AAHL.PSSN_DEPT
+            ,F_GET_DEPT_NAME(AAH.OFFICE_ID, AAHL.PSSN_DEPT) AS PSSN_DEPT_NAME
+            ,AAHL.ORG_ID
+            ,AAHL.USE_EMPLOYEE_ID
+            ,F_GET_EMP_NAME(AAH.OFFICE_ID, AAHL.USE_EMPLOYEE_ID) AS USE_EMPLOYEE_NAME
+            ,AAHL.PARTICIPANT
+            ,AAHL.ENTERTAIN_YN
+            ,AAHL.ENTERTAIN_EVIDENCE
+            ,AAHL.NON_DEDUC_YN
+            ,AAHL.NON_DEDUC_REASON
+--             ,AAHL.ATTRIBUTE1
+--             ,AAHL.ATTRIBUTE2
+--             ,AAHL.ATTRIBUTE3
+--             ,AAHL.ATTRIBUTE4
+--             ,AAHL.ATTRIBUTE5
+--             ,AAHL.ATTRIBUTE6
+--             ,AAHL.ATTRIBUTE7
+--             ,AAHL.ATTRIBUTE8
+--             ,AAHL.ATTRIBUTE9
+--             ,AAHL.ATTRIBUTE10
+            ,AAHL.CREATED_BY
+            ,AAHL.CREATION_DATE
+            ,AAHL.LAST_UPDATED_BY
+            ,AAHL.LAST_UPDATE_DATE
+            ,AAHL.PROGRAM_ID
+            ,AAHL.TERMINAL_ID
+            ,AAHL.USE_AMOUNT
+            ,AAHL.SPPLY_AMOUNT
+            ,AAHL.VAT_AMOUNT
+            ,AAHL.RECEIPT_DIV_YN
+            ,AAHL.ORI_SPPLY_AMT
+            ,AAHL.ORI_VAT_AMT
+            ,AAHL.ORI_APPROVE_AMT
+            ,AAHL.CAR_NO
+            ,F_GET_CARNO_NAME(AAH.OFFICE_ID, 'INVCAR', AAHL.CAR_NO) AS CAR_NM
+            ,AAH.CLOSED_INFORMATION
+            ,EAV.REMARK_YN
+            ,EAV.REASON_YN
+            ,EAV.PAY_EVIDENCE_YN
+            ,EAV.PSSN_DEPT_YN
+            ,EAV.PROJECT_YN
+            ,EAV.ORG_ID AS ORG_YN
+            ,EAV.COST_CODE_YN
+            ,EAV.ITEM_GROUP_YN
+            ,EAV.USER_YN
+            ,EAV.ATTENDEE_YN
+            ,EAV.TREAT_YN
+            ,EAV.NON_DEDUCTION_YN
+            ,EAV.CARNO_YN
+        FROM ACCRD_APPROVE_HISTORY_LINE AAHL
+            INNER JOIN ACCRD_APPROVE_HISTORY AAH
+                ON AAHL.ACCRD_APV_ID = AAH.ACCRD_APV_ID
+            LEFT JOIN ACACCCDE AC
+                ON AAHL.ACC_CODE = AC.ACC_CODE
+            LEFT JOIN EVIDENCE_ACCOUNTS_V EAV
+                ON AAHL.ACC_CODE = EAV.ACCOUNT_CODE
+        WHERE  AAHL.ACCRD_APV_ID = #{asAccrdApvId}
+        <if test="asAccrdApvLineId != null">
+            AND AAHL.ACCRD_APV_LINE_ID = #{asAccrdApvLineId}
+        </if>
+        ORDER BY AAHL.ACCRD_APV_LINE_ID
+    </select>
+
+    <delete
+            id="deleteCorpCardHistory"
+            parameterType="com.ocic.onerp.fcm.ap.evidence.dto.request.CorpCardHistorySaveData"
+    >
+        DELETE FROM ACCRD_APPROVE_HISTORY_LINE
+        WHERE
+            ACCRD_APV_ID = #{accrdApvId}
+            AND ACCRD_APV_LINE_ID = #{accrdApvLineId}
+            AND SEQ != 1
+    </delete>
+
+    <update
+            id="updateCorpCardHistory"
+            parameterType="com.ocic.onerp.fcm.ap.evidence.dto.request.CorpCardHistorySaveData"
+    >
+        UPDATE ACCRD_APPROVE_HISTORY_LINE
+        SET
+            EVIDENCE = '103000',
+            ACC_CODE = #{accCode},
+            REMARK = #{remark},
+            PSSN_DEPT = #{pssnDept},
+            USE_EMPLOYEE_ID = #{useEmployeeId},
+            PROJECT_CODE = #{projectCode},
+            ENTERTAIN_EVIDENCE = #{entertainEvidence},
+            COST_CODE = #{costCode},
+            ORG_ID = #{orgId},
+            PARTICIPANT = #{participant},
+            ITEM_GROUP = #{itemGroup},
+            REASON = #{reason},
+            CAR_NO = #{carNo},
+            NON_DEDUC_YN = #{nonDeducYn},
+            NON_DEDUC_REASON = #{nonDeducReason},
+            USE_AMOUNT = (#{spplyAmount} + #{vatAmount}),
+            SPPLY_AMOUNT = #{spplyAmount},
+            VAT_AMOUNT = #{vatAmount},
+            ATTRIBUTE1 = #{attribute1},
+            ATTRIBUTE2 = #{attribute2},
+            ATTRIBUTE3 = #{attribute3},
+            ATTRIBUTE4 = #{attribute4},
+            ATTRIBUTE5 = #{attribute5},
+            ATTRIBUTE6 = #{attribute6},
+            ATTRIBUTE7 = #{attribute7},
+            ATTRIBUTE8 = #{attribute8},
+            ATTRIBUTE9 = #{attribute9},
+            ATTRIBUTE10 = #{attribute10},
+            LAST_UPDATED_BY = #{lastUpdatedBy},
+            LAST_UPDATE_DATE = #{lastUpdateDate},
+            PROGRAM_ID = #{programId},
+            TERMINAL_ID = #{terminalId}
+        WHERE ACCRD_APV_LINE_ID = #{accrdApvLineId}
+            AND ACCRD_APV_ID = #{accrdApvId}
+    </update>
+
+    <insert
+            id="insertCorpCardHistory"
+            parameterType="com.ocic.onerp.fcm.ap.evidence.dto.request.CorpCardHistorySaveData"
+            flushCache="true"
+    >
+        INSERT INTO ACCRD_APPROVE_HISTORY_LINE
+        (
+            ACCRD_APV_LINE_ID
+            ,ACCRD_APV_ID
+            ,SEQ
+            ,ACC_CODE
+            ,REMARK
+            ,REASON
+            ,EVIDENCE
+            ,PROJECT_CODE
+            ,COST_CODE
+            ,ITEM_GROUP
+            ,PSSN_DEPT
+            ,ORG_ID
+            ,USE_EMPLOYEE_ID
+            ,PARTICIPANT
+            ,ENTERTAIN_EVIDENCE
+            ,NON_DEDUC_YN
+            ,NON_DEDUC_REASON
+            ,ATTRIBUTE1
+            ,ATTRIBUTE2
+            ,ATTRIBUTE3
+            ,ATTRIBUTE4
+            ,ATTRIBUTE5
+            ,ATTRIBUTE6
+            ,ATTRIBUTE7
+            ,ATTRIBUTE8
+            ,ATTRIBUTE9
+            ,ATTRIBUTE10
+            ,USE_AMOUNT
+            ,SPPLY_AMOUNT
+            ,VAT_AMOUNT
+            ,ORI_SPPLY_AMT
+            ,ORI_VAT_AMT
+            ,ORI_APPROVE_AMT
+            ,CAR_NO
+            ,CREATED_BY
+            ,CREATION_DATE
+            ,LAST_UPDATED_BY
+            ,LAST_UPDATE_DATE
+            ,PROGRAM_ID
+            ,TERMINAL_ID
+        )
+        VALUES
+        (
+            ACCRD_APPROVE_HISTORY_LINE_S.NEXTVAL
+            ,#{accrdApvId}
+            ,(SELECT COALESCE(MAX(SEQ), 0) + 1 FROM ACCRD_APPROVE_HISTORY_LINE WHERE ACCRD_APV_ID = #{accrdApvId})
+            ,#{accCode}
+            ,#{remark}
+            ,#{reason}
+            ,'103000'
+            ,#{projectCode}
+            ,#{costCode}
+            ,#{itemGroup}
+            ,#{pssnDept}
+            ,#{orgId}
+            ,#{useEmployeeId}
+            ,#{participant}
+            ,#{entertainEvidence}
+            ,#{nonDeducYn}
+            ,#{nonDeducReason}
+            ,#{attribute1}
+            ,#{attribute2}
+            ,#{attribute3}
+            ,#{attribute4}
+            ,#{attribute5}
+            ,#{attribute6}
+            ,#{attribute7}
+            ,#{attribute8}
+            ,#{attribute9}
+            ,#{attribute10}
+            ,(#{spplyAmount} + #{vatAmount})
+            ,#{spplyAmount}
+            ,#{vatAmount}
+            ,#{oriSpplyAmt}
+            ,#{oriVatAmt}
+            ,#{oriApproveAmt}
+            ,#{carNo}
+            ,#{lastUpdatedBy}
+            ,#{lastUpdateDate}
+            ,#{lastUpdatedBy}
+            ,#{lastUpdateDate}
+            ,#{programId}
+            ,#{terminalId}
+        )
+    </insert>
+
+    <update
+            id="updateDivYnCorpCardHistory"
+            parameterType="java.math.BigDecimal"
+    >
+        UPDATE ACCRD_APPROVE_HISTORY_LINE
+        SET RECEIPT_DIV_YN = (
+            CASE
+                WHEN (SELECT COUNT(*)
+                      FROM ACCRD_APPROVE_HISTORY_LINE
+                      WHERE ACCRD_APV_ID = #{accrdApvId}) = 1 THEN 'N'
+                ELSE 'Y'
+                END
+            )
+        WHERE ACCRD_APV_ID = #{accrdApvId}
+    </update>
+
+    <!-- P_ACCRD_APPROVE: c_value 커서 조회 -->
+    <select
+            id="selectAccrdApproveHeaders"
+            resultType="com.ocic.onerp.fcm.ap.evidence.dto.response.AccrdHeaderResponse"
+    >
+        SELECT
+            AAH.OFFICE_ID,
+            CASE WHEN (AAH.PSSN_DEPT IS NULL OR AAH.PSSN_DEPT = '')
+                     THEN MAX(AAHL.PSSN_DEPT)
+                 ELSE AAH.PSSN_DEPT
+                END AS PSSN_DEPT,
+            CASE WHEN (AAH.REQ_PER IS NULL OR AAH.REQ_PER = '')
+                     THEN MAX(AAHL.USE_EMPLOYEE_ID)
+                 ELSE AAH.REQ_PER
+                END AS P_USER_ID,
+            XX.LS_METHOD AS PAY_METHOD,
+            AAH.CUST_NO AS CUSTNO,
+            XX.LS_ACCT_NUM1,
+            SUM(AAH.APPROVE_AMOUNT) AS REQ_AMT,
+            AAHL.ORG_ID,
+            AAH.DESCRIPTION,
+            XX.LS_VAT_TYPE,
+            XX.LS_STLM_TERM AS PAY_TERMS,
+            AAH.MK_DATE_PAY_CERTF,
+            TO_DATE(AAH.MK_DATE_PAY_CERTF, 'YYYYMMDD') AS ISSUE_DATE,
+            XX.PAY_CUSTNO,
+            APPS.F_GET_DUE_DATE(#{officeId}, TO_DATE(AAH.MK_DATE_PAY_CERTF, 'YYYYMMDD'), XX.LS_STLM_TERM) AS PAY_HOPE_DATE,
+            AAH.EAT_KEY,
+            AAH.CARD_NO,
+            MAX(AAH.RECEIPT_KIND) AS RECEIPT_KIND,
+            CASE WHEN AAH.CARD_NO = '-' THEN ''
+                 ELSE SUBSTR(AAH.CARD_NO, 1, 4) || '-' || SUBSTR(AAH.CARD_NO, 5, 4) || '-' ||
+                      SUBSTR(AAH.CARD_NO, 9, 4) || '-' || SUBSTR(AAH.CARD_NO, 13, 4)
+                END AS CARD_NBR,
+            F_GET_EMP_NAME(AAH.OFFICE_ID, AV.DEPOSITER_ID) AS DEPOSITER_NAME,
+            MIN(APPROVE_DATE) AS FYMD,
+            MAX(APPROVE_DATE) AS TYMD
+        FROM ACCRD_APPROVE_HISTORY AAH
+                 LEFT OUTER JOIN ACCRD_APPROVE_HISTORY_LINE AAHL ON AAH.ACCRD_APV_ID = AAHL.ACCRD_APV_ID
+                 LEFT OUTER JOIN ACCRDCRD_V AV ON COALESCE(AAH.CARD_NO, '*') = AV.CARD_NO
+                 LEFT OUTER JOIN (
+            SELECT
+                CUSTNAME AS LS_CUST_NAME, REGTNO AS LS_REGT_NO, METHOD AS LS_METHOD,
+                ACCT_NUM1 AS LS_ACCT_NUM1, ACCT_NUM2 AS LS_ACCT_NUM2, STLM_TERM AS LS_STLM_TERM,
+                VAT_TYPE AS LS_VAT_TYPE, USE_YNO AS LS_USE_YNO, BILL_TO_CUST AS LS_BILL_TO_CUST,
+                PAY_TO_CUST AS PAY_CUSTNO, CUSTNO
+            FROM CD_CUSTOMER
+            WHERE OFFICE_ID = #{officeId}
+        ) XX ON AAH.CUST_NO = XX.LS_BILL_TO_CUST AND AAH.CUST_NO = XX.CUSTNO
+        WHERE AAH.RECEIPT_MOVE_GU = 'Y'
+          AND AAH.DOC_ID = #{docId}
+        GROUP BY
+            AAH.OFFICE_ID, AAH.PSSN_DEPT, AAH.MK_DATE_PAY_CERTF, AAH.REQ_PER, XX.LS_METHOD,
+            AAH.CUST_NO, XX.LS_ACCT_NUM1, AAHL.ORG_ID, AAH.DESCRIPTION, XX.LS_VAT_TYPE,
+            XX.LS_STLM_TERM, XX.PAY_CUSTNO, AAH.CARD_NO, AAH.EAT_KEY, AV.DEPOSITER_ID
+    </select>
+
+    <!-- P_ACCRD_APPROVE: c_line 커서 조회 -->
+    <select
+            id="selectAccrdApproveLines"
+            resultType="com.ocic.onerp.fcm.ap.evidence.dto.response.AccrdLineResponse"
+    >
+        SELECT
+            DECODE(B.RECEIPT_DIV_YN, 'Y', B.USE_AMOUNT, A.APPROVE_AMOUNT) AS APPROVE_AMOUNT,
+            DECODE(B.RECEIPT_DIV_YN, 'Y', B.SPPLY_AMOUNT, A.SPPLY_AMOUNT) AS SPPLY_AMOUNT,
+            DECODE(B.RECEIPT_DIV_YN, 'Y', B.VAT_AMOUNT, A.VAT_AMOUNT) AS VAT_AMOUNT,
+            A.MERCHANT_STORE_NAME,
+            A.MERCHANT_STORE_BIZ_NO,
+            A.FOREIGN_EXCHANGE_RATE,
+            A.ORI_SPPLY_AMOUNT,
+            A.ORI_VAT_AMOUNT,
+            A.BUSINESS_TYPE,
+            B.ACCRD_APV_ID,
+            B.SEQ,
+            B.ACC_CODE,
+            B.REMARK,
+            B.REASON,
+            B.EVIDENCE,
+            B.PROJECT_CODE,
+            B.COST_CODE,
+            B.ITEM_GROUP,
+            B.PSSN_DEPT,
+            B.ORG_ID,
+            B.USE_EMPLOYEE_ID,
+            B.PARTICIPANT,
+            B.ENTERTAIN_YN,
+            B.ENTERTAIN_EVIDENCE,
+            B.NON_DEDUC_YN,
+            B.NON_DEDUC_REASON,
+            B.CAR_NO,
+            B.RECEIPT_DIV_YN
+        FROM ACCRD_APPROVE_HISTORY A
+             INNER JOIN ACCRD_APPROVE_HISTORY_LINE B ON A.ACCRD_APV_ID = B.ACCRD_APV_ID
+        WHERE A.DOC_ID = #{docId}
+          AND DECODE(A.REQ_PER, '', B.USE_EMPLOYEE_ID, A.REQ_PER) = #{userId}
+          AND A.CARD_NO = #{cardNo}
+    </select>
+
+    <!-- P_ACCRD_APPROVE: c_pay 커서 조회 -->
+    <select
+            id="selectPayCertfList"
+            resultType="com.ocic.onerp.fcm.ap.evidence.dto.response.PayCertfResponse"
+    >
+        SELECT
+            DOC_ID,
+            MK_OFFICE_ID AS OFFICE_ID1,
+            TO_CHAR(GL_DATE, 'YYYYMMDD') AS GL_DATE,
+            CST_PAY_MTHD AS MTHD,
+            TO_CHAR(PAY_HOPE_DATE, 'YYYYMMDD') AS HOPE,
+            MK_DEPT_PAY_CERTF AS MK_DEPT,
+            MK_DATE_PAY_CERTF AS MK_DATE,
+            SER_PAY_CERTF AS SER,
+            TAX_REMARK AS REMARK,
+            EXCHANGE_RATE_TYPE AS RATE_TYPE,
+            BLT_OFFICE_ID AS OFFICE_ID2
+        FROM ACPAYCTFH
+        WHERE GL_DATE >= TO_DATE('20241001', 'YYYY-MM-DD')
+          AND PAY_CERT_EXPTN_SRC = 'E12'
+          AND DOC_ID = #{docId}
+          AND STATUS = 'N0'
+    </select>
+
+    <!-- 지출결의 인터페이스 시퀀스 (Job ID용) -->
+    <select
+            id="selectNextJobId"
+            resultType="String"
+    >
+        SELECT 'AP' || LPAD(COALESCE(MAX(CAST(SUBSTR(JOB_ID, 3) AS NUMBER)), 0) + 1, 10, '0')
+        FROM AP_INVOICE_INTERFACE
+        WHERE JOB_ID LIKE 'AP%'
+    </select>
+
+    <!-- 지출결의 시퀀스 (Invoice ID용) -->
+    <select
+            id="selectNextInvoiceId"
+            resultType="java.math.BigDecimal"
+            flushCache="true" useCache="false"
+    >
+        SELECT ACPAYCTFH_S.NEXTVAL FROM DUAL
+    </select>
+
+    <!-- 지출결의 번호 채번 (f_get_ap_inv_next_ser 호출) -->
+    <select
+            id="selectApInvNextSer"
+            resultType="java.math.BigDecimal"
+            flushCache="true" useCache="false"
+    >
+        SELECT F_GET_AP_INV_NEXT_SER(#{mkDate}) FROM DUAL
+    </select>
+
+    <!-- 공통 코드 명칭 조회 (f_get_cmetc_name 호출) -->
+    <select
+            id="selectCmetcName"
+            resultType="String"
+    >
+        SELECT F_GET_CMETC_NAME(#{officeId}, #{grpCde}, #{cde}) FROM DUAL
+    </select>
+
+    <!-- 결제 예정일 계산 (f_get_due_date 호출) -->
+    <select
+            id="selectDueDate"
+            resultType="java.time.LocalDate"
+    >
+        SELECT F_GET_DUE_DATE(#{officeId}, #{issueDate}, #{paymentTerms}) FROM DUAL
+    </select>
+
+    <select
+            id="getDvsCde"
+            resultType="String"
+    >
+        SELECT F_GET_DVS_CDE(#{officeId}, #{deptCde}) FROM DUAL
+    </select>
+
+    <select
+            id="getEmpDeptCode"
+            resultType="String"
+    >
+        SELECT F_GET_EMP_DEPT_CODE(#{officeId}, #{userId}) FROM DUAL
+    </select>
+
+    <!-- 거래처 정보 조회 (지급방법, 휴일앞뒤여부 등) -->
+    <select
+            id="selectCustomerInfo"
+            resultType="com.ocic.onerp.fcm.ap.evidence.dto.response.CustomerInfoResponse"
+    >
+        SELECT METHOD, NVL(BUSINESS, 'N') AS FORWARD, CUSTNAME
+        FROM CD_CUSTOMER
+        WHERE OFFICE_ID = #{officeId}
+          AND CUSTNO = #{custNo}
+    </select>
+
+    <select
+            id="selectDeptOrgId"
+            resultType="String"
+    >
+        SELECT ORG_ID
+        FROM CMDEPTCD
+        WHERE OFFICE_ID = #{officeId}
+          AND DEPT_CDE = #{deptCode}
+    </select>
+
+    <select
+            id="selectAccMgmtInfo"
+            resultType="com.ocic.onerp.fcm.ap.evidence.dto.response.AccMgmtInfoResponse"
+    >
+        SELECT ACC_MGMT_NBR1_OPT, ACC_MGMT_NBR1_TYPE, ACC_MGMT_NBR2_OPT, ACC_MGMT_NBR2_TYPE
+        FROM ACACCCDE
+        WHERE OFFICE_ID = #{officeId}
+          AND ACC_CODE = #{accCode}
+          AND USE_YN = 'Y'
+    </select>
+
+    <!-- AP_INVOICE_INTERFACE 삽입 -->
+    <insert id="insertApInvoiceInterface">
+        INSERT INTO AP_INVOICE_INTERFACE (
+            JOB_ID, H_MK_OFFICE_ID, H_MK_DEPT_PAY_CERTF, H_MK_DATE_PAY_CERTF, H_SER_PAY_CERTF,
+            H_REQ_PER, H_PAY_HOPE_DATE, H_PAY_HOPE_MTHD, H_CST_PAY_MTHD, H_PAY_RSLN_KIND,
+            H_REM_VNDR, H_CUS_CDE, H_MGMT_NBR, H_ACC_CDE, H_REQ_AMT,
+            H_CURR_UNIT, H_FRGN_CURR_AMT, H_CASH_FLOW_CDE, H_ORG_ID, H_MAKE_USER_ID,
+            H_USER_ID, H_WRK_DATE, H_EXCHANGE_RATE_TYPE, H_EXCHANGE_RATE, H_DESCRIPTION,
+            H_TAX_CODE, H_PAYMENT_TERMS, H_INVOICE_NO, H_TAX_NO, H_TAX_REMARK,
+            H_CONTRACT_NO, H_DOC_TYPE, H_DOC_NUMBER, H_GL_DATE, H_PAY_CUS_CDE,
+            H_PAY_CERT_EXPTN_SRC, H_ACC_MGMT_NBR2_TYPE, H_ACC_MGMT_NBR2, H_BRCH_MATRL, H_PAID_AMOUNT,
+            H_PAID_FRGN_AMOUNT, H_APPLIED_AMOUNT, H_APPLIED_FRGN_AMOUNT, H_INVOICE_ID, H_PSSN_DEPT,
+            H_EXCHANGE_DATE, D_SEQ_PAY_CERTF, D_DR_CR_TYPE, D_OPT_NUM, D_ACC_CDE,
+            D_BDGT_CDE, D_OCCUR_AMT, D_FRGN_CURR_AMT, D_REM, D_DVS,
+            D_PSSN_DEPT, D_ACC_MGMT_NBR1_TYPE, D_ACC_MGMT_NBR1, D_ACC_MGMT_NBR2_TYPE, D_ACC_MGMT_NBR2,
+            D_ACC_MGMT_NBR3_TYPE, D_ACC_MGMT_NBR3, D_FUND_ICM_EXPN_CDE, D_REL_CO_CDE, D_OCCUR_DATE,
+            D_MATUR_DATE, D_UNIT, D_ACC_REL_AMT, D_VAT_WTH_TAX_TYPE, D_TAX_AFFR_VNDR,
+            D_ENT_EXPN_YN, D_BDGT_LIMIT_YN, D_CST_CDE, D_FIN_GDS_GRP_CDE, D_HOPE_MATUR_DATE,
+            D_CASH_FLOW_CDE, D_ORG_ID, D_MAKE_USER_ID, D_USER_ID, D_WRK_DATE,
+            D_ASSET_YN, D_VAT_ITEM_AMT, D_VAT_REGTNO, D_REL_ACC_CDE, D_PROJECT_CODE,
+            D_CHANNEL1, D_CHANNEL2, D_CHANNEL3, D_ITEM_CODE, D_INVOICE_LINE_ID,
+            D_ITEM_SEGMENT1, D_ITEM_SEGMENT2, D_ITEM_SEGMENT3, D_CURRENCY, D_IN_CODE,
+            D_EXP_EVD, D_INT_RATE, INTERFACE_ID, STATUS, V_ELEC_YN,
+            V_EX_DEDUCT_REASON, V_VAT_TYPE, ATTRIBUTE1, ATTRIBUTE2, ATTRIBUTE3,
+            ATTRIBUTE4, ATTRIBUTE5, ATTRIBUTE6, ATTRIBUTE7, ATTRIBUTE8,
+            ATTRIBUTE9, ATTRIBUTE10, ATTRIBUTE11, ATTRIBUTE12, ATTRIBUTE13,
+            ATTRIBUTE14, ATTRIBUTE15, CREATED_BY, CREATION_DATE, LAST_UPDATED_BY,
+            LAST_UPDATE_DATE, PROGRAM_ID, TERMINAL_ID
+        ) VALUES (
+                     #{jobId}, #{hMkOfficeId}, #{hMkDeptPayCertf}, #{hMkDatePayCertf}, #{hSerPayCertf},
+                     #{hReqPer}, #{hPayHopeDate}, #{hPayHopeMthd}, #{hCstPayMthd}, #{hPayRslnKind},
+                     #{hRemVndr}, #{hCusCde}, #{hMgmtNbr}, #{hAccCde}, #{hReqAmt},
+                     #{hCurrUnit}, #{hFrgnCurrAmt}, #{hCashFlowCde}, #{hOrgId}, #{hMakeUserId},
+                     #{hUserId}, #{hWrkDate}, #{hExchangeRateType}, #{hExchangeRate}, #{hDescription},
+                     #{hTaxCode}, #{hPaymentTerms}, #{hInvoiceNo}, #{hTaxNo}, #{hTaxRemark},
+                     #{hContractNo}, #{hDocType}, #{hDocNumber}, #{hGlDate}, #{hPayCusCde},
+                     #{hPayCertExptnSrc}, #{hAccMgmtNbr2Type}, #{hAccMgmtNbr2}, #{hBrchMatrl}, #{hPaidAmount},
+                     #{hPaidFrgnAmount}, #{hAppliedAmount}, #{hAppliedFrgnAmount}, #{hInvoiceId}, #{hPssnDept},
+                     #{hExchangeDate}, #{dSeqPayCertf}, #{dDrCrType}, #{dOptNum}, #{dAccCde},
+                     #{dBdgtCde}, #{dOccurAmt}, #{dFrgnCurrAmt}, #{dRem}, #{dDvs},
+                     #{dPssnDept}, #{dAccMgmtNbr1Type}, #{dAccMgmtNbr1}, #{dAccMgmtNbr2Type}, #{dAccMgmtNbr2},
+                     #{dAccMgmtNbr3Type}, #{dAccMgmtNbr3}, #{dFundIcmExpnCde}, #{dRelCoCde}, #{dOccurDate},
+                     #{dMaturDate}, #{dUnit}, #{dAccRelAmt}, #{dVatWthTaxType}, #{dTaxAffrVndr},
+                     #{dEntExpnYn}, #{dBdgtLimitYn}, #{dCstCde}, #{dFinGdsGrpCde}, #{dHopeMaturDate},
+                     #{dCashFlowCde}, #{dOrgId}, #{dMakeUserId}, #{dUserId}, #{dWrkDate},
+                     #{dAssetYn}, #{dVatItemAmt}, #{dVatRegtno}, #{dRelAccCde}, #{dProjectCode},
+                     #{dChannel1}, #{dChannel2}, #{dChannel3}, #{dItemCode}, #{dInvoiceLineId},
+                     #{dItemSegment1}, #{dItemSegment2}, #{dItemSegment3}, #{dCurrency}, #{dInCode},
+                     #{dExpEvd}, #{dIntRate}, #{interfaceId}, #{status}, #{vElecYn},
+                     #{vExDeductReason}, #{vVatType}, #{attribute1}, #{attribute2}, #{attribute3},
+                     #{attribute4}, #{attribute5}, #{attribute6}, #{attribute7}, #{attribute8},
+                     #{attribute9}, #{attribute10}, #{attribute11}, #{attribute12}, #{attribute13},
+                     #{attribute14}, #{attribute15}, #{lastUpdatedBy}, #{lastUpdateDate}, #{lastUpdatedBy},
+                     #{lastUpdateDate}, #{programId}, #{terminalId}
+                 )
+    </insert>
+
+    <insert
+            id="insertAcpayctfh"
+            parameterType="com.ocic.onerp.fcm.ap.evidence.dto.request.AcpayctfhData"
+    >
+        INSERT INTO ACPAYCTFH (
+            MK_OFFICE_ID, MK_DEPT_PAY_CERTF, MK_DATE_PAY_CERTF, SER_PAY_CERTF, DVS,
+            REQ_PER, PAY_HOPE_DATE, PAY_HOPE_MATU_DATE, PAY_HOPE_MTHD, CST_PAY_MTHD,
+            PAY_RSLN_KIND, REM_VNDR, CUSTNO, MGMT_NBR, EXCHG_RATE,
+            ACC_CODE, FUND_ACK_DATE, CASH_ACK_AMT, CHKG_ACK_AMT, BILL_ACK_AMT,
+            FRGNC_ACK_AMT, FUND_ENFCM_DATE, CASH_ENFCM_AMT, CHKG_ENFCM_AMT, BILL_ENFCM_AMT,
+            FRGNC_ENFCM_AMT, CHK_NBR, NOTE_NBR, REQ_AMT, RMTNC_COMIS,
+            CURR_UNIT, FRGN_CURR_AMT, PAY_CERT_EXPTN_SRC, PAY_SITE_DEPT, VNDR_DEPT,
+            COST_CODE, ITEM_CODE, CASH_FLOW_CODE, NOTE_PAY_TRS_DATE, ACT_DATE,
+            PAY_CERTF_ACK_DATE, RFUND_SLP_ACK_DATE, BRCH_MATRL, CHK_DATE_MATRL, CHK_NBR_MATRL,
+            BLT_OFFICE_ID, BLT_DEPT_ACK_SLP, BLT_DATE_ACK_SLP, SER_ACK_SLP, BLT_OFFICE_ID_RFND,
+            BLT_DEPT_RFND_SLP, BLT_DATE_RFND_SLP, SER_RFND_SLP, BLT_OFFICE_ID_TRR, BLT_DEPT_TRR_SLP,
+            BLT_DATE_TRR_SLP, SER_TRR_SLP, CST_PAY_REQ_TYPE, CST_PAY_CREA_YN, ORG_ID,
+            MAKE_USER_ID, USER_ID, WRK_DATE, EXCHANGE_RATE_TYPE, SLIP_NUMBER,
+            EXCHANGE_RATE, PAID_AMOUNT, PAID_FRGN_AMOUNT, PAID_DATE, DESCRIPTION,
+            APPLIED_AMOUNT, APPLIED_FRGN_AMOUNT, TAX_CODE, PAYMENT_TERMS, INVOICE_NO,
+            TAX_NO, TAX_REMARK, CONTRACT_NO, DOC_TYPE, DOC_NUMBER,
+            GL_DATE, PREPAY_COMPLETE, ACC_MGMT_NBR2_TYPE, ACC_MGMT_NBR2, CLOSE_CAL_DATE,
+            STATUS, APP_SEQ, PAY_CUS_CDE, PSSN_DEPT, INVOICE_ID,
+            ATTRIBUTE1, ATTRIBUTE2, ATTRIBUTE3, ATTRIBUTE4, ATTRIBUTE5,
+            ATTRIBUTE6, ATTRIBUTE7, ATTRIBUTE8, ATTRIBUTE9, ATTRIBUTE10,
+            EAT_KEY, DOC_ID, EXCHANGE_DATE, EAT_KEY2, DOC_ID2,
+            CANCEL_DATE, CANCEL_EX_DATE, CANCEL_EX_TYPE, CANCEL_EX_RATE, CANCEL_INVOICE_ID,
+            CANCEL_INVOICE_NO, ACC_SLP_ID,
+            CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE, PROGRAM_ID, TERMINAL_ID
+        ) VALUES (
+            #{mkOfficeId}, #{mkDeptPayCertf}, #{mkDatePayCertf}, #{serPayCertf}, #{dvs},
+            #{reqPer}, #{payHopeDate}, #{payHopeMatuDate}, #{payHopeMthd}, #{cstPayMthd},
+            #{payRslnKind}, #{remVndr}, #{custno}, #{mgmtNbr}, #{exchgRate},
+            #{accCode}, #{fundAckDate}, #{cashAckAmt}, #{chkgAckAmt}, #{billAckAmt},
+            #{frgncAckAmt}, #{fundEnfcmDate}, #{cashEnfcmAmt}, #{chkgEnfcmAmt}, #{billEnfcmAmt},
+            #{frgncEnfcmAmt}, #{chkNbr}, #{noteNbr}, #{reqAmt}, #{rmtncComis},
+            #{currUnit}, #{frgnCurrAmt}, #{payCertExptnSrc}, #{paySiteDept}, #{vndrDept},
+            #{costCode}, #{itemCode}, #{cashFlowCode}, #{notePayTrsDate}, #{actDate},
+            #{payCertfAckDate}, #{rfundSlpAckDate}, #{brchMatrl}, #{chkDateMatrl}, #{chkNbrMatrl},
+            #{bltOfficeId}, #{bltDeptAckSlp}, #{bltDateAckSlp}, #{serAckSlp}, #{bltOfficeIdRfnd},
+            #{bltDeptRfndSlp}, #{bltDateRfndSlp}, #{serRfndSlp}, #{bltOfficeIdTrr}, #{bltDeptTrrSlp},
+            #{bltDateTrrSlp}, #{serTrrSlp}, #{cstPayReqType}, #{cstPayCreaYn}, #{orgId},
+            #{makeUserId}, #{userId}, #{wrkDate}, #{exchangeRateType}, #{slipNumber},
+            #{exchangeRate}, #{paidAmount}, #{paidFrgnAmount}, #{paidDate}, #{description},
+            #{appliedAmount}, #{appliedFrgnAmount}, #{taxCode}, #{paymentTerms}, #{invoiceNo},
+            #{taxNo}, #{taxRemark}, #{contractNo}, #{docType}, #{docNumber},
+            #{glDate}, #{prepayComplete}, #{accMgmtNbr2Type}, #{accMgmtNbr2}, #{closeCalDate},
+            #{status}, #{appSeq}, #{payCusCde}, #{pssnDept}, #{invoiceId},
+            #{attribute1}, #{attribute2}, #{attribute3}, #{attribute4}, #{attribute5},
+            #{attribute6}, #{attribute7}, #{attribute8}, #{attribute9}, #{attribute10},
+            #{eatKey}, #{docId}, #{exchangeDate}, #{eatKey2}, #{docId2},
+            #{cancelDate}, #{cancelExDate}, #{cancelExType}, #{cancelExRate}, #{cancelInvoiceId},
+            #{cancelInvoiceNo}, #{accSlpId},
+            #{lastUpdatedBy}, #{lastUpdateDate}, #{lastUpdatedBy}, #{lastUpdateDate}, #{programId}, #{terminalId}
+        )
+    </insert>
+
+    <insert
+            id="insertAcpayctfd"
+            parameterType="com.ocic.onerp.fcm.ap.evidence.dto.request.AcpayctfdData"
+    >
+        INSERT INTO ACPAYCTFD (
+            MK_OFFICE_ID, MK_DEPT_PAY_CERTF, MK_DATE_PAY_CERTF, SER_PAY_CERTF, SEQ_PAY_CERTF,
+            DR_CR_TYPE, OPT_NUM, ACC_CODE, BDGT_CODE, OCCUR_AMT,
+            FRGN_CURR_AMT, REM, DVS, PSSN_DEPT, ACC_MGMT_NBR1_TYPE,
+            ACC_MGMT_NBR1, ACC_MGMT_NBR2_TYPE, ACC_MGMT_NBR2, ACC_MGMT_NBR3_TYPE, ACC_MGMT_NBR3,
+            FUND_ICM_EXPN_CODE, REL_CO_CODE, OCCUR_DATE, MATUR_DATE, UNIT,
+            EXCHG_RATE, ACC_REL_AMT, VAT_WTH_TAX_TYPE, TAX_AFFR_VNDR, ENT_EXPN_YN,
+            BDGT_LIMIT_YN, COST_CODE, FIN_GDS_GRP_CODE, HOPE_MATUR_DATE, CASH_FLOW_CODE,
+            TR_RE_DEPT, TR_RE_DATE, BLT_OFFICE_ID, BLT_DEPT_ACK_SLP, BLT_DATE_ACK_SLP,
+            SER_ACK_SLP, SEQ_ACK_SLP, BLT_OFFICE_ID_RFND, BLT_DEPT_RFND_SLP, BLT_DATE_RFND_SLP,
+            SER_RFND_SLP, SEQ_RFND_SLP, BLT_OFFICE_ID_TRR, BLT_DEPT_TRR_SLP, BLT_DATE_TRR_SLP,
+            SER_TRR_SLP, SEQ_TRR_SLP, ORG_ID, MAKE_USER_ID, USER_ID,
+            WRK_DATE, IN_CODE, IN_SLIP, IN_DATE, IN_NO,
+            IN_SEQ, TAX_TYPE, TAX_AMT, INVOICE_QTY, KPONO,
+            KPO_OSEQ, PREPAID_EXP, ASSET_YN, INVOICE_PRICE, FA_INTERFACE,
+            FA_INTERFACE_ID, GL_DATE, EXPENSE_HEADER_ID, CC_INTERFACE_ID, REL_ACC_CDE,
+            PROJECT_CODE, INVOICE_ID, INVOICE_LINE_ID, CURRENCY, CHANNEL1,
+            CHANNEL2, CHANNEL3, ITEM_CODE, ITEM_SEGMENT1, ITEM_SEGMENT2,
+            ITEM_SEGMENT3, INT_RATE, ATTRIBUTE1, ATTRIBUTE2, ATTRIBUTE3,
+            ATTRIBUTE4, ATTRIBUTE5, ATTRIBUTE6, ATTRIBUTE7, ATTRIBUTE8,
+            ATTRIBUTE9, ATTRIBUTE10, EXP_EVD, APPLIED_AMT, APPLIED_FRGN_AMT,
+            CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE, PROGRAM_ID, TERMINAL_ID
+        ) VALUES (
+            #{mkOfficeId}, #{mkDeptPayCertf}, #{mkDatePayCertf}, #{serPayCertf}, #{seqPayCertf},
+            #{drCrType}, #{optNum}, #{accCode}, #{bdgtCode}, #{occurAmt},
+            #{frgnCurrAmt}, #{rem}, #{dvs}, #{pssnDept}, #{accMgmtNbr1Type},
+            #{accMgmtNbr1}, #{accMgmtNbr2Type}, #{accMgmtNbr2}, #{accMgmtNbr3Type}, #{accMgmtNbr3},
+            #{fundIcmExpnCode}, #{relCoCode}, #{occurDate}, #{maturDate}, #{unit},
+            #{exchgRate}, #{accRelAmt}, #{vatWthTaxType}, #{taxAffrVndr}, #{entExpnYn},
+            #{bdgtLimitYn}, #{costCode}, #{finGdsGrpCode}, #{hopeMaturDate}, #{cashFlowCode},
+            #{trReDept}, #{trReDate}, #{bltOfficeId}, #{bltDeptAckSlp}, #{bltDateAckSlp},
+            #{serAckSlp}, #{seqAckSlp}, #{bltOfficeIdRfnd}, #{bltDeptRfndSlp}, #{bltDateRfndSlp},
+            #{serRfndSlp}, #{seqRfndSlp}, #{bltOfficeIdTrr}, #{bltDeptTrrSlp}, #{bltDateTrrSlp},
+            #{serTrrSlp}, #{seqTrrSlp}, #{orgId}, #{makeUserId}, #{userId},
+            #{wrkDate}, #{inCode}, #{inSlip}, #{inDate}, #{inNo},
+            #{inSeq}, #{taxType}, #{taxAmt}, #{invoiceQty}, #{kpono},
+            #{kpoOseq}, #{prepaidExp}, #{assetYn}, #{invoicePrice}, #{faInterface},
+            #{faInterfaceId}, #{glDate}, #{expenseHeaderId}, #{ccInterfaceId}, #{relAccCde},
+            #{projectCode}, #{invoiceId}, #{invoiceLineId}, #{currency}, #{channel1},
+            #{channel2}, #{channel3}, #{itemCode}, #{itemSegment1}, #{itemSegment2},
+            #{itemSegment3}, #{intRate}, #{attribute1}, #{attribute2}, #{attribute3},
+            #{attribute4}, #{attribute5}, #{attribute6}, #{attribute7}, #{attribute8},
+            #{attribute9}, #{attribute10}, #{expEvd}, #{appliedAmt}, #{appliedFrgnAmt},
+            #{lastUpdatedBy}, #{lastUpdateDate}, #{lastUpdatedBy}, #{lastUpdateDate}, #{programId}, #{terminalId}
+        )
+    </insert>
+
+    <update
+            id="updateAcpayctfh"
+            parameterType="com.ocic.onerp.fcm.ap.evidence.dto.request.AcpayctfhData"
+    >
+        UPDATE ACPAYCTFH
+        SET DOC_ID = #{docId}
+            ,EAT_KEY = #{eatKey}
+        WHERE MK_OFFICE_ID = #{mkOfficeId}
+        AND MK_DEPT_PAY_CERTF = #{mkDeptPayCertf}
+        AND MK_DATE_PAY_CERTF = #{mkDatePayCertf}
+        AND SER_PAY_CERTF = #{serPayCertf}
+    </update>
+
+    <update
+            id="updateAccrdApproveHistory"
+            parameterType="com.ocic.onerp.fcm.ap.evidence.dto.request.AccrdApproveHistoryRequest"
+    >
+        UPDATE ACCRD_APPROVE_HISTORY
+        SET PAY_NO = #{payNo}
+        WHERE OFFICE_ID = #{officeId}
+          AND DOC_ID = #{docId}
+          AND CARD_NO = #{cardNo}
+          AND MK_DATE_PAY_CERTF = #{mkDatePayCertf}
+    </update>
+
+    <!-- 지출결의 라인 시퀀스 (Invoice Line ID용) -->
+    <select
+            id="selectNextInvoiceLineId"
+            resultType="java.math.BigDecimal"
+            flushCache="true" useCache="false"
+    >
+        SELECT ACPAYCTFD_S.NEXTVAL FROM DUAL
+    </select>
+
+    <select
+            id="selectAcpayctfh"
+            parameterType="com.ocic.onerp.fcm.ap.evidence.dto.request.AcpayctfhSrchRequest"
+            resultType="com.ocic.onerp.fcm.ap.evidence.dto.response.AcpayctfhResponse"
+    >
+        SELECT
+            H.MK_OFFICE_ID
+            ,H.MK_DEPT_PAY_CERTF
+            ,H.MK_DATE_PAY_CERTF
+            ,H.SER_PAY_CERTF
+            ,H.DVS
+            ,H.REQ_PER
+            ,H.PAY_HOPE_DATE
+            ,H.PAY_HOPE_MATU_DATE
+            ,H.PAY_HOPE_MTHD
+            ,H.CST_PAY_MTHD
+            ,H.PAY_RSLN_KIND
+            ,H.REM_VNDR
+            ,H.CUSTNO
+            ,H.MGMT_NBR
+            ,H.EXCHG_RATE
+            ,H.ACC_CODE
+            ,H.FUND_ACK_DATE
+            ,H.CASH_ACK_AMT
+            ,H.CHKG_ACK_AMT
+            ,H.BILL_ACK_AMT
+            ,H.FRGNC_ACK_AMT
+            ,H.FUND_ENFCM_DATE
+            ,H.CASH_ENFCM_AMT
+            ,H.CHKG_ENFCM_AMT
+            ,H.BILL_ENFCM_AMT
+            ,H.FRGNC_ENFCM_AMT
+            ,H.CHK_NBR
+            ,H.NOTE_NBR
+            ,H.REQ_AMT
+            ,H.RMTNC_COMIS
+            ,H.CURR_UNIT
+            ,H.FRGN_CURR_AMT
+            ,H.PAY_CERT_EXPTN_SRC
+            ,H.PAY_SITE_DEPT
+            ,H.VNDR_DEPT
+            ,H.COST_CODE
+            ,H.ITEM_CODE
+            ,H.CASH_FLOW_CODE
+            ,H.NOTE_PAY_TRS_DATE
+            ,H.ACT_DATE
+            ,H.PAY_CERTF_ACK_DATE
+            ,H.RFUND_SLP_ACK_DATE
+            ,H.BRCH_MATRL
+            ,H.CHK_DATE_MATRL
+            ,H.CHK_NBR_MATRL
+            ,H.BLT_OFFICE_ID
+            ,H.BLT_DEPT_ACK_SLP
+            ,H.BLT_DATE_ACK_SLP
+            ,H.SER_ACK_SLP
+            ,H.BLT_OFFICE_ID_RFND
+            ,H.BLT_DEPT_RFND_SLP
+            ,H.BLT_DATE_RFND_SLP
+            ,H.SER_RFND_SLP
+            ,H.BLT_OFFICE_ID_TRR
+            ,H.BLT_DEPT_TRR_SLP
+            ,H.BLT_DATE_TRR_SLP
+            ,H.SER_TRR_SLP
+            ,H.CST_PAY_REQ_TYPE
+            ,H.CST_PAY_CREA_YN
+            ,H.ORG_ID
+            ,H.MAKE_USER_ID
+            ,H.USER_ID
+            ,H.WRK_DATE
+            ,H.EXCHANGE_RATE_TYPE
+            ,H.SLIP_NUMBER
+            ,H.EXCHANGE_RATE
+            ,H.PAID_AMOUNT
+            ,H.PAID_FRGN_AMOUNT
+            ,H.PAID_DATE
+            ,H.DESCRIPTION
+            ,H.APPLIED_AMOUNT
+            ,H.APPLIED_FRGN_AMOUNT
+            ,H.TAX_CODE
+            ,H.PAYMENT_TERMS
+            ,H.INVOICE_NO
+            ,H.TAX_NO
+            ,H.TAX_REMARK
+            ,H.CONTRACT_NO
+            ,H.DOC_TYPE
+            ,H.DOC_NUMBER
+            ,H.GL_DATE
+            ,H.PREPAY_COMPLETE
+            ,H.ACC_MGMT_NBR2_TYPE
+            ,H.ACC_MGMT_NBR2
+            ,H.CLOSE_CAL_DATE
+            ,H.STATUS
+            ,H.APP_SEQ
+            ,H.PAY_CUS_CDE
+            ,H.PSSN_DEPT
+            ,H.INVOICE_ID
+            ,H.ATTRIBUTE1
+            ,H.ATTRIBUTE2
+            ,H.ATTRIBUTE3
+            ,H.ATTRIBUTE4
+            ,H.ATTRIBUTE5
+            ,H.ATTRIBUTE6
+            ,H.ATTRIBUTE7
+            ,H.ATTRIBUTE8
+            ,H.ATTRIBUTE9
+            ,H.ATTRIBUTE10
+            ,H.CREATED_BY
+            ,H.CREATION_DATE
+            ,H.LAST_UPDATED_BY
+            ,H.LAST_UPDATE_DATE
+            ,H.PROGRAM_ID
+            ,H.TERMINAL_ID
+            ,H.EAT_KEY
+            ,H.DOC_ID
+            ,H.EXCHANGE_DATE
+            ,H.EAT_KEY2
+            ,H.DOC_ID2
+            ,H.CANCEL_DATE
+            ,H.CANCEL_EX_DATE
+            ,H.CANCEL_EX_TYPE
+            ,H.CANCEL_EX_RATE
+            ,H.CANCEL_INVOICE_ID
+            ,H.CANCEL_INVOICE_NO
+            ,H.ACC_SLP_ID
+        FROM ACPAYCTFH H
+        WHERE 1=1
+        <if test="docId != null">
+          AND H.DOC_ID = #{docId}
+        </if>
+        <if test="invoiceId != null">
+            AND H.INVOICE_ID = #{invoiceId}
+        </if>
+        <if test="mkOfficeId != null">
+            AND H.MK_OFFICE_ID = #{mkOfficeId}
+        </if>
+        <if test="mkDeptPayCertf != null">
+            AND H.MK_DEPT_PAY_CERTF = #{mkDeptPayCertf}
+        </if>
+        <if test="mkDatePayCertf != null">
+            AND H.MK_DATE_PAY_CERTF = #{mkDatePayCertf}
+        </if>
+        <if test="serPayCertf != null">
+            AND H.SER_PAY_CERTF = #{serPayCertf}
+        </if>
+    </select>
+
+    <delete
+            id="deleteAcvat"
+    >
+        DELETE FROM ACVAT WHERE INVOICE_ID = #{invoiceId}
+    </delete>
+
+    <delete
+            id="deleteAcpayctfd"
+    >
+        DELETE FROM ACPAYCTFD WHERE INVOICE_ID = #{invoiceId}
+    </delete>
+
+    <delete
+            id="deleteAcpayctfh"
+    >
+        DELETE FROM ACPAYCTFH WHERE INVOICE_ID = #{invoiceId}
+    </delete>
+
+    <update
+            id="updateZdtv3tApHeadOnApproveDel"
+    >
+        UPDATE ZDTV3T_AP_HEAD
+        SET INVOICE_ID = NULL
+            ,INVOICE_LINE_ID = NULL
+        WHERE INVOICE_ID = #{invoiceId}
+    </update>
+
+    <update
+            id="updateAccrdApproveHistoryOnApproveDel"
+    >
+        UPDATE ACCRD_APPROVE_HISTORY
+        SET DOC_ID = NULL
+            ,MK_DATE_PAY_CERTF = NULL
+            ,PAY_NO = NULL
+        WHERE DOC_ID = #{docId}
+    </update>
+
+</mapper>
+

@@ -1,0 +1,323 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.fcm.gl.slip.popup.mapper.SlipCopyPopupMapper">
+
+    <!-- 전표 헤더 복사 -->
+    <insert id="copyHeader" parameterType="map">
+        INSERT INTO ACACKSLPH (
+              SLP_HEADER_ID
+            , BLT_OFFICE_ID
+            , BLT_DEPT_ACK_SLP
+            , BLT_DATE_ACK_SLP
+            , SER_ACK_SLP
+            , MAKE_DEPT
+            , SLIP_TYPE
+            , SUM_TOT_AMT
+            , FIRST_INPUT
+            , CR_DB_CNT
+            , UDATE_FRQ
+            , ACK_PER
+            , ACK_DATE
+            , EXPTN_TGT
+            , SLIP_EXPTN_SRC
+            , MK_OFFICE_ID
+            , MK_DEPT_ACT_CERTF
+            , MK_DATE_ACT_CERTF
+            , SER_ACT_CERTF
+            , ORG_ID
+            , USER_ID
+            , WRK_DATE
+            , ACK_SEQ
+            , SOURCE_TABLE
+            , KEY_FIELD_NAMES
+            , KEY_DATA_TYPE
+            , KEY_VALUE
+            , REFERENCE1
+            , REFERENCE2
+            , REFERENCE3
+            , REFERENCE4
+            , REFERENCE5
+            , REFERENCE6
+            , REFERENCE7
+            , REFERENCE8
+            , REFERENCE9
+            , REFERENCE10
+            , CUR_UNIT
+            , EXCHG_RATE_TYPE
+            , EXCHG_RATE
+            , DESCRIPTION
+            , CASH_FLOW_CODE
+            , DVS
+            , BANK_CODE
+            , BANK_ACCOUNT
+            , ACC_MGMT_NBR2
+            , ACC_MGMT_NBR2_TYPE
+            , ATTRIBUTE1
+            , ATTRIBUTE2
+            , ATTRIBUTE3
+            , ATTRIBUTE4
+            , ATTRIBUTE5
+            , ATTRIBUTE6
+            , ATTRIBUTE7
+            , ATTRIBUTE8
+            , ATTRIBUTE9
+            , ATTRIBUTE10
+            , EAT_KEY
+            , DOC_ID
+            , APP_SEQ
+            , CREATED_BY
+            , CREATION_DATE
+            , LAST_UPDATED_BY
+            , LAST_UPDATE_DATE
+            , PROGRAM_ID
+            , TERMINAL_ID
+        )
+        SELECT
+              #{newSlpHeaderId}
+            , BLT_OFFICE_ID
+            , #{newDept}  <!-- 새 작성부서 (BLT_DEPT) -->
+            , #{newGlDate}
+            , #{newSerAckSlp}
+            , #{newDept}  <!-- 작성부서 (MAKE_DEPT도 동일하게 설정) -->
+            , SLIP_TYPE
+            , SUM_TOT_AMT
+            , FIRST_INPUT
+            , CR_DB_CNT
+            , UDATE_FRQ
+            , ACK_PER
+            , ACK_DATE
+            , EXPTN_TGT
+            , SLIP_EXPTN_SRC
+            , MK_OFFICE_ID
+            , MK_DEPT_ACT_CERTF
+            , MK_DATE_ACT_CERTF
+            , SER_ACT_CERTF
+            , ORG_ID
+            , #{userId}
+            , SYSDATE
+            , ACK_SEQ
+            , SOURCE_TABLE
+            , KEY_FIELD_NAMES
+            , KEY_DATA_TYPE
+            , KEY_VALUE
+            , REFERENCE1
+            , REFERENCE2
+            , REFERENCE3
+            , REFERENCE4
+            , REFERENCE5
+            , REFERENCE6
+            , REFERENCE7
+            , REFERENCE8
+            , REFERENCE9
+            , REFERENCE10
+            , CUR_UNIT
+            , EXCHG_RATE_TYPE
+            , EXCHG_RATE
+            , REPLACE(#{newDescription, jdbcType=VARCHAR}, #{changeFrom, jdbcType=VARCHAR}, #{changeTo, jdbcType=VARCHAR})
+            , CASH_FLOW_CODE
+            , DVS
+            , BANK_CODE
+            , BANK_ACCOUNT
+            , ACC_MGMT_NBR2
+            , ACC_MGMT_NBR2_TYPE
+            , ATTRIBUTE1
+            , ATTRIBUTE2
+            , ATTRIBUTE3
+            , ATTRIBUTE4
+            , ATTRIBUTE5
+            , ATTRIBUTE6
+            , ATTRIBUTE7
+            , ATTRIBUTE8
+            , ATTRIBUTE9
+            , ATTRIBUTE10
+            , EAT_KEY
+            , NULL  <!-- DOC_ID 초기화 -->
+            , NULL  <!-- APP_SEQ 초기화 -->
+            , #{userId}
+            , SYSDATE
+            , #{userId}
+            , SYSDATE
+            , 'SLIP_COPY'
+            , #{terminalId}
+        FROM ACACKSLPH
+        WHERE SLP_HEADER_ID = #{sourceSlpHeaderId}
+    </insert>
+
+    <!-- 전표 상세 복사 -->
+    <insert id="copyDetail" parameterType="map">
+        INSERT INTO ACACKSLPD (
+              BLT_OFFICE_ID
+            , BLT_DEPT_ACK_SLP
+            , BLT_DATE_ACK_SLP
+            , SER_ACK_SLP
+            , SEQ_ACK_SLP
+            , DR_CR_TYPE
+            , MAKE_DEPT
+            , SLIP_TYPE
+            , ACC_CODE
+            , BDGT_CODE
+            , OCCUR_AMT
+            , REM
+            , DVS
+            , PSSN_DEPT
+            , EXPTN_TGT
+            , SLIP_EXPTN_SRC
+            , ACC_MGMT_NBR1_TYPE
+            , ACC_MGMT_NBR1
+            , ACC_MGMT_NBR2_TYPE
+            , ACC_MGMT_NBR2
+            , ACC_MGMT_NBR3_TYPE
+            , ACC_MGMT_NBR3
+            , FUND_ICM_EXPN_CDE
+            , OCCUR_DATE
+            , MATUR_DATE
+            , UNIT
+            , EXCHG_RATE
+            , ACC_REL_AMT
+            , VAT_WTH_TAX_TYPE
+            , ENT_EXPN_YN
+            , CST_INCLS_YN
+            , COST_CODE
+            , FIN_GDS_GRP_CODE
+            , CASH_FLOW_CODE
+            , TR_RE_DEPT
+            , TR_RE_TYPE
+            , SEND_YN
+            , BLT_OFFICE_ID_TRR
+            , BLT_DEPT_TRR_SLP
+            , BLT_DATE_TRR_SLP
+            , SER_TRR_SLP
+            , SEQ_TRR_SLP
+            , MK_OFFICE_ID
+            , MK_DEPT_ACT_CERTF
+            , MK_DATE_ACT_CERTF
+            , SER_ACT_CERTF
+            , SEQ_ACT_CERTF
+            , FIX_ASS_RGST_YN
+            , ORG_ID
+            , USER_ID
+            , WRK_DATE
+            , ACK_SEQ
+            , SLP_HEADER_ID
+            , PAYMENT_APPLY_SEQ
+            , FROM_SOURCE
+            , CURR
+            , OCCUR_AMT_FR
+            , EX_RATE_TYPE
+            , PROJECT_CODE
+            , ITEM_CODE
+            , CHANNEL1
+            , CHANNEL2
+            , CHANNEL3
+            , ITEM_SEGMENT1
+            , ITEM_SEGMENT2
+            , ITEM_SEGMENT3
+            , TAX_TYPE
+            , INT_RATE
+            , ATTRIBUTE1
+            , ATTRIBUTE2
+            , ATTRIBUTE3
+            , ATTRIBUTE4
+            , ATTRIBUTE5
+            , CREATED_BY
+            , CREATION_DATE
+            , LAST_UPDATED_BY
+            , LAST_UPDATE_DATE
+            , PROGRAM_ID
+            , TERMINAL_ID
+        )
+        SELECT
+              BLT_OFFICE_ID
+            , #{newDept}
+            , #{newGlDate}
+            , #{newSerAckSlp}
+            , SEQ_ACK_SLP
+            , DR_CR_TYPE
+            , #{newDept}
+            , SLIP_TYPE
+            , ACC_CODE
+            , BDGT_CODE
+            , OCCUR_AMT
+            , REPLACE(REM, #{changeFrom, jdbcType=VARCHAR}, #{changeTo, jdbcType=VARCHAR})
+            , DVS
+            , PSSN_DEPT
+            , EXPTN_TGT
+            , SLIP_EXPTN_SRC
+            , ACC_MGMT_NBR1_TYPE
+            , ACC_MGMT_NBR1
+            , ACC_MGMT_NBR2_TYPE
+            , ACC_MGMT_NBR2
+            , ACC_MGMT_NBR3_TYPE
+            , ACC_MGMT_NBR3
+            , FUND_ICM_EXPN_CDE
+            , #{newGlDate}  <!-- 발생일자 업데이트 -->
+            , MATUR_DATE    <!-- 만기일자는 유지 -->
+            , UNIT
+            , EXCHG_RATE
+            , ACC_REL_AMT
+            , VAT_WTH_TAX_TYPE
+            , ENT_EXPN_YN
+            , CST_INCLS_YN
+            , COST_CODE
+            , FIN_GDS_GRP_CODE
+            , CASH_FLOW_CODE
+            , TR_RE_DEPT
+            , TR_RE_TYPE
+            , SEND_YN
+            , BLT_OFFICE_ID_TRR
+            , BLT_DEPT_TRR_SLP
+            , BLT_DATE_TRR_SLP
+            , SER_TRR_SLP
+            , SEQ_TRR_SLP
+            , MK_OFFICE_ID
+            , MK_DEPT_ACT_CERTF
+            , MK_DATE_ACT_CERTF
+            , SER_ACT_CERTF
+            , SEQ_ACT_CERTF
+            , FIX_ASS_RGST_YN
+            , ORG_ID
+            , #{userId}
+            , TO_CHAR(SYSDATE, 'YYYYMMDD')
+            , ACK_SEQ
+            , #{newSlpHeaderId}
+            , PAYMENT_APPLY_SEQ
+            , FROM_SOURCE
+            , CURR
+            , OCCUR_AMT_FR
+            , EX_RATE_TYPE
+            , PROJECT_CODE
+            , ITEM_CODE
+            , CHANNEL1
+            , CHANNEL2
+            , CHANNEL3
+            , ITEM_SEGMENT1
+            , ITEM_SEGMENT2
+            , ITEM_SEGMENT3
+            , TAX_TYPE
+            , INT_RATE
+            , ATTRIBUTE1
+            , ATTRIBUTE2
+            , ATTRIBUTE3
+            , ATTRIBUTE4
+            , ATTRIBUTE5
+            , #{userId}
+            , SYSDATE
+            , #{userId}
+            , SYSDATE
+            , 'SLIP_COPY'
+            , #{terminalId}
+        FROM ACACKSLPD
+        WHERE SLP_HEADER_ID = #{sourceSlpHeaderId}
+    </insert>
+
+    <!-- 다음 전표 헤더 ID 조회 -->
+    <select id="selectNextSlpHeaderId" resultType="long">
+        SELECT ACACKSLPH_S.NEXTVAL FROM DUAL
+    </select>
+
+    <!-- 다음 전표 일련번호 조회 -->
+    <select id="selectNextSer" parameterType="string" resultType="string">
+        SELECT f_get_gl_slip_next_ser(#{newGlDate}) FROM DUAL
+    </select>
+
+</mapper>

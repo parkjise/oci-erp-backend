@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : LoanSlipCreateMapper.xml (fcm-service)
+  설명        : 자금관리 > 차입금 > 차입금 > 차입금 전표 입력 MyBatis Mapper XML
+  변경이력    :
+  - 2026.03.16 : 윤동수 (최초 작성)
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.tr.borrowing.borrowing.mapper.LoanSlipCreateMapper">
+
+    <sql id="selectColumns">
+            S.CONFIRM_FLAG
+            ,S.OFFICE_ID
+            ,S.LOAN_SCHEDULE_ID
+            ,S.LOAN_MASTER_ID
+            ,S.LOAN_SCHEDULE_NUM
+--             TO_CHAR(S.SCHEDULE_DATE,'YYYYMMDD') AS SCHEDULE_DATE
+            ,S.SCHEDULE_DATE
+            ,S.SCHEDULE_TYPE
+            ,S.LAST_UPDATED_BY
+            ,S.LAST_UPDATE_LOGIN
+            ,S.LAST_UPDATE_DATE
+            ,S.CREATION_DATE
+            ,S.CREATED_BY
+            ,S.CURRENCY
+            ,S.EXCHANGE_RATE
+            ,S.INTEREST_RATE
+            ,S.AMOUNT_DEBIT
+            ,S.AMOUNT_DEBIT_KRW
+            ,S.AMOUNT_CREDIT
+            ,S.AMOUNT_CREDIT_KRW
+            ,S.REMARK
+            ,S.CORPORATION_TAX
+            ,S.CORPORATION_TAX_KRW
+            ,S.PRINCIPAL
+            ,S.PRINCIPAL_KRW
+--             TO_CHAR(S.BEGIN_DATE,'YYYYMMDD') AS BEGIN_DATE
+            ,S.BEGIN_DATE
+--             TO_CHAR(S.END_DATE, 'YYYYMMDD') AS END_DATE
+            ,S.END_DATE
+            ,S.DAYS
+            ,S.SETTLEMENT_AMOUNT
+            ,S.SETTLEMENT_AMOUNT_KRW
+            ,S.OUT_ACCT_NBR
+            ,S.IN_ACCT_NBR
+            ,S.ACC_SLP_ID
+--             DECODE(S.ACC_SLP_ID, NULL, 'N', 'Y') AS ACC_SLP_YN
+            ,S.ATTRIBUTE1
+            ,S.ATTRIBUTE2
+            ,S.ATTRIBUTE3
+            ,S.ATTRIBUTE4
+            ,S.ATTRIBUTE5
+            ,S.ATTRIBUTE6
+            ,S.ATTRIBUTE7
+            ,S.ATTRIBUTE8
+            ,S.ATTRIBUTE9
+            ,S.ATTRIBUTE10
+            ,S.PROGRAM_ID AS PROGRAM_ID
+            ,S.TERMINAL_ID AS TERMINAL_ID
+            ,S.BASIC_FLAG
+            ,M.LOAN_MASTER_NUMBER
+            ,M.LOAN_NAME
+            ,M.LOAN_STATUS
+    </sql>
+
+    <select
+            id="selectCtrLoanSlipList"
+            resultType="com.ocic.onerp.tr.borrowing.borrowing.dto.response.CtrLoanSlipResponse"
+            parameterType="com.ocic.onerp.tr.borrowing.borrowing.dto.request.LoanSlipCreateSearchRequest"
+    >
+        SELECT
+            <include refid="selectColumns"/>
+            ,NULL AS BLT_DEPT_ACK_SLP
+            ,NULL AS BLT_DATE_ACK_SLP
+            ,NULL AS SER_ACK_SLP
+            ,NULL AS POST_YN
+            ,NULL AS DESCRIPTION
+            ,NULL AS RN
+        FROM CTR_LOAN_SCHEDULE S
+        INNER JOIN CTR_LOAN_MASTER M
+            ON S.LOAN_MASTER_ID = M.LOAN_MASTER_ID
+        WHERE
+            S.OFFICE_ID = #{asOfficeId}
+            AND S.ACC_SLP_ID IS NULL
+            AND M.LOAN_STATUS NOT IN ('2', '3')
+        <if test="dateAsFrDate != null">
+            AND S.SCHEDULE_DATE >= #{dateAsFrDate}
+        </if>
+        <if test="dateAsToDate != null">
+            AND S.SCHEDULE_DATE <![CDATA[<]]> #{dateAsToDate}
+        </if>
+        <if test="asType != null">
+            AND S.SCHEDULE_TYPE = #{asType}
+        </if>
+
+        UNION ALL
+
+        SELECT *
+        FROM (
+            SELECT
+                <include refid="selectColumns"/>
+                ,H.BLT_DEPT_ACK_SLP
+                ,H.BLT_DATE_ACK_SLP
+                ,H.SER_ACK_SLP
+                ,H.EXPTN_TGT AS POST_YN
+                ,H.DESCRIPTION
+                ,ROW_NUMBER() OVER(
+                    PARTITION BY
+                        S.ACC_SLP_ID
+                        ORDER BY S.LOAN_SCHEDULE_ID
+                    ) AS RN
+            FROM CTR_LOAN_SCHEDULE S
+            INNER JOIN CTR_LOAN_MASTER M
+                ON S.LOAN_MASTER_ID = M.LOAN_MASTER_ID
+            INNER JOIN TR_ACACKSLPH H
+                ON S.ACC_SLP_ID = H.SLP_HEADER_ID
+            WHERE
+                S.OFFICE_ID = #{asOfficeId}
+                AND S.ACC_SLP_ID IS NOT NULL
+            <if test="dateAsFrDate != null">
+                AND S.SCHEDULE_DATE >= #{dateAsFrDate}
+            </if>
+            <if test="dateAsToDate != null">
+                AND S.SCHEDULE_DATE <![CDATA[<]]> #{dateAsToDate}
+            </if>
+        ) T
+        WHERE T.RN = 1
+
+        ORDER BY LOAN_MASTER_ID, LOAN_SCHEDULE_NUM
+    </select>
+
+    <select
+            id="selectCtrLoanScheduleView"
+            resultType="com.ocic.onerp.tr.borrowing.borrowing.dto.response.CtrLoanScheduleVResponse"
+            parameterType="com.ocic.onerp.tr.borrowing.borrowing.dto.request.LoanSlipCreateSlipRequest"
+    >
+        SELECT *
+        FROM CTR_LOAN_SCHEDULE_V V
+        WHERE
+            V.OFFICE_ID = #{officeId}
+            AND V.CONFIRM_FLAG = 'N'
+            AND V.LOAN_SCHEDULE_ID IN
+            <foreach item="item" collection="idList" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+    </select>
+
+    <select
+            id="getCmdeptcdInfo"
+            resultType="com.ocic.onerp.tr.borrowing.borrowing.dto.response.CmdeptcdInfoResponse"
+    >
+        SELECT
+            C.ORG_ID
+            ,C.HIGH_LVL_EXPTN_DEPT
+            ,C.DEPT_CDE
+        FROM CMDEPTCD C
+        WHERE C.OFFICE_ID = #{officeId}
+            AND C.DEPT_CDE = #{deptCde}
+    </select>
+
+    <select
+            id="selectTrInterfaceSequenceNextVal"
+            resultType="Long"
+            flushCache="true" useCache="false"
+    >
+        SELECT TR_INTERFACE_S.NEXTVAL FROM DUAL
+    </select>
+
+    <update
+            id="updateScheduleAfterCreateSlip"
+            parameterType="com.ocic.onerp.tr.borrowing.borrowing.dto.request.LoanSlipCreateSlipRequest"
+    >
+        UPDATE CTR_LOAN_SCHEDULE
+        SET ACC_SLP_ID = #{slpHeaderId},
+            CONFIRM_FLAG = 'Y'
+        WHERE
+            LOAN_SCHEDULE_ID IN
+        <foreach item="item" collection="idList" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+    </update>
+
+    <update
+            id="updateScheduleAfterDeleteSlip"
+    >
+        UPDATE CTR_LOAN_SCHEDULE
+        SET ACC_SLP_ID = NULL,
+            ATTRIBUTE6 = NULL,
+            CONFIRM_FLAG = 'N'
+        WHERE
+            ACC_SLP_ID = #{accSlpId}
+    </update>
+
+</mapper>

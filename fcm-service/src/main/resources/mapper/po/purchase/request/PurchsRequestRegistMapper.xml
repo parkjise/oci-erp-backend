@@ -1,0 +1,408 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+ * 프로젝트 명  : ONERP
+ * 파일 명     : PurchsRequestRegistMapper.xml
+ * 설명        : 구매요청등록 Mapper XML
+ * 변경이력    :
+ * - 2026.02.04 : (최초 작성)
+ -->
+<mapper namespace="com.ocic.onerp.po.purchase.request.mapper.PurchsRequestRegistMapper">
+
+    <!-- 구매요청 헤더 목록 조회 -->
+    <select id="selectHeaderList"
+            parameterType="com.ocic.onerp.po.purchase.request.dto.request.PurchsRequestHeaderSearchRequest"
+            resultType="com.ocic.onerp.po.purchase.request.dto.response.PurchsRequestHeaderResponse"
+            fetchSize="1000">
+        /* com.ocic.onerp.po.purchase.request.mapper.PurchsRequestRegistMapper.selectHeaderList : 구매요청 헤더 목록 조회 */
+        SELECT  A.PURREQ_H_ID           AS purreqHId,
+                A.OFFICE_ID             AS officeId,
+                A.ORG_ID                AS orgId,
+                F_GET_ORG_NAME(A.OFFICE_ID, A.ORG_ID) AS orgName,
+                A.REQ_NO                AS reqNo,
+                TO_CHAR(A.REQ_DATE, 'YYYYMMDD') AS reqDate,
+                TO_CHAR(A.IN_DATE, 'YYYYMMDD') AS inDate,
+                A.DEPT_CODE             AS deptCode,
+                F_GET_DEPT_NAME(A.OFFICE_ID, A.DEPT_CODE) AS deptName,
+                A.USSAGE                AS ussage,
+                A.CUSTNO                AS custno,
+                A.CUST_REASON           AS custReason,
+                A.REMARK                AS remark,
+                GW.STATUS_CODE            AS status,
+                DECODE(A.STATUS, '91',
+                    (SELECT NAME1 FROM CMCODE CM WHERE CM.GROUP_ITEM = 'IPSSTS' AND CM.CODE_ITEM = A.STATUS),
+                    (SELECT G.NAME1 FROM ONERP_CODES G WHERE G.MODULE = 'EA' AND G.TYPE = 'EDI008' AND G.CODE = GW.STATUS_CODE)
+                ) AS statusName,
+                A.ATTRIBUTE1            AS attribute1,
+                A.ATTRIBUTE2            AS attribute2,
+                A.ATTRIBUTE3            AS attribute3,
+                A.ATTRIBUTE4            AS attribute4,
+                A.ATTRIBUTE5            AS attribute5,
+                A.ATTRIBUTE6            AS attribute6,
+                A.ATTRIBUTE7            AS attribute7,
+                A.ATTRIBUTE8            AS attribute8,
+                A.ATTRIBUTE9            AS attribute9,
+                A.ATTRIBUTE10           AS attribute10,
+                A.CREATED_BY            AS createdBy,
+                DECODE(A.CREATED_BY, 'ADMIN', '관리자', F_GET_EMP_NAME(A.OFFICE_ID, A.CREATED_BY)) AS createdByNme,
+                TO_CHAR(A.CREATION_DATE, 'YYYY-MM-DD HH24:MI:SS') AS creationDate,
+                A.LAST_UPDATED_BY       AS lastUpdatedBy,
+                TO_CHAR(A.LAST_UPDATE_DATE, 'YYYY-MM-DD HH24:MI:SS') AS lastUpdateDate,
+                A.PROGRAM_ID            AS programId,
+                A.TERMINAL_ID           AS terminalId,
+                A.EAT_KEY               AS eatKey,
+                A.DOC_ID                AS docId,
+                NULL                    AS nmSignNext,
+                NULL                    AS nmSignEnd,
+                A.SUB_ORG_ID            AS subOrgId,
+                A.REQ_NAME              AS reqName,
+                A.ORACLE_REQ_NO         AS oracleReqNo,
+                A.STATUS                AS reqStatus,
+                F_GET_APPRO_STATUS(A.DOC_ID) AS reqStatusName,
+                (SELECT COUNT(*)
+                  FROM PURREQ_D PRD,
+                       PURKPO_D POD
+                 WHERE PRD.PURREQ_H_ID = A.PURREQ_H_ID
+                   AND POD.PURREQ_D_ID = PRD.PURREQ_D_ID) AS poCount,
+                A.IPS_IF_YN             AS ipsIfYn
+        FROM    PURREQ_H A
+                LEFT OUTER JOIN ONERP_APP_DOCUMENT GW ON (A.DOC_ID = GW.DOC_ID)
+        WHERE   A.OFFICE_ID = #{officeId}
+        <if test="orgId != null and orgId != ''">
+            AND A.ORG_ID = #{orgId}
+        </if>
+        <if test="reqDateFrom != null and reqDateFrom != '' and reqDateTo != null and reqDateTo != ''">
+            AND A.REQ_DATE <![CDATA[>=]]> TO_DATE(#{reqDateFrom}, 'YYYYMMDD')
+            AND A.REQ_DATE <![CDATA[<=]]> TO_DATE(#{reqDateTo}, 'YYYYMMDD')
+        </if>
+        <if test="reqNo != null and reqNo != ''">
+            AND A.REQ_NO LIKE #{reqNo} || '%'
+        </if>
+        <if test="deptCode != null and deptCode != ''">
+            AND A.DEPT_CODE LIKE #{deptCode} || '%'
+        </if>
+        <if test="createdBy != null and createdBy != ''">
+            AND A.CREATED_BY LIKE #{createdBy} || '%'
+        </if>
+        ORDER BY A.REQ_DATE DESC, A.REQ_NO DESC
+    </select>
+
+    <!-- 구매요청 상세 목록 조회 -->
+    <select id="selectDetailList"
+            parameterType="com.ocic.onerp.po.purchase.request.dto.request.PurchsRequestDetailSearchRequest"
+            resultType="com.ocic.onerp.po.purchase.request.dto.response.PurchsRequestDetailResponse"
+            fetchSize="1000">
+        /* com.ocic.onerp.po.purchase.request.mapper.PurchsRequestRegistMapper.selectDetailList : 구매요청 상세 목록 조회 */
+        SELECT  A.PURREQ_D_ID           AS purreqDId,
+                A.PURREQ_H_ID           AS purreqHId,
+                A.REQ_SEQ               AS reqSeq,
+                A.MATCODE               AS matcode,
+                F_GET_MAT_NAME(B.OFFICE_ID, A.MATCODE) AS matname,
+                A.REQ_QTY               AS reqQty,
+                (SELECT NVL(SUM(Z.QTY), 0)
+                   FROM MTL_ONHAND Z
+                  WHERE Z.OFFICE_ID = B.OFFICE_ID
+                    AND Z.ORG_ID = B.ORG_ID
+                    AND Z.MATCODE = A.MATCODE) AS onhandQty,
+                B.USSAGE                AS ussage,
+                B.ORG_ID                AS orgId,
+                TO_CHAR(A.IN_DATE, 'YYYYMMDD') AS inDate,
+                A.MAT_GB                AS matGb,
+                F_GET_INV_CODE_NAME(B.OFFICE_ID, B.ORG_ID, 'INVEXP', A.MAT_GB) AS matGbName,
+                NVL(A.MAT_GB, '')       AS matGbTemp,
+                A.MATUNIT               AS matunit,
+                (SELECT M.MATCLASS FROM CD_MATCODE M WHERE M.MATCODE = A.MATCODE) AS matclass,
+                A.EXP_MATNAME           AS expMatname,
+                A.ACC_CODE              AS accCode,
+                F_GET_ACC_NAME(B.OFFICE_ID, A.ACC_CODE) AS accName,
+                A.COST_CODE             AS costCode,
+                (SELECT E.COST_CODE_NAME FROM CD_COSTCODE E WHERE E.ORG_ID = B.ORG_ID AND E.COST_CODE = A.COST_CODE) AS costCodeName,
+                A.CANCEL_YN             AS cancelYn,
+                A.SPEC                  AS spec,
+                A.REMARK                AS remark,
+                A.CUSTNO                AS custno,
+                A.EXP_PRICE             AS expPrice,
+                A.EXP_AMT               AS expAmt,
+                A.PROJECT_CODE          AS projectCode,
+                F_GET_PROJECT_NAME(B.OFFICE_ID, B.ORG_ID, A.PROJECT_CODE) AS projectName,
+                A.WO_ID                 AS woId,
+                A.REPAIRING_TYPE1       AS repairingType1,
+                A.REPAIRING_TYPE2       AS repairingType2,
+                A.PUR_CHRG_ID           AS purChrgId,
+                F_GET_EMP_NAME(B.OFFICE_ID, A.PUR_CHRG_ID) AS purChrgName,
+                CASE WHEN (SELECT COUNT(D.PURKPO_D_ID) FROM PURKPO_D D WHERE D.PURREQ_D_ID = A.PURREQ_D_ID) > 0 THEN 'Y' ELSE 'N' END AS purkpoYn,
+                A.ATTRIBUTE1            AS attribute1,
+                A.ATTRIBUTE2            AS attribute2,
+                A.ATTRIBUTE3            AS attribute3,
+                A.ATTRIBUTE4            AS attribute4,
+                A.ATTRIBUTE5            AS attribute5,
+                A.ATTRIBUTE6            AS attribute6,
+                A.ATTRIBUTE7            AS attribute7,
+                A.ATTRIBUTE8            AS attribute8,
+                A.ATTRIBUTE9            AS attribute9,
+                A.ATTRIBUTE10           AS attribute10,
+                A.CREATED_BY            AS createdBy,
+                TO_CHAR(A.CREATION_DATE, 'YYYY-MM-DD HH24:MI:SS') AS creationDate,
+                A.LAST_UPDATED_BY       AS lastUpdatedBy,
+                TO_CHAR(A.LAST_UPDATE_DATE, 'YYYY-MM-DD HH24:MI:SS') AS lastUpdateDate,
+                A.PROGRAM_ID            AS programId,
+                A.TERMINAL_ID           AS terminalId,
+                A.EXP_EVIDENCE          AS expEvidence,
+                A.EXP_TYPE              AS expType,
+                A.ITEM_GROUP            AS itemGroup,
+                F_GET_INV_CODE_NAME(B.OFFICE_ID, B.ORG_ID, 'ITMGRP2', A.ITEM_GROUP) AS itemGroupName,
+                (SELECT GW.STATUS_CODE FROM ONERP_APP_DOCUMENT GW WHERE GW.DOC_ID = B.DOC_ID) AS status,
+                A.DEPT_CODE             AS deptCode,
+                F_GET_DEPT_NAME(B.OFFICE_ID, F_GET_DEPT_PARENT(B.OFFICE_ID, A.DEPT_CODE)) AS deptName,
+                A.T_ALIAS_ID            AS tAliasId,
+                F_GET_MTL_ALIAS_NAME(A.T_ALIAS_ID) AS aliasName,
+                A.IN_CHRG_ID            AS inChrgId,
+                F_GET_EMP_NAME(B.OFFICE_ID, A.IN_CHRG_ID) AS inChrgName
+        FROM    PURREQ_H B
+                LEFT OUTER JOIN PURREQ_D A ON B.PURREQ_H_ID = A.PURREQ_H_ID
+        WHERE   A.PURREQ_H_ID = #{purreqHId}
+        ORDER BY A.REQ_SEQ
+    </select>
+
+    <!-- 구매요청 헤더 등록 -->
+    <insert id="insertHeader" parameterType="com.ocic.onerp.po.purchase.request.dto.response.PurchsRequestHeaderResponse">
+        <selectKey resultType="String" order="BEFORE" keyProperty="purreqHId">
+            SELECT PURREQ_H_S.NEXTVAL AS purreqHId FROM DUAL
+        </selectKey>
+        /* com.ocic.onerp.po.purchase.request.mapper.PurchsRequestRegistMapper.insertHeader : 구매요청 헤더 등록 */
+        INSERT INTO PURREQ_H (
+            PURREQ_H_ID, OFFICE_ID, ORG_ID, REQ_NO, REQ_DATE, IN_DATE,
+            DEPT_CODE, USSAGE, CUSTNO, CUST_REASON, REMARK, STATUS,
+            EAT_KEY, DOC_ID, ATTRIBUTE1, ATTRIBUTE2, ATTRIBUTE3, ATTRIBUTE4,
+            ATTRIBUTE5, ATTRIBUTE6, ATTRIBUTE7, ATTRIBUTE8, ATTRIBUTE9, ATTRIBUTE10,
+            SUB_ORG_ID, REQ_NAME, ORACLE_REQ_NO, IPS_IF_YN,
+            CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE, PROGRAM_ID, TERMINAL_ID
+        ) VALUES (
+            #{purreqHId},
+            #{officeId},
+            #{orgId},
+            LPAD(PURREQ_NO_S.NEXTVAL, 8, '0'),
+            TO_DATE(#{reqDate}, 'YYYYMMDD'),
+            TO_DATE(#{inDate}, 'YYYYMMDD'),
+            #{deptCode},
+            #{ussage},
+            #{custno},
+            #{custReason},
+            #{remark},
+            #{reqStatus},
+            #{eatKey},
+            #{docId},
+            #{attribute1},
+            #{attribute2},
+            #{attribute3},
+            #{attribute4},
+            #{attribute5},
+            #{attribute6},
+            #{attribute7},
+            #{attribute8},
+            #{attribute9},
+            #{attribute10},
+            #{subOrgId},
+            #{reqName},
+            #{oracleReqNo},
+            #{ipsIfYn},
+            #{createdBy},
+            SYSDATE,
+            #{createdBy},
+            SYSDATE,
+            #{programId},
+            #{terminalId}
+        )
+    </insert>
+
+    <!-- 구매요청 헤더 수정 -->
+    <update id="updateHeader" parameterType="com.ocic.onerp.po.purchase.request.dto.response.PurchsRequestHeaderResponse">
+        /* com.ocic.onerp.po.purchase.request.mapper.PurchsRequestRegistMapper.updateHeader : 구매요청 헤더 수정 */
+        UPDATE PURREQ_H
+           SET OFFICE_ID        = #{officeId},
+               ORG_ID           = #{orgId},
+               REQ_NO           = #{reqNo},
+               REQ_DATE         = TO_DATE(#{reqDate}, 'YYYYMMDD'),
+               IN_DATE          = TO_DATE(#{inDate}, 'YYYYMMDD'),
+               DEPT_CODE        = #{deptCode},
+               USSAGE           = #{ussage},
+               CUSTNO           = #{custno},
+               CUST_REASON      = #{custReason},
+               REMARK           = #{remark},
+               STATUS           = #{reqStatus},
+               EAT_KEY          = #{eatKey},
+               DOC_ID           = #{docId},
+               ATTRIBUTE1       = #{attribute1},
+               ATTRIBUTE2       = #{attribute2},
+               ATTRIBUTE3       = #{attribute3},
+               ATTRIBUTE4       = #{attribute4},
+               ATTRIBUTE5       = #{attribute5},
+               ATTRIBUTE6       = #{attribute6},
+               ATTRIBUTE7       = #{attribute7},
+               ATTRIBUTE8       = #{attribute8},
+               ATTRIBUTE9       = #{attribute9},
+               ATTRIBUTE10      = #{attribute10},
+               SUB_ORG_ID       = #{subOrgId},
+               REQ_NAME         = #{reqName},
+               ORACLE_REQ_NO    = #{oracleReqNo},
+               IPS_IF_YN        = #{ipsIfYn},
+               LAST_UPDATED_BY  = #{lastUpdatedBy},
+               LAST_UPDATE_DATE = SYSDATE,
+               PROGRAM_ID       = #{programId},
+               TERMINAL_ID      = #{terminalId}
+         WHERE PURREQ_H_ID = #{purreqHId}
+    </update>
+
+    <!-- 구매요청 헤더 삭제 -->
+    <delete id="deleteHeader">
+        /* com.ocic.onerp.po.purchase.request.mapper.PurchsRequestRegistMapper.deleteHeader : 구매요청 헤더 삭제 */
+        DELETE FROM PURREQ_H
+         WHERE PURREQ_H_ID = #{purreqHId}
+    </delete>
+
+    <!-- 구매요청 상세 등록 -->
+    <insert id="insertDetail" parameterType="com.ocic.onerp.po.purchase.request.dto.response.PurchsRequestDetailResponse">
+        /* com.ocic.onerp.po.purchase.request.mapper.PurchsRequestRegistMapper.insertDetail : 구매요청 상세 등록 */
+        INSERT INTO PURREQ_D (
+            PURREQ_D_ID, PURREQ_H_ID, REQ_SEQ, MATCODE, REQ_QTY, IN_DATE,
+            MAT_GB, MATUNIT, EXP_MATNAME, ACC_CODE, COST_CODE, CANCEL_YN,
+            SPEC, REMARK, CUSTNO, EXP_PRICE, EXP_AMT, PROJECT_CODE,
+            WO_ID, REPAIRING_TYPE1, REPAIRING_TYPE2, PUR_CHRG_ID, PURKPO_D_ID,
+            ATTRIBUTE1, ATTRIBUTE2, ATTRIBUTE3, ATTRIBUTE4, ATTRIBUTE5,
+            ATTRIBUTE6, ATTRIBUTE7, ATTRIBUTE8, ATTRIBUTE9, ATTRIBUTE10,
+            EXP_EVIDENCE, EXP_TYPE, ITEM_GROUP, DEPT_CODE, T_ALIAS_ID, IN_CHRG_ID,
+            CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE, PROGRAM_ID, TERMINAL_ID
+        ) VALUES (
+            PURREQ_D_S.NEXTVAL,
+            #{purreqHId},
+            (SELECT NVL(MAX(REQ_SEQ), 0) + 1 FROM PURREQ_D WHERE PURREQ_H_ID = #{purreqHId}),
+            #{matcode},
+            #{reqQty},
+            TO_DATE(#{inDate}, 'YYYYMMDD'),
+            #{matGb},
+            #{matunit},
+            #{expMatname},
+            #{accCode},
+            #{costCode},
+            #{cancelYn},
+            #{spec},
+            #{remark},
+            #{custno},
+            #{expPrice},
+            #{expAmt},
+            #{projectCode},
+            #{woId},
+            #{repairingType1},
+            #{repairingType2},
+            #{purChrgId},
+            #{purkpoDId},
+            #{attribute1},
+            #{attribute2},
+            #{attribute3},
+            #{attribute4},
+            #{attribute5},
+            #{attribute6},
+            #{attribute7},
+            #{attribute8},
+            #{attribute9},
+            #{attribute10},
+            #{expEvidence},
+            #{expType},
+            #{itemGroup},
+            #{deptCode},
+            #{tAliasId},
+            #{inChrgId},
+            #{createdBy},
+            SYSDATE,
+            #{createdBy},
+            SYSDATE,
+            #{programId},
+            #{terminalId}
+        )
+    </insert>
+
+    <!-- 구매요청 상세 수정 -->
+    <update id="updateDetail" parameterType="com.ocic.onerp.po.purchase.request.dto.response.PurchsRequestDetailResponse">
+        /* com.ocic.onerp.po.purchase.request.mapper.PurchsRequestRegistMapper.updateDetail : 구매요청 상세 수정 */
+        UPDATE PURREQ_D
+           SET PURREQ_H_ID      = #{purreqHId},
+               REQ_SEQ          = #{reqSeq},
+               MATCODE          = #{matcode},
+               REQ_QTY          = #{reqQty},
+               IN_DATE          = TO_DATE(#{inDate}, 'YYYYMMDD'),
+               MAT_GB           = #{matGb},
+               MATUNIT          = #{matunit},
+               EXP_MATNAME      = #{expMatname},
+               ACC_CODE         = #{accCode},
+               COST_CODE        = #{costCode},
+               CANCEL_YN        = #{cancelYn},
+               SPEC             = #{spec},
+               REMARK           = #{remark},
+               CUSTNO           = #{custno},
+               EXP_PRICE        = #{expPrice},
+               EXP_AMT          = #{expAmt},
+               PROJECT_CODE     = #{projectCode},
+               WO_ID            = #{woId},
+               REPAIRING_TYPE1  = #{repairingType1},
+               REPAIRING_TYPE2  = #{repairingType2},
+               PUR_CHRG_ID      = #{purChrgId},
+               PURKPO_D_ID      = #{purkpoDId},
+               ATTRIBUTE1       = #{attribute1},
+               ATTRIBUTE2       = #{attribute2},
+               ATTRIBUTE3       = #{attribute3},
+               ATTRIBUTE4       = #{attribute4},
+               ATTRIBUTE5       = #{attribute5},
+               ATTRIBUTE6       = #{attribute6},
+               ATTRIBUTE7       = #{attribute7},
+               ATTRIBUTE8       = #{attribute8},
+               ATTRIBUTE9       = #{attribute9},
+               ATTRIBUTE10      = #{attribute10},
+               EXP_EVIDENCE     = #{expEvidence},
+               EXP_TYPE         = #{expType},
+               ITEM_GROUP       = #{itemGroup},
+               DEPT_CODE        = #{deptCode},
+               T_ALIAS_ID       = #{tAliasId},
+               IN_CHRG_ID       = #{inChrgId},
+               LAST_UPDATED_BY  = #{lastUpdatedBy},
+               LAST_UPDATE_DATE = SYSDATE,
+               PROGRAM_ID       = #{programId},
+               TERMINAL_ID      = #{terminalId}
+         WHERE PURREQ_D_ID = #{purreqDId}
+    </update>
+
+    <!-- 구매요청 상세 삭제 -->
+    <delete id="deleteDetail">
+        /* com.ocic.onerp.po.purchase.request.mapper.PurchsRequestRegistMapper.deleteDetail : 구매요청 상세 삭제 */
+        DELETE FROM PURREQ_D
+         WHERE PURREQ_D_ID = #{purreqDId}
+    </delete>
+
+    <!-- 구매요청 상세 전체 삭제 (헤더 삭제 시) -->
+    <delete id="deleteDetailAll">
+        /* com.ocic.onerp.po.purchase.request.mapper.PurchsRequestRegistMapper.deleteDetailAll : 구매요청 상세 전체 삭제 */
+        DELETE FROM PURREQ_D
+         WHERE PURREQ_H_ID = #{purreqHId}
+    </delete>
+
+    <!-- 최근 구매단가 조회 -->
+    <select id="selectExpPrice"
+            parameterType="com.ocic.onerp.po.purchase.request.dto.request.PurchsRequestMatInfoSearchRequest"
+            resultType="com.ocic.onerp.po.purchase.request.dto.response.PurchsRequestExpPriceResponse">
+        /* com.ocic.onerp.po.purchase.request.mapper.PurchsRequestRegistMapper.selectExpPrice : 최근 구매단가 조회 */
+        SELECT NVL(F_GET_ITEM_LAST_PUR_PRICE(#{officeId}, #{orgId}, #{matcode}), 0) AS expPrice
+        FROM DUAL
+    </select>
+
+    <!-- 다음 헤더 ID 조회 (시퀀스) -->
+    <select id="selectNextHeaderId" resultType="String">
+        /* com.ocic.onerp.po.purchase.request.mapper.PurchsRequestRegistMapper.selectNextHeaderId : 다음 헤더 ID 조회 */
+        SELECT PURREQ_H_S.NEXTVAL AS nextHeaderId FROM DUAL
+    </select>
+
+    <!-- 다음 상세 ID 조회 (시퀀스) -->
+    <select id="selectNextDetailId" resultType="String">
+        /* com.ocic.onerp.po.purchase.request.mapper.PurchsRequestRegistMapper.selectNextDetailId : 다음 상세 ID 조회 */
+        SELECT PURREQ_D_S.NEXTVAL AS nextDetailId FROM DUAL
+    </select>
+
+</mapper>

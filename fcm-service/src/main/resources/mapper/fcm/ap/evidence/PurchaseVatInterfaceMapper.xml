@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : PurchaseVatInterfaceMapper.xml (fcm-service)
+  설명        : 매입부가세연동 MyBatis 매퍼 XML 파일
+  변경이력    :
+  - 2026.02.24 : 윤동수 (최초 작성)
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.fcm.ap.evidence.mapper.PurchaseVatInterfaceMapper">
+
+    <select
+            id="selectList"
+            resultType="com.ocic.onerp.fcm.ap.evidence.dto.response.PurchaseVatInterfaceListResponse"
+            parameterType="com.ocic.onerp.fcm.ap.evidence.dto.request.PurchaseVatInterfaceSrchRequest"
+            fetchSize="1000"
+    >
+        SELECT *
+        FROM
+        (
+            SELECT
+--                 'N' AS CHK,
+--                 I.BUKRS AS OFFICE_ID,
+                I.ORG_ID AS ORG_ID,
+--                 'VAT MATCH' AS IN_CODE,
+                I.CUSTNO AS CUSTNO,
+                I.SU_NAME AS SU_NAME,
+                I.CUSTNAME AS CUST_NAME,
+                I.SU_ID AS REGTNO,
+                I.ERP_VAT_CDE AS TAX_CODE,
+                T.DESCRIPTION AS TAX_TYPE,
+                I.CHARGETOTAL AS AMT,
+                I.TAXTOTAL AS VAT,
+                I.INVOICE_ID AS AP_INV_ID,
+--                 '매입부가세 자동생성(' || I.CUSTNAME || ')' AS DESC_H,
+                I.INVOICE_NO AS AP_KEY,
+                F_GET_AP_INV_GL_SLIP(I.BUKRS, I.INVOICE_ID) AS GL_SLIP_NO,
+                V.REL_ACC_CODE AS REL_ACC_CODE,
+                F_GET_ACC_NAME(I.BUKRS, V.REL_ACC_CODE) AS REL_ACC_NAME,
+                V.REL_ACC_SUB_CODE AS REL_ACC_SUB_CODE,
+                F_GET_ACC_NAME(I.BUKRS, V.REL_ACC_SUB_CODE) AS REL_ACC_SUB_NAME,
+                V.BILL_PSSN_DEPT AS PSSN_DEPT,
+                F_GET_DEPT_NAME(I.BUKRS, V.BILL_PSSN_DEPT) AS PSSN_DEPT_NAME,
+                V.CNT_BIL_ISSUE_DATE AS BILL_ISSUE_DATE,
+                COALESCE(V.ELEC_YN, T.ELEC_YN) AS ELEC_YN,
+                V.EX_DEDUCT_REASON AS EX_DEDUCT_REASON,
+                COALESCE(V.ASSET_YN, T.ASSET_YN) AS ASSET_YN,
+                V.ASSET_REASON AS ASSET_REASON,
+                V.DTLETC_REASON AS DTLETC_REASON,
+                V.ORG_ID AS TAX_ORG_ID,
+                F_GET_ORG_NAME(I.BUKRS, V.ORG_ID) AS TAX_ORG_NAME,
+                T.NON_DEDUCT AS NON_DEDUCT,
+                T.REL_CUS_YN AS REL_CUS_YN,
+--                 'Y' AS TAX_ELEC_YN,
+                T.ACCOUNT_CODE AS DEF_ACC_CODE,
+                F_GET_ACC_NAME(I.BUKRS, T.ACCOUNT_CODE) AS DEF_ACC_NAME,
+--                 '' AS DEF_EXP_ACC_CODE,
+--                 '' AS DEF_PSSN_DEPT,
+                I.ISSUE_DATE AS DEF_BILL_DATE,
+--                 'Y' AS DEF_ELEC_YN,
+                I.ORG_ID AS DEF_TAX_ORG,
+                T.CATEGORY2 AS VAT_TAX_CATE2,
+--                 CAST(I.BUKRS AS VARCHAR) || CAST(I.ISSUE_DATE AS VARCHAR) || CAST(I.BUPLA AS VARCHAR) || CAST(I.INV_SEQ AS VARCHAR) AS AP_ELEC_TAX_KEY,
+                COALESCE(F_GET_AP_INV_PO_MATCH(I.INVOICE_ID), 'N') AS PO_MATCH_YN,
+                I.ISSUE_ID AS VAT_NUMBER,
+                I.IP_EMAIL1 AS BP_EMAIL,
+                (
+                    SELECT MAX(EMP_CODE)
+                    FROM APPS.PF_EMPLOYEE PE
+                    WHERE UPPER(PE.EMAIL_ID) = UPPER(I.IP_EMAIL1)
+                ) AS EMP_CODE,
+                (
+                    SELECT MAX(EMP_NAME)
+                    FROM APPS.PF_EMPLOYEE PE
+                    WHERE UPPER(PE.EMAIL_ID) = UPPER(I.IP_EMAIL1)
+                ) AS EMP_NAME,
+                I.BUKRS AS BUKRS,
+                I.BUPLA AS BUPLA,
+                I.INV_SEQ AS INV_SEQ,
+                I.STATUS AS STATUS,
+                (
+                    SELECT MIN(O.ORG_NME)
+                    FROM PF_ORG O
+                    WHERE REPLACE(O.REGT_NO, '-', '') = I.IP_ID
+                        AND CAST(REGT_NO_SEQ AS NUMERIC) = I.IP_MIN
+                        AND O.ENABLED_FLAG = 'Y'
+                ) AS MIN_ORG,
+                (
+                    SELECT MAX(O.ORG_NME)
+                    FROM PF_ORG O
+                    WHERE REPLACE(O.REGT_NO, '-', '') = I.IP_ID
+                        AND CAST(REGT_NO_SEQ AS NUMERIC) = I.IP_MIN
+                        AND O.ENABLED_FLAG = 'Y'
+                ) AS MAX_ORG,
+                COALESCE(I.INV_STS, 'N0') AS INV_STS,
+                I.ENABLED_FLAG AS ENABLED_FLAG,
+                V.INVOICE_LINE_ID AS INVOICE_LINE_ID,
+                I.PAY_CERT_EXPTN_SRC AS PAY_CERT_EXPTN_SRC,
+                I.ACC_SLP_ID AS ACC_SLP_ID
+        FROM
+            AP_ELEC_VAT_V3 I
+        LEFT JOIN ACVAT V
+            ON I.INVOICE_LINE_ID = V.INVOICE_LINE_ID
+        LEFT JOIN CD_TAXCODE T
+            ON I.ERP_VAT_CDE = T.TAX_CODE
+        WHERE
+            I.ENABLED_FLAG IN ('Y', 'N')
+            AND I.ISSUE_DATE >= #{basicIsoDateStringAsDateFr}
+            AND I.ISSUE_DATE <![CDATA[<=]]> #{basicIsoDateStringAsDateTo}
+        <if test="asOrgId != null">
+            AND I.ORG_ID = #{asOrgId}
+        </if>
+        <if test="asCustNo != null">
+            AND I.CUSTNO = #{asCustNo}
+        </if>
+        <if test="asInvYn != null">
+            <choose>
+                <when test="asInvYn == @java.lang.String@valueOf('Y')">
+                    AND I.INVOICE_ID IS NOT NULL
+                </when>
+                <when test="asInvYn == @java.lang.String@valueOf('N')">
+                    AND I.INVOICE_ID IS NULL
+                </when>
+                <otherwise>
+                    AND 1=1
+                </otherwise>
+            </choose>
+        </if>
+        ) MM
+        WHERE 1=1
+        <if test="asUser != null">
+            AND MM.EMP_CODE = #{asUser}
+        </if>
+        ORDER BY
+        MM.BUKRS,
+        MM.ORG_ID,
+        MM.BILL_ISSUE_DATE,
+        MM.CUST_NAME
+    </select>
+
+<!--    <update-->
+<!--            id="updateAcvat"-->
+<!--            parameterType="com.ocic.onerp.fcm.ap.evidence.dto.request.PurchaseVatInterfaceSaveData"-->
+<!--    >-->
+<!--        UPDATE ACVAT-->
+<!--        SET-->
+<!--            ORG_ID = #{taxOrgId}-->
+<!--            ,REL_ACC_CODE = #{relAccCode}-->
+<!--            ,BILL_PSSN_DEPT = #{pssnDept}-->
+<!--            ,REL_ACC_SUB_CODE = #{relAccSubCode}-->
+<!--            ,ASSET_YN = #{assetYn}-->
+<!--            ,ASSET_REASON = #{assetReason}-->
+<!--            ,LAST_UPDATED_BY = #{lastUpdatedBy}-->
+<!--            ,LAST_UPDATE_DATE = #{lastUpdateDate}-->
+<!--            ,PROGRAM_ID = #{programId}-->
+<!--            ,TERMINAL_ID = #{terminalId}-->
+<!--        WHERE-->
+<!--            INVOICE_LINE_ID = #{invoiceLineId}-->
+<!--    </update>-->
+
+    <update
+            id="moveList"
+            parameterType="com.ocic.onerp.fcm.ap.evidence.dto.request.PurchaseVatInterfaceMoveData"
+    >
+        UPDATE ZDTV3T_AP_HEAD
+        SET
+            ENABLED_FLAG = #{enabledFlag}
+            ,LAST_UPDATED_BY = #{lastUpdatedBy}
+            ,LAST_UPDATE_DATE = #{lastUpdateDate}
+            ,PROGRAM_ID = #{programId}
+            ,TERMINAL_ID = #{terminalId}
+        WHERE
+            INV_SEQ = #{invSeq}
+    </update>
+
+    <select
+            id="getVatDeptOrg"
+            resultType="String"
+    >
+        SELECT F_GET_VAT_DEPT_ORG(#{officeId}, #{orgId}) FROM DUAL
+    </select>
+
+</mapper>
+

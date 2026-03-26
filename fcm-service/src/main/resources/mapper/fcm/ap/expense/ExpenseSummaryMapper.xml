@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : ExpenseSummaryMapper.xml (fcm-service)
+  설명        : 지출결의 조회를 위한 MyBatis 매퍼 XML 파일
+  변경이력    :
+  - 2026.01.05 : 최초 작성
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.fcm.ap.expense.mapper.ExpenseSummaryMapper">
+
+    <!-- 지출결의요약조회 -->
+    <select id="selectStatementInfo" 
+            resultType="com.ocic.onerp.fcm.ap.expense.dto.response.ExpenseSummaryResponse"
+            parameterType="com.ocic.onerp.fcm.ap.expense.dto.request.ExpenseSummaryRequest"
+            fetchSize="1000">
+        /* com.ocic.onerp.fcm.ap.expense.mapper.ExpenseSummaryMapper.selectStatementInfo : 지출결의 요약 조회 */
+        SELECT  V.INV_APPROVE_YN        AS appYn,
+                V.MK_DEPT_NAME_P        AS mkDeptName,
+                TO_CHAR(V.GL_DATE,'YYYYMMDD') AS glDate,
+                V.INVOICE_NO            AS invoiceNo,
+                V.FH_PAY_HOPE_MTHD      AS invoiceType,
+                V.REQ_PER               AS reqPer,
+                V.REQ_PER_NME           AS reqPerNme,
+                V.CST_PAY_MTHD          AS cstPayMthd,
+                V.CST_PAY_MTHD_NAME     AS cstPayMthdName,
+                V.PAYMENT_TERMS         AS paymentTerms,
+                TO_CHAR(V.PAY_HOPE_DATE,'YYYYMMDD') AS payHopeDate,
+                V.CURR_UNIT             AS currUnit,
+                V.EXCHANGE_RATE_TYPE    AS exRateType,
+                V.EXCHANGE_RATE         AS exRate,
+                DECODE(V.CURR_UNIT, #{G_CURR}, NVL(V.REQ_AMT, 0), NVL(V.FRGN_CURR_AMT, 0))                      AS reqAmt,
+                NVL(V.REQ_AMT, 0)                                                                               AS reqKrwAmt,
+                DECODE(V.CURR_UNIT, #{G_CURR}, NVL(V.REQ_AMT, 0)-NVL(V.APPLIED_AMOUNT, 0), NVL(V.FRGN_CURR_AMT, 0)-NVL(V.APPLIED_FRGN_AMOUNT, 0))   AS expAmt,
+                DECODE(V.CURR_UNIT, #{G_CURR}, NVL(V.PAID_AMOUNT, 0), NVL(V.PAID_FRGN_AMOUNT, 0))               AS paidAmt,
+                DECODE(V.CURR_UNIT, #{G_CURR}, NVL(V.APPLIED_AMOUNT, 0), NVL(V.APPLIED_FRGN_AMOUNT,0))          AS appliedAmt,
+                DECODE(V.CURR_UNIT, #{G_CURR}, NVL(V.REQ_JAN_AMT, 0), NVL(V.REQ_FRGN_JAN_AMT,0))                AS reqJanAmt,
+                V.VNDR_DEPT             AS matchOption,
+                V.CUSTNO                AS cusCde,
+                V.REGTNO                AS regtno,
+                V.BIN_NO                AS binNo,
+                V.CUSTNAME              AS cusNme,
+                V.DESCRIPTION           AS description,
+                V.GL_SLIP_NO            AS glSlipNo,
+                V.MAKE_USER_ID          AS makeUserId,
+                V.MAKE_USER_NAME        AS makeUserName,
+                V.STATUS                AS status,
+                V.STATUS_NAME           AS statusName,
+                V.MK_OFFICE_ID          AS mkOfficeId,
+                V.MK_DEPT_PAY_CERTF     AS mkDeptPayCertf,
+                V.MK_DATE_PAY_CERTF     AS mkDatePayCertf,
+                V.SER_PAY_CERTF         AS serPayCertf,
+                V.SLP_HEADER_ID         AS slpHeaderId,
+                V.MGMT_NBR              AS mgmtNbr,
+                V.PAY_CUS_CDE           AS payCusCde,
+                V.PAY_CUST_NAME         AS payCustName,
+                V.DVS                   AS dvs,
+                V.ORG_ID                AS orgId,
+                V.ACC_CODE              AS accCode,
+                V.ACC_NAME              AS accName,
+                V.PAY_CERTF_ACK_DATE    AS payCertfAckDate,
+                V.PAID_DATE             AS paidDate,
+                V.BLT_OFFICE_ID         AS bltOfficeId,
+                V.BLT_DEPT_ACK_SLP      AS bltDeptAckSlp,
+                V.BLT_DATE_ACK_SLP      AS bltDateAckSlp,
+                V.SER_ACK_SLP           AS serAckSlp,
+                V.CARD_NBR_NAME         AS accrdcrdMbrNme,
+                V.CHK_NBR               AS chkNbr,
+                P.CUST_BNK_CDE          AS custBnkCde,
+                P.CUST_BNK_NME          AS custBnkNme,
+                P.CUST_ACCT_NBR         AS custAcctNbr,
+                TO_CHAR(P.PAY_DATE,'YYYYMMDD') AS payDate,
+                V.PAY_CERT_EXPTN_NAME   AS payCertExptnName,
+                F_GET_CURR_FORMAT(#{OFFICE_ID}, V.CURR_UNIT)        AS eCurrFormat,
+                F_GET_CURR_PRECISION(#{OFFICE_ID}, V.CURR_UNIT)     AS eCurrDeci,
+                LPAD(#{G_CURR},3,' ')                               AS gCurr,
+                #{G_CURR_DECI}                                      AS gCurrDeci,
+                LPAD(#{G_CURR_FORMAT},10,' ')                       AS gCurrFormat,
+                V.CREATION_DATE         AS creationDate,
+                V.DEPOSITER             AS depositer,
+                (SELECT G.NM_CODE FROM BASE900T G WHERE G.CD_MAIN = 'EDI008' AND G.CD_CODE = GW.CD_STATUS) AS appStatusName,
+                V.DOC_ID                AS docId,
+                V.DOC_NUMBER            AS docNumber,
+                TO_CHAR(P.PAYMENT_ID)   AS paySlipNo,
+                V.PSSN_DEPT             AS pssnDept,
+                V.PSSN_DEPT_NAME        AS pssnDeptName,
+                V.DOC_ID2               AS docId2,
+                (SELECT G.NM_CODE FROM BASE900T G WHERE G.CD_MAIN = 'EDI008' AND G.CD_CODE = (SELECT CD_STATUS FROM EDIM200T G
+                WHERE G.NO_IDX = V.DOC_ID2)) AS appStatusName2
+        FROM    ACPAYCTFH_V V,
+                ACPAYMENT_V P,
+                EDIM200T GW
+        WHERE   V.MK_OFFICE_ID          = #{OFFICE_ID}
+        <if test="MK_DEPT != null and MK_DEPT != ''">
+            AND NVL(DECODE(#{PSSN_YN}, 'Y', V.PSSN_DEPT, V.MK_DEPT_PAY_CERTF), ' ') = #{MK_DEPT}
+        </if>
+        <if test="MK_DATE_FR != null and MK_DATE_FR != '' or MK_DATE_TO != null and MK_DATE_TO != ''">
+            AND V.GL_DATE BETWEEN TO_DATE(#{MK_DATE_FR}, 'YYYY-MM-DD') AND TO_DATE(#{MK_DATE_TO}, 'YYYY-MM-DD')
+        </if>
+        <if test="INVOICE_TYPE != null and INVOICE_TYPE != ''">
+            AND V.PAY_HOPE_MTHD = #{INVOICE_TYPE}
+        </if>
+        <if test="MAKE_USER_ID != null and MAKE_USER_ID != ''">
+            AND UPPER(NVL(V.MAKE_USER_ID, ' ')) = UPPER(#{MAKE_USER_ID})
+        </if>
+        <if test="DESC != null and DESC != ''">
+            AND UPPER(V.DESCRIPTION) LIKE '%' || UPPER(#{DESC}) || '%'
+        </if>
+        <if test="DVS != null and DVS != ''">
+            AND NVL(V.ORG_ID, ' ') = #{DVS}
+        </if>
+        <if test="CUSTNO != null and CUSTNO != ''">
+            AND NVL(V.CUSTNO, ' ') = #{CUSTNO}
+        </if>
+        <if test="CURR_UNIT != null and CURR_UNIT != ''">
+            AND NVL(V.CURR_UNIT, ' ') = #{CURR_UNIT}
+        </if>
+        <if test="INVOICE_NO != null and INVOICE_NO != ''">
+            AND V.INVOICE_NO LIKE '%' || #{INVOICE_NO} || '%'
+        </if>
+        <if test="CST_PAY_MTHD != null and CST_PAY_MTHD != ''">
+            AND NVL(V.CST_PAY_MTHD, ' ') = #{CST_PAY_MTHD}
+        </if>
+        <if test="STATUS != null and STATUS != ''">
+            AND NVL(V.STATUS, ' ') = #{STATUS}
+        </if>
+        <if test="MGMT_NBR != null and MGMT_NBR != ''">
+            AND NVL(V.CARD_NBR, ' ') = #{MGMT_NBR}
+        </if>
+        <if test="PAY_ORG != null and PAY_ORG != ''">
+            AND NVL(V.PAY_CERT_EXPTN_SRC, ' ') = #{PAY_ORG}
+        </if>
+        AND (#{NO_PAID} = 'N' OR #{NO_PAID} = 'Y'
+            AND DECODE(V.CURR_UNIT, #{G_CURR}, NVL(V.REQ_JAN_AMT, 0), NVL(V.REQ_FRGN_JAN_AMT,0)) != 0)
+        AND (#{NO_APPLIED} = 'N' OR #{NO_APPLIED} = 'Y'
+        <if test="INVOICE_TYPE != null and INVOICE_TYPE != ''">
+            AND #{INVOICE_TYPE} = '2'
+        </if>
+            AND DECODE(V.CURR_UNIT, #{G_CURR}, NVL(V.PAID_AMOUNT,0) - NVL(V.APPLIED_AMOUNT, 0), NVL(V.PAID_FRGN_AMOUNT,0) - NVL(V.APPLIED_FRGN_AMOUNT,0)) != 0)
+        AND V.DOC_ID = GW.NO_IDX(+)
+        AND F_GET_AP_INV_PAY_ID(V.MK_OFFICE_ID, V.MK_DEPT_PAY_CERTF, V.MK_DATE_PAY_CERTF, V.SER_PAY_CERTF) = P.PAYMENT_ID (+)
+    </select>
+
+</mapper>

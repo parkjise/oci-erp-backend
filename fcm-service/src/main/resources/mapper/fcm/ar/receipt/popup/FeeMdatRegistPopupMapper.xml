@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+    프로젝트 명  : ONERP
+    파일 명     : FeeMdatRegistPopupMapper.xml (fcm-service)
+    설명        : 수수료/조정 등록 팝업 SQL 매퍼
+    변경이력    :
+    - 2026.01.16 : LeeSangChan (최초 작성)
+-->
+<mapper namespace="com.ocic.onerp.fcm.ar.receipt.popup.mapper.FeeMdatRegistPopupMapper">
+
+    <!-- 수수료/조정 목록 조회 -->
+    <select id="selectFeeMdatRegistList" resultType="com.ocic.onerp.fcm.ar.receipt.popup.dto.response.FeeMdatRegistPopupResponse" parameterType="com.ocic.onerp.fcm.ar.receipt.popup.dto.request.FeeMdatRegistPopupSearchRequest">
+        /* com.ocic.onerp.fcm.ar.receipt.popup.mapper.FeeMdatRegistPopupMapper.selectFeeMdatRegistList : 수수료/조정 목록 조회 */
+        SELECT  A.APPLY_ID,
+                A.SLS_MST_ID,
+                A.SALES_NO,
+                A.RECEIPT_ID,
+                A.APPLY_TYPE,
+                TO_CHAR(A.SALE_DATE,'YYYYMMDD') AS SALE_DATE,
+                A.SALE_CURR,
+                A.SALE_EX_TYPE,
+                A.SALE_EX_RATE,
+                TO_CHAR(A.RECEIPT_DATE,'YYYYMMDD') AS RECEIPT_DATE,
+                A.RECEIPT_CURR,
+                A.RECEIPT_EX_TYPE,
+                A.RECEIPT_EX_RATE,
+                A.APPLY_AMT,
+                A.APPLY_AMT_KR,
+                A.GAIN_LOSS_AMT,
+                A.BILL_CUSTNO,
+                A.PAY_CUSTNO,
+                A.USER_ID,
+                TO_CHAR(A.WRK_DATE, 'YYYYMMDD') AS WRK_DATE,
+                A.SLP_HEADER_ID,
+                F_GET_GL_SLIP_NO(A.SLP_HEADER_ID) AS GL_SLIP_NO,
+                F_GET_POST_YN(A.SLP_HEADER_ID) AS EXPTN_TGT,
+                F_GET_GL_SLIP_STATUS(A.SLP_HEADER_ID, 'Q') AS STATUS,
+                DECODE(F_GET_GL_SLIP_STATUS(A.SLP_HEADER_ID, 'Q'), '0', 'done', '1', 'pending') AS STATUS_CLASS,
+                A.SLP_LINE_ID,
+                A.ATTRIBUTE1, A.ATTRIBUTE2, A.ATTRIBUTE3, A.ATTRIBUTE4, A.ATTRIBUTE5,
+                A.ATTRIBUTE6, A.ATTRIBUTE7, A.ATTRIBUTE8,
+                A.ATTRIBUTE9,
+                F_GET_DEPT_NAME(#{officeId}, A.ATTRIBUTE9) AS ATTRIBUTE9_NAME,
+                A.ATTRIBUTE10,
+                A.REVERSE_FLAG,
+                A.ONACCT_APPLY_AMT,
+                A.ONACCT_APPLY_ID,
+                A.ONACCT_UNAPPLY_AMT,
+                TO_CHAR(A.GL_DATE, 'YYYYMMDD') AS GL_DATE,
+                A.SALES_APPLY_AMT_KR,
+                DECODE(A.SLP_HEADER_ID, NULL, '생성', '삭제') AS P_CRT_SLP,
+                F_GET_CURR_FORMAT(#{officeId}, A.RECEIPT_CURR) AS E_CURR_FORMAT,
+                F_GET_CURR_PRECISION(#{officeId}, A.RECEIPT_CURR) AS E_CURR_DECI,
+                A.ALLOCATED_RECEIPT_AMT,
+                A.ALLOCATED_RECEIPT_AMT_KR,
+                A.CROSS_CURR_RATE,
+                F_GET_SALES_RECEIPT_ADJ_AMT2(A.SLS_MST_ID, #{receiptId}, A.APPLY_ID, 'FR') AS ADJ_AMT,
+                F_GET_SALES_RECEIPT_ADJ_AMT2(A.SLS_MST_ID, #{receiptId}, A.APPLY_ID, 'KR') AS ADJ_AMT_KR,
+                A.APPLY_EVALU_AMT_KR,
+                A.EVALU_GAIN_LOSS_AMT,
+                A.EVALU_EX_RATE
+        FROM    SASLSMST_APPLY A
+        WHERE   A.RECEIPT_ID = #{receiptId}
+          AND   A.APPLY_TYPE = 'Adjust'
+        ORDER BY A.APPLY_ID, A.SALE_DATE, A.SLS_MST_ID
+    </select>
+
+    <!-- 수수료/조정 등록 -->
+    <insert id="insertFeeMdatRegist" parameterType="com.ocic.onerp.fcm.ar.receipt.popup.dto.request.FeeMdatRegistPopupItemRequest">
+        /* com.ocic.onerp.fcm.ar.receipt.popup.mapper.FeeMdatRegistPopupMapper.insertFeeMdatRegist : 수수료/조정 등록 */
+        INSERT INTO SASLSMST_APPLY (
+            APPLY_ID
+           ,SLS_MST_ID
+           ,SALES_NO
+           ,RECEIPT_ID
+           ,APPLY_TYPE
+           ,SALE_DATE
+           ,GL_DATE
+           ,SALE_CURR
+           ,SALE_EX_TYPE
+           ,SALE_EX_RATE
+           ,RECEIPT_DATE
+           ,RECEIPT_CURR
+           ,RECEIPT_EX_TYPE
+           ,RECEIPT_EX_RATE
+           ,APPLY_AMT
+           ,APPLY_AMT_KR
+           ,GAIN_LOSS_AMT
+           ,SALES_APPLY_AMT_KR
+           ,ALLOCATED_RECEIPT_AMT
+           ,ALLOCATED_RECEIPT_AMT_KR
+           ,CROSS_CURR_RATE
+           ,BILL_CUSTNO
+           ,PAY_CUSTNO
+           ,USER_ID
+           ,WRK_DATE
+           ,ATTRIBUTE1
+           ,ATTRIBUTE2
+           ,ATTRIBUTE3
+           ,ATTRIBUTE5
+           ,ATTRIBUTE6
+           ,ATTRIBUTE9
+        ) VALUES (
+            SASLSMST_APPLY_S.NEXTVAL
+           ,#{slsMstId}
+           ,#{salesNo}
+           ,#{receiptId}
+           ,'Adjust'
+           ,TO_DATE(#{saleDate}, 'YYYYMMDD')
+           ,TO_DATE(#{glDate}, 'YYYYMMDD')
+           ,#{saleCurr}
+           ,#{saleExType}
+           ,#{saleExRate}
+           ,TO_DATE(#{receiptDate}, 'YYYYMMDD')
+           ,#{receiptCurr}
+           ,#{receiptExType}
+           ,#{receiptExRate}
+           ,#{applyAmt}
+           ,#{applyAmtKr}
+           ,#{gainLossAmt}
+           ,#{salesApplyAmtKr}
+           ,#{allocatedReceiptAmt}
+           ,#{allocatedReceiptAmtKr}
+           ,#{crossCurrRate}
+           ,(SELECT MAX(BILL_CUSTNO) FROM SASLSMST WHERE SLS_MST_ID = #{slsMstId})
+           ,#{payCustNo}
+           ,#{userId}
+           ,SYSDATE
+           ,#{attribute1}
+           ,#{attribute2}
+           ,#{attribute3}
+           ,#{attribute5}
+           ,#{attribute6}
+           ,#{attribute9}
+        )
+    </insert>
+
+    <!-- 수수료/조정 수정 -->
+    <update id="updateFeeMdatRegist" parameterType="com.ocic.onerp.fcm.ar.receipt.popup.dto.request.FeeMdatRegistPopupItemRequest">
+        /* com.ocic.onerp.fcm.ar.receipt.popup.mapper.FeeMdatRegistPopupMapper.updateFeeMdatRegist : 수수료/조정 수정 */
+        UPDATE SASLSMST_APPLY
+           SET APPLY_AMT        = #{applyAmt}
+             , APPLY_AMT_KR     = #{applyAmtKr}
+             , GAIN_LOSS_AMT    = #{gainLossAmt}
+             , SALES_APPLY_AMT_KR = #{salesApplyAmtKr}
+             , ALLOCATED_RECEIPT_AMT = #{allocatedReceiptAmt}
+             , ALLOCATED_RECEIPT_AMT_KR = #{allocatedReceiptAmtKr}
+             , CROSS_CURR_RATE  = #{crossCurrRate}
+             , WRK_DATE         = SYSDATE
+             , ATTRIBUTE1       = #{attribute1}
+             , ATTRIBUTE2       = #{attribute2}
+             , ATTRIBUTE6       = #{attribute6}
+         WHERE APPLY_ID         = #{applyId}
+    </update>
+
+    <!-- 수수료/조정 삭제 -->
+    <delete id="deleteFeeMdatRegist" parameterType="com.ocic.onerp.fcm.ar.receipt.popup.dto.request.FeeMdatRegistPopupItemRequest">
+        /* com.ocic.onerp.fcm.ar.receipt.popup.mapper.FeeMdatRegistPopupMapper.deleteFeeMdatRegist : 수수료/조정 삭제 */
+        DELETE FROM SASLSMST_APPLY
+         WHERE APPLY_ID = #{applyId}
+    </delete>
+
+    <!-- 수수료/조정 초기값 조회 -->
+    <select id="selectFeeMdatRegistDefault" resultType="com.ocic.onerp.fcm.ar.receipt.popup.dto.response.FeeMdatRegistPopupDefaultResponse" parameterType="com.ocic.onerp.fcm.ar.receipt.popup.dto.request.FeeMdatRegistPopupDefaultRequest">
+        /* com.ocic.onerp.fcm.ar.receipt.popup.mapper.FeeMdatRegistPopupMapper.selectFeeMdatRegistDefault : 수수료/조정 초기값 조회 */
+        SELECT  M.SALES_NO
+              , TO_CHAR(M.SALES_DATE, 'YYYYMMDD') AS SALE_DATE
+              , M.CURR
+              , M.EX_RATE_TYPE
+              , M.EX_RATE
+              , M.BILL_CUSTNO
+              , M.PAY_CUSTNO
+              , NVL(M.RECEIVABLE_AMT, 0) - NVL(M.RECEIPT_AMT, 0) AS POSSIBLE_AMT
+              , NVL(M.RECEIVABLE_AMT_KR, 0) - NVL(M.RECEIPT_AMT_KR, 0) AS JAN_KR
+              , NVL(F_GET_EVALU_AMT_KR(M.OFFICE_ID, 'AR', M.SLS_MST_ID, #{receiptDate}), 
+                    NVL(M.RECEIVABLE_AMT_KR, 0) - NVL(M.RECEIPT_AMT_KR, 0)) AS EVALU_AMT_KR
+              , NVL(F_GET_EVALU_EX_RATE(M.OFFICE_ID, 'AR', M.SLS_MST_ID, #{receiptDate}), 
+                    M.EX_RATE) AS EVALU_EX_RATE
+              , F_GET_EVALU_EXIST_YN(M.OFFICE_ID, 'AR', M.SLS_MST_ID, #{receiptDate}) AS EVALU_EXIST_YN
+          FROM  SASLSMST M
+         WHERE  M.SLS_MST_ID = #{slsMstId}
+    </select>
+
+
+
+</mapper>

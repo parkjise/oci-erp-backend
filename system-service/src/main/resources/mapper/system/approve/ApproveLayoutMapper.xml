@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.system.approve.mapper.ApprovalLayoutMapper">
+
+  <!--
+    결재 레이아웃 조회 (전자결재 문서 템플릿 행)
+    실제 테이블/뷰/프로시저는 운영 DB 구조에 맞게 수정 필요.
+    레거시 selectApproveLayout과 동일한 결과( MCF_CODE_ID, MCF_CODE_NAME, MCF_EXEC )를 반환하도록 맞춥니다.
+  -->
+  <select id="selectApproveLayout" resultType="com.ocic.onerp.system.approve.dto.ApproveLayoutRowDto">
+
+	SELECT 	MCF_CODE,
+		MCF_PARENT_CODE,
+		MCF_CODE_ID,
+		MCF_CODE_NAME,
+		MCF_EXEC
+	FROM 	MCF_CODES
+	WHERE	MCF_PARENT_CODE in(#{asMcfCode1},#{asMcfCode2})
+
+  </select>
+</mapper>

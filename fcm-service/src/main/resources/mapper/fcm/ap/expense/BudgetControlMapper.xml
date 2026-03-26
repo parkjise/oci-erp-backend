@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.fcm.ap.expense.mapper.BudgetControlMapper">
+    <!--
+     * 프로젝트 명  : ONERP
+     * 파일 명     : BudgetControlMapper.xml (fcm-service)
+     * 설명        : 예산 통제 매퍼 XML
+     * 변경이력    :
+     * - 2026.02.13 : LeeSangChan (최초 작성)
+     -->
+
+    <!-- 예산 그룹 체크 -->
+    <select id="checkBudgetGroup" parameterType="map" resultType="map">
+        /* com.ocic.onerp.fcm.ap.expense.mapper.BudgetControlMapper.checkBudgetGroup : 예산 그룹 체크 */
+        SELECT COUNT(*) AS v_cnt
+             , MAX(S.BG_CODE)   AS BG_CODE
+             , MAX(S.BG_DEPT_P) AS BG_DEPT_P
+             , MAX(S.BG_ACCT_P) AS BG_ACCT_P
+             , MAX(S.BG_PROJ_P) AS BG_PROJ_P
+             , MAX(S.EXPENSE_YN) AS EXPENSE_YN
+             , MAX(S.INVEST_YN)  AS INVEST_YN
+             , MAX(S.BG_YEAR)    AS BG_YEAR
+          FROM BG_SUMMARY S
+             , BG_CODE C
+         WHERE S.OFFICE_ID = #{officeId}
+           AND DECODE(S.BG_DEPT_C, 'T', NVL(#{dept}, ' '),     'D', NVL(#{dept}, ' '),     S.BG_DEPT_C) = NVL(#{dept}, ' ')
+           AND DECODE(S.BG_ACCT_C, 'T', NVL(#{accCode}, ' '), 'D', NVL(#{accCode}, ' '), S.BG_ACCT_C) = NVL(#{accCode}, ' ')
+           AND DECODE(S.BG_PROJ_C, 'T', NVL(#{projectCode}, ' '), 'D', NVL(#{projectCode}, ' '), S.BG_PROJ_C) = NVL(#{projectCode}, ' ')
+           AND S.OFFICE_ID = C.OFFICE_ID
+           AND S.BG_CODE   = C.BG_CODE
+           AND ((C.EXPENSE_YN = 'Y' AND C.BG_YEAR = SUBSTR(#{glDate}, 1, 4) AND S.BG_YEAR = C.BG_YEAR) OR C.INVEST_YN = 'Y')
+    </select>
+
+    <!-- 예산 통제 정보 조회 -->
+    <select id="getBudgetControlInfo" parameterType="map" resultType="map">
+        /* com.ocic.onerp.fcm.ap.expense.mapper.BudgetControlMapper.getBudgetControlInfo : 예산 통제 정보 조회 */
+        SELECT B.*
+          FROM BG_CODE B
+         WHERE B.OFFICE_ID = #{officeId}
+           AND B.BG_CODE   = #{bgCode}
+           AND ((#{expenseYn} = 'Y' AND #{bgYear} = B.BG_YEAR) OR B.INVEST_YN = 'Y')
+    </select>
+
+    <!-- 예산 기간 조회 -->
+    <select id="getBudgetPeriod" parameterType="map" resultType="map">
+        /* com.ocic.onerp.fcm.ap.expense.mapper.BudgetControlMapper.getBudgetPeriod : 예산 기간 조회 */
+        SELECT P.*
+          FROM BG_PERIOD_HIER P
+         WHERE P.OFFICE_ID   = #{officeId}
+           AND P.BG_CTL_NAME = #{bgPeriod}
+           AND (
+               (#{expenseYn} = 'Y' AND (
+                   (#{bgPeriod} = '년도' AND #{bgYear} = P.PARENT_CODE AND P.CHILD_CODE = SUBSTR(#{glDate}, 5, 2)) OR 
+                   (#{bgPeriod} != '년도' AND P.CHILD_CODE = SUBSTR(#{glDate}, 5, 2))
+               ))
+               OR #{investYn} = 'Y'
+           )
+    </select>
+
+    <!-- 예산 금액 조회 -->
+    <select id="getBudgetAmounts" parameterType="map" resultType="map">
+        /* com.ocic.onerp.fcm.ap.expense.mapper.BudgetControlMapper.getBudgetAmounts : 예산 금액 조회 */
+        SELECT SUM(NVL(H.BUDGET_AMT, 0)) AS BUDGET_AMT
+             , SUM(NVL(H.ENCUM_AMT, 0))  AS ENCUM_AMT
+             , SUM(NVL(H.ACTUAL_AMT, 0)) AS ACTUAL_AMT
+          FROM BG_HISTORY H
+         WHERE H.OFFICE_ID  = #{officeId}
+           AND H.BG_CODE    = #{bgCode}
+           AND H.BG_DEPT    = #{bgDept}
+           AND H.BG_ACCT    = #{bgAcct}
+           AND H.BG_PROJECT = #{bgProject}
+           AND ((H.EXPENSE_YN = 'Y' AND H.BG_YEAR = #{bgYear}) OR H.INVEST_YN = 'Y')
+           AND (
+               (#{bgPeriod} = '년도' AND H.BG_PERIOD = #{bgPeriod} AND H.YEAR = H.BG_YEAR) OR 
+               (#{bgPeriod} != '년도' AND H.BG_PERIOD = #{bgPeriod})
+           )
+           AND H.BG_DEPT_P  = DECODE(#{bgDeptType},    'T', 'T', 'D', #{dept},     #{bgDeptP})
+           AND H.BG_ACCT_P  = DECODE(#{bgAcctType},    'T', 'T', 'D', #{accCode},  #{bgAcctP})
+           AND H.BG_PROJ_P  = DECODE(#{bgProjectType}, 'T', 'T', 'D', #{projectCode},  #{bgProjP})
+           AND (
+               (#{forwardYn} = 'N' AND H.FORWARD_PERIOD_CDE = #{parentCode}) OR
+               (#{forwardYn} = 'Y' AND H.FORWARD_PERIOD_CDE &lt;= #{parentCode}) OR
+               (H.FORWARD_PERIOD_CDE = 'None' AND H.INVEST_YN = 'Y')
+           )
+    </select>
+
+    <!-- 프로젝트 기간 조회 -->
+    <select id="getProjectPeriod" parameterType="string" resultType="map">
+        /* com.ocic.onerp.fcm.ap.expense.mapper.BudgetControlMapper.getProjectPeriod : 프로젝트 기간 조회 */
+        SELECT TO_CHAR(PJ.START_DATE, 'YYYYMMDD') AS START_DATE
+             , TO_CHAR(PJ.END_DATE, 'YYYYMMDD')   AS END_DATE
+             , TO_CHAR(SYSDATE, 'YYYYMMDD')       AS SYSDATE_VAL
+          FROM CD_PROJECT PJ
+         WHERE PJ.PROJECT_ID = #{projectCode}
+    </select>
+
+    <!-- 임시 예산 테이블 합계 조회 -->
+    <select id="getTempBudgetSum" parameterType="map" resultType="map">
+        /* com.ocic.onerp.fcm.ap.expense.mapper.BudgetControlMapper.getTempBudgetSum : 임시 예산 테이블 합계 조회 */
+        SELECT SUM(T.ACTUAL_AMT) AS ACTUAL_AMT
+          FROM CAP_INV_BUDGET_T T
+         WHERE INVOICE_ID = #{invoiceId}
+           AND T.DEPT = F_GET_BG_DEPT_H(#{officeId}, #{bgCode}, SUBSTR(#{glDate}, 1, 4), #{dept})
+           AND T.ACCT = F_GET_BG_ACCT_H(#{officeId}, #{bgCode}, SUBSTR(#{glDate}, 1, 4), #{accCode})
+                                                           <!-- AND T.PROJ = F_GET_BG_PROJ_H(#{officeId}, #{bgCode}, SUBSTR(#{glDate}, 1, 4), #{projCde}) -->
+        <if test="bgProjectType != null">
+               AND T.PROJ = F_GET_BG_PROJ_H(#{officeId}, #{bgCode}, SUBSTR(#{glDate}, 1, 4), #{projectCode})
+        </if>
+    </select>
+
+    <!-- 임시 예산 테이블 입력 -->
+    <insert id="insertTempBudget" parameterType="map">
+        /* com.ocic.onerp.fcm.ap.expense.mapper.BudgetControlMapper.insertTempBudget : 임시 예산 테이블 입력 */
+        INSERT INTO CAP_INV_BUDGET_T (
+            INVOICE_ID, INV_LINE_ID, DEPT, ACCT, PROJ, BUDGET_AMT, ACTUAL_AMT, JAN_AMT
+        ) VALUES (
+            #{invoiceId}, #{lineId}
+          , DECODE(#{bgDeptType},    'T', 'T', 'D', #{dept},     #{bgDeptP})
+          , DECODE(#{bgAcctType},    'T', 'T', 'D', #{accCode},  #{bgAcctP})
+          , DECODE(#{bgProjectType}, 'T', 'T', 'D', #{projectCode},  #{bgProjP})
+          , #{budgetAmt}, #{amount}, #{remainAmt}
+        )
+    </insert>
+
+</mapper>

@@ -1,0 +1,753 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.fcm.fa.asset.mapper.FAMastrRegistMapper">
+
+    <select id="selectHeaderList" resultType="com.ocic.onerp.fcm.fa.asset.dto.FAMastrRegistMaster" parameterType="com.ocic.onerp.fcm.fa.asset.dto.FAMastrRegistSrchRequest">
+        SELECT M.OFFICE_ID
+             , M.DVS
+             , M.ORG_ID
+             , (SELECT ORG_NME FROM APPS.PF_ORG WHERE OFFICE_ID = M.OFFICE_ID AND ORG_ID = M.ORG_ID) AS ORG_NME
+             , TO_CHAR(M.DEPRN_START_DATE , 'YYYYMMDD') AS DEPRN_START_DATE
+             , TO_CHAR(M.OCCURRED_DATE    , 'YYYYMMDD') AS OCCURRED_DATE
+             , TO_CHAR(M.MATURED_DATE     , 'YYYYMMDD') AS MATURED_DATE
+             , M.LCODE
+             , (SELECT LCODE_NAME FROM ACCT.FIX_LCODE WHERE OFFICE_ID = M.OFFICE_ID AND LCODE = M.LCODE) AS LCODE_NAME
+             , M.SCODE
+             , (SELECT SCODE_NAME FROM ACCT.FIX_SCODE WHERE OFFICE_ID = M.OFFICE_ID AND LCODE = M.LCODE AND SCODE = M.SCODE) AS SCODE_NAME
+             , M.ASSET_CODE
+             , M.ASSET_CODE_OLD
+             , M.ASSET_NAME
+             , M.ASSET_SHORT_NAME
+             , M.UNIT
+             , M.QTY
+             , M.DEPRN_FLAG
+             , M.DEPRN_METHOD
+             , TO_CHAR(M.DEPOSAL_DATE,'YYYYMMDD') AS DEPOSAL_DATE
+             , M.OCCURRED_AMOUNT
+             , M.ASSET_AMOUNT
+             , M.ACQUISITION_AMOUNT
+             , M.DAMAGED_AMOUNT
+             , M.SALVAGE_VALUE
+             , M.ACC_RATE
+             , M.TAX_RATE
+             , M.ACC_TERM
+             , M.TAX_TERM
+             , M.CST_CDE
+             , APPS.F_GET_CST_CDE_NME(M.OFFICE_ID, M.DVS, M.CST_CDE) AS CST_NAME
+             , M.DEPT_CDE
+             , APPS.F_GET_DEPT_NAME(M.OFFICE_ID, M.DEPT_CDE) AS DEPT_NME
+             , M.PURCHASE_CUSTNO
+             , M.PURCHASE_CUSTNAME
+             , M.PERSON_IN_CHARGE
+             , APPS.F_GET_EMP_NAME(M.OFFICE_ID, M.PERSON_IN_CHARGE) AS PERSON_IN_CHARGE_NAME
+             , M.MAKER_CUSTNO
+             , M.MAKER_CUSTNAME
+             , M.DOCUMENT_NO
+             , M.COST_ITEM
+             , M.RESERVE_AMT
+             , M.LAST_RESERVE_AMT
+             , M.OPENING_BALANCE
+             , M.CREATION_DATE
+             , M.CREATED_BY
+             , M.LAST_UPDATE_DATE
+             , M.LAST_UPDATED_BY
+             , M.STATUS
+             , M.LOCATION
+             , M.LOCATION_NAME
+             , M.ITEM_CODE
+             , APPS.F_GET_INV_CODE_NAME(M.OFFICE_ID, M.DVS, 'ITMGRP2', M.ITEM_CODE) AS ITEM_NAME
+             , M.ITEM_GROUP1
+             , M.ITEM_GROUP2
+             , M.ITEM_GROUP3
+             , M.TRX_ID
+             , M.ADDITION_AMOUNT
+             , M.REMOVE_AMOUNT
+             , M.DEPRN_REQ_AMOUNT
+             , M.ACC_YEAR
+             , M.TAX_YEAR
+             , S.COST_CODE_CHK
+             , M.MASTER_ID
+             , M.DESCRIPTION
+             , M.ACCU_RESERVE_AMT
+             , M.BASIC_THIS_YEAR_AMT
+             , M.AP_ACCT_CDE
+             , APPS.F_GET_ACC_NAME(M.OFFICE_ID, M.AP_ACCT_CDE) AS AP_ACCT_NME
+             , M.INTERFACE_ID
+             , M.SRC_TYPE
+             , M.SRC_ID
+             , M.SRC_KEY
+             , M.MK_DEPT_PAY_CERTF
+             , M.MK_DATE_PAY_CERTF
+             , M.SER_PAY_CERTF
+             , M.SEQ_PAY_CERTF
+             , F_GET_MAX_ASSET_STATUS(M.MASTER_ID) AS MAX_STATUS
+             , M.PROJECT_CODE
+             , (SELECT T.PROJECT_NAME FROM CD_PROJECT T WHERE T.PROJECT_ID = M.PROJECT_CODE) AS PROJECT_NAME
+             , M.ACCU_DAMAGE_AMT
+             , M.BASIC_DAMAGE_AMT
+             , M.ATTRIBUTE2
+             , M.BASIC_ASSET_AMOUNT
+             , M.ATTRIBUTE3
+             , M.ATTRIBUTE4
+             , M.ATTRIBUTE5
+             , M.ATTRIBUTE6
+             , M.ATTRIBUTE7
+          FROM ACCT.ASSET_MASTER M
+          JOIN (SELECT OFFICE_ID, ASSET_CODE
+                  FROM ACCT.ASSET_HISTORY
+                 WHERE 1=1
+                <if test="asType != null and asType != '' and asType != 'all'">
+                   AND TYPE = #{asType}
+                </if>
+                 GROUP BY OFFICE_ID, ASSET_CODE) B ON M.OFFICE_ID = B.OFFICE_ID AND M.ASSET_CODE = B.ASSET_CODE
+          JOIN ACCT.FIX_SCODE S ON M.OFFICE_ID = S.OFFICE_ID AND M.LCODE = S.LCODE AND M.SCODE = S.SCODE
+         WHERE M.OFFICE_ID = #{asOfficeId}
+        <if test="asDvs != null and asDvs != '' and asDvs != 'all'">
+           AND M.DVS = #{asDvs}
+        </if>
+        <if test="asLcode != null and asLcode != '' and asLcode != 'all'">
+           AND M.LCODE = #{asLcode}
+        </if>
+        <if test="asScode != null and asScode != '' and asScode != 'all'">
+           AND M.SCODE = #{asScode}
+        </if>
+        <if test="asAssetCode != null and asAssetCode != '' and asAssetCode != 'all'">
+           AND M.ASSET_CODE = #{asAssetCode}
+        </if>
+         ORDER BY M.OFFICE_ID, M.ASSET_CODE
+    </select>
+
+    <select id="selectDetailList" resultType="com.ocic.onerp.fcm.fa.asset.dto.FAMastrRegistDetail" parameterType="com.ocic.onerp.fcm.fa.asset.dto.FAMastrRegistDetailSrchRequest">
+        SELECT H.OFFICE_ID
+             , H.ASSET_CODE
+             , H.MASTER_ID
+             , H.SEQ
+             , TO_CHAR(H.TRANS_DATE,'YYYYMMDD') AS TRANS_DATE
+             , H.TYPE
+             , H.CURR
+             , H.EX_RATE_TYPE
+             , H.EX_RATE
+             , H.DR_AMT_F
+             , H.CR_AMT_F
+             , H.SALES_AMT_F
+             , H.DR_AMT
+             , H.CR_AMT
+             , H.SALES_AMT
+             , H.ACCU_DEPRN_AMT
+             , H.CUSTNO
+             , C.CUSTNAME
+             , H.REMARK
+             , H.OPENING_BALANCE
+             , H.CREATION_DATE
+             , H.CREATED_BY
+             , H.LAST_UPDATE_DATE
+             , H.LAST_UPDATED_BY
+             , H.ACC_SLP_ID
+             , CASE WHEN COALESCE(AH.SER_ACK_SLP, 0) = 0 THEN NULL
+                    ELSE AH.BLT_DEPT_ACK_SLP || '-' || AH.BLT_DATE_ACK_SLP || '-' || TO_CHAR(AH.SER_ACK_SLP)
+               END AS GL_SLIP_NO
+             , AH.EXPTN_TGT AS POST_YN
+             , CASE WHEN COALESCE(E.SEGMENT5, 'N') = 'N' THEN '작업불가'
+                    WHEN E.SEGMENT5 = 'Y' THEN CASE WHEN H.ACC_SLP_ID IS NULL THEN '전표생성' ELSE '전표삭제' END
+                    WHEN E.SEGMENT5 = 'P' THEN
+                        CASE WHEN H.AP_ACCT_CDE = F_GET_ASSET_ACC_CDE(H.OFFICE_ID, H.ASSET_CODE) THEN '작업불필요'
+                             ELSE CASE WHEN H.ACC_SLP_ID IS NULL THEN '전표생성' ELSE '전표삭제' END
+                        END
+                    ELSE '작업불가'
+               END AS P_CRT_SLP
+             , H.INTERFACE_ID
+             , H.ASSET_HIST_ID
+             , H.RETIRE_GAIN_LOSS
+             , COALESCE(H.DR_AMT,0) - COALESCE(H.CR_AMT,0) + COALESCE(H.RETIRE_GAIN_LOSS,0) AS CUMULATIVESUM
+             , COALESCE(E.SEGMENT1, 'D') AS DR_CR
+             , COALESCE(E.SEGMENT2, 'N') AS POSSIBLE_EDIT
+             , COALESCE(E.SEGMENT3, 'N') AS ALL_YN
+             , F_GET_CURR_FORMAT(#{asOfficeId}, H.CURR) AS E_CURR_FORMAT
+             , F_GET_CURR_PRECISION(#{asOfficeId}, H.CURR) AS E_CURR_DECI
+             , LPAD(#{asGCurr}, 3, ' ') AS G_CURR
+             , #{asGCurrDeci} AS G_CURR_DECI
+             , LPAD(#{asGCurrFormat}, 10, ' ') AS G_CURR_FORMAT
+             , H.THIS_YEAR_DEPRE_EXP
+             , F_GET_ASSET_ACC_CDE(H.OFFICE_ID, H.ASSET_CODE) AS FA_ACC_CDE
+             , H.AP_ACCT_CDE
+             , H.SRC_TYPE
+             , H.SRC_ID
+             , H.SRC_KEY
+             , H.DEPT_CDE
+             , (SELECT A.DEPT_ABBRV FROM CMDEPTCD A WHERE A.DEPT_CDE = H.DEPT_CDE) AS DEPT_NAME
+             , H.LOCATION
+             , H.ORG_ID
+             , H.THIS_BASIC_AMT
+             , H.THIS_YEAR_P
+             , H.THIS_YEAR_M
+             , H.THIS_PERIOD_P
+             , H.THIS_PERIOD_M
+             , H.ASSET_VALUE
+             , H.THIS_PERIOD_DEPRE_AMT
+             , H.THIS_YEAR_DEPRE_AMT
+             , H.DEPRECIATED_AMT
+             , H.REMAIN_DEPRE_AMT
+             , H.DVS
+             , H.ACCU_DEMAGE_AMT
+             , H.THIS_PERIOD_DEMAGE_AMT
+             , H.THIS_YEAR_DEPRE_AMT_TOT
+             , (SELECT X.ACC_NAME FROM ACCT.ACACCCDE X WHERE X.ACC_CODE = H.AP_ACCT_CDE) AS AP_ACCT_NME
+             , CAST(' ' AS VARCHAR2(20)) AS AR_ASSET_CODE
+             , H.ATTRIBUTE4
+             , (SELECT MAX(NAME1) FROM INV.CMCODE C WHERE C.GROUP_ITEM = 'ITMGRP2' AND C.CODE_ITEM = H.ATTRIBUTE4) AS ITMGRP2_NME
+          FROM ACCT.ASSET_HISTORY H
+          LEFT OUTER JOIN CD_CUSTOMER C ON H.CUSTNO = C.CUSTNO
+          LEFT OUTER JOIN ACCT.ACACKSLPH AH ON H.ACC_SLP_ID = AH.SLP_HEADER_ID
+          LEFT OUTER JOIN (SELECT * FROM CMETC WHERE ETC_CDE_TYPE = 'FIXSTS') E ON H.TYPE = E.DTL_ETC_TYPE
+         WHERE H.OFFICE_ID = #{asOfficeId}
+           AND H.ASSET_CODE = #{asAssetCode}
+         ORDER BY H.OFFICE_ID, H.ASSET_CODE, H.SEQ
+    </select>
+
+    <select id="selectSalvageValue" resultType="java.math.BigDecimal">
+        SELECT TO_NUMBER(TRIM(COALESCE(CDE_DTL,'0'))) AS ID_SALVAGE_VALUE
+          FROM ACCT.CMETC
+         WHERE ETC_CDE_TYPE = 'ASSETC'
+           AND DTL_ETC_TYPE = 'DEF_SALVAGE'
+           AND COALESCE(DEFAULT_CHK,'N') = 'Y'
+    </select>
+
+    <select id="selectCountByAssetCode" resultType="int">
+        SELECT COUNT(*) 
+        FROM ACCT.ASSET_MASTER 
+        WHERE OFFICE_ID = #{officeId}
+          AND ASSET_CODE = #{assetCode}
+    </select>
+
+    <select id="selectAssetMasterSeq" resultType="Long">
+        SELECT ACCT.ASSET_MASTER_S.NEXTVAL FROM DUAL
+    </select>
+
+    <select id="selectAssetHistorySeq" resultType="Long">
+        SELECT ACCT.ASSET_HISTORY_S.NEXTVAL FROM DUAL
+    </select>
+
+    <select id="selectAutoNumConfig" resultType="String">
+        SELECT NVL(DEFAULT_YN, 'N')
+        FROM ONERP_CODES
+        WHERE MODULE = 'GL'
+          AND TYPE = 'ASSETC'
+          AND CODE = 'AUTO_NUM'
+          AND ENABLED_FLAG = 'Y'
+          AND SYSDATE BETWEEN START_DATE AND END_DATE
+    </select>
+
+    <select id="selectMaxAssetCodeSeq" resultType="String">
+        SELECT NVL(MAX(SUBSTR(ASSET_CODE, 5, 6)), '000000')
+        FROM ACCT.ASSET_MASTER
+        WHERE OFFICE_ID = #{officeId}
+          AND SUBSTR(ASSET_CODE, 1, 2) = #{lcode}
+          AND SUBSTR(ASSET_CODE, 3, 2) = #{scode}
+    </select>
+
+    <insert id="insertHeader" parameterType="com.ocic.onerp.fcm.fa.asset.dto.FAMastrRegistMaster">
+        INSERT INTO ACCT.ASSET_MASTER
+        (
+            OFFICE_ID, DVS, ORG_ID, LCODE, SCODE, ASSET_CODE, ASSET_CODE_OLD, ASSET_NAME, ASSET_SHORT_NAME, UNIT, QTY,
+            DEPRN_FLAG, DEPRN_METHOD, OCCURRED_DATE, MATURED_DATE, DEPRN_START_DATE, DEPOSAL_DATE, OCCURRED_AMOUNT,
+            ASSET_AMOUNT, ACQUISITION_AMOUNT, DAMAGED_AMOUNT, SALVAGE_VALUE, ACC_RATE, TAX_RATE, ACC_TERM, TAX_TERM,
+            CST_CDE, DEPT_CDE, PURCHASE_CUSTNO, PURCHASE_CUSTNAME, PERSON_IN_CHARGE, MAKER_CUSTNO, MAKER_CUSTNAME,
+            DOCUMENT_NO, COST_ITEM, RESERVE_AMT, LAST_RESERVE_AMT, OPENING_BALANCE, STATUS, LOCATION, LOCATION_NAME,
+            ITEM_CODE, ITEM_GROUP1, ITEM_GROUP2, ITEM_GROUP3, TRX_ID, ADDITION_AMOUNT, REMOVE_AMOUNT, DEPRN_REQ_AMOUNT,
+            ACC_YEAR, TAX_YEAR, INTERFACE_ID, MASTER_ID, DESCRIPTION, ACCU_RESERVE_AMT, BASIC_THIS_YEAR_AMT,
+            AP_ACCT_CDE, SRC_TYPE, SRC_ID, SRC_KEY, MK_DEPT_PAY_CERTF, MK_DATE_PAY_CERTF, SER_PAY_CERTF, SEQ_PAY_CERTF,
+            ATTRIBUTE1, ATTRIBUTE2, ATTRIBUTE3, ATTRIBUTE4, ATTRIBUTE5, ATTRIBUTE6, ATTRIBUTE7, ATTRIBUTE8,
+            ATTRIBUTE9, ATTRIBUTE10, CIP_YN, PROJECT_CODE, OLD_COST_CODE, ACCU_DAMAGE_AMT, BASIC_DAMAGE_AMT,
+            BASIC_ASSET_AMOUNT, EQUIP_TYPE, CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE
+        )
+        VALUES
+        (
+            #{officeId}, #{dvs}, #{orgId}, #{lcode}, #{scode}, #{assetCode}, #{assetCodeOld}, #{assetName}, #{assetShortName}, #{unit}, #{qty},
+            #{deprnFlag}, #{deprnMethod}, TO_DATE(#{occurredDate}, 'YYYYMMDD'), TO_DATE(#{maturedDate}, 'YYYYMMDD'), TO_DATE(#{deprnStartDate}, 'YYYYMMDD'), TO_DATE(#{deposalDate}, 'YYYYMMDD'), #{occurredAmount},
+            #{assetAmount}, #{acquisitionAmount}, #{damagedAmount}, #{salvageValue}, #{accRate}, #{taxRate}, #{accTerm}, #{taxTerm},
+            #{cstCde}, #{deptCde}, #{purchaseCustno}, #{purchaseCustname}, #{personInCharge}, #{makerCustno}, #{makerCustname},
+            #{documentNo}, #{costItem}, #{reserveAmt}, #{lastReserveAmt}, #{openingBalance}, #{status}, #{location}, #{locationName},
+            #{itemCode}, #{itemGroup1}, #{itemGroup2}, #{itemGroup3}, #{trxId}, #{additionAmount}, #{removeAmount}, #{deprnReqAmount},
+            #{accYear}, #{taxYear}, #{interfaceId}, #{masterId}, #{description}, #{accuReserveAmt}, #{basicThisYearAmt},
+            #{apAcctCde}, #{srcType}, #{srcId}, #{srcKey}, #{mkDeptPayCertf}, #{mkDatePayCertf}, #{serPayCertf}, #{seqPayCertf},
+            #{attribute1}, #{attribute2}, #{attribute3}, #{attribute4}, #{attribute5}, #{attribute6}, #{attribute7}, #{attribute8},
+            #{attribute9}, #{attribute10}, #{cipYn}, #{projectCode}, #{oldCostCode}, #{accuDamageAmt}, #{basicDamageAmt},
+            #{basicAssetAmount}, #{equipType}, #{createdBy}, SYSDATE, #{lastUpdatedBy}, SYSDATE
+        )
+    </insert>
+
+    <update id="updateHeader" parameterType="com.ocic.onerp.fcm.fa.asset.dto.FAMastrRegistMaster">
+        UPDATE ACCT.ASSET_MASTER
+           SET DVS = #{dvs}
+             , ORG_ID = #{orgId}
+             , LCODE = #{lcode}
+             , SCODE = #{scode}
+             , ASSET_CODE_OLD = #{assetCodeOld}
+             , ASSET_NAME = #{assetName}
+             , ASSET_SHORT_NAME = #{assetShortName}
+             , UNIT = #{unit}
+             , QTY = #{qty}
+             , DEPRN_FLAG = #{deprnFlag}
+             , DEPRN_METHOD = #{deprnMethod}
+             , OCCURRED_DATE = TO_DATE(#{occurredDate}, 'YYYYMMDD')
+             , MATURED_DATE = TO_DATE(#{maturedDate}, 'YYYYMMDD')
+             , DEPRN_START_DATE = TO_DATE(#{deprnStartDate}, 'YYYYMMDD')
+             , DEPOSAL_DATE = TO_DATE(#{deposalDate}, 'YYYYMMDD')
+             , OCCURRED_AMOUNT = #{occurredAmount}
+             , ASSET_AMOUNT = #{assetAmount}
+             , ACQUISITION_AMOUNT = #{acquisitionAmount}
+             , DAMAGED_AMOUNT = #{damagedAmount}
+             , SALVAGE_VALUE = #{salvageValue}
+             , ACC_RATE = #{accRate}
+             , TAX_RATE = #{taxRate}
+             , ACC_TERM = #{accTerm}
+             , TAX_TERM = #{taxTerm}
+             , CST_CDE = #{cstCde}
+             , DEPT_CDE = #{deptCde}
+             , PURCHASE_CUSTNO = #{purchaseCustno}
+             , PURCHASE_CUSTNAME = #{purchaseCustname}
+             , PERSON_IN_CHARGE = #{personInCharge}
+             , MAKER_CUSTNO = #{makerCustno}
+             , MAKER_CUSTNAME = #{makerCustname}
+             , DOCUMENT_NO = #{documentNo}
+             , COST_ITEM = #{costItem}
+             , RESERVE_AMT = #{reserveAmt}
+             , LAST_RESERVE_AMT = #{lastReserveAmt}
+             , OPENING_BALANCE = #{openingBalance}
+             , STATUS = #{status}
+             , LOCATION = #{location}
+             , LOCATION_NAME = #{locationName}
+             , ITEM_CODE = #{itemCode}
+             , ITEM_GROUP1 = #{itemGroup1}
+             , ITEM_GROUP2 = #{itemGroup2}
+             , ITEM_GROUP3 = #{itemGroup3}
+             , TRX_ID = #{trxId}
+             , ADDITION_AMOUNT = #{additionAmount}
+             , REMOVE_AMOUNT = #{removeAmount}
+             , DEPRN_REQ_AMOUNT = #{deprnReqAmount}
+             , ACC_YEAR = #{accYear}
+             , TAX_YEAR = #{taxYear}
+             , INTERFACE_ID = #{interfaceId}
+             , DESCRIPTION = #{description}
+             , ACCU_RESERVE_AMT = #{accuReserveAmt}
+             , BASIC_THIS_YEAR_AMT = #{basicThisYearAmt}
+             , AP_ACCT_CDE = #{apAcctCde}
+             , SRC_TYPE = #{srcType}
+             , SRC_ID = #{srcId}
+             , SRC_KEY = #{srcKey}
+             , MK_DEPT_PAY_CERTF = #{mkDeptPayCertf}
+             , MK_DATE_PAY_CERTF = #{mkDatePayCertf}
+             , SER_PAY_CERTF = #{serPayCertf}
+             , SEQ_PAY_CERTF = #{seqPayCertf}
+             , ATTRIBUTE1 = #{attribute1}
+             , ATTRIBUTE2 = #{attribute2}
+             , ATTRIBUTE3 = #{attribute3}
+             , ATTRIBUTE4 = #{attribute4}
+             , ATTRIBUTE5 = #{attribute5}
+             , ATTRIBUTE6 = #{attribute6}
+             , ATTRIBUTE7 = #{attribute7}
+             , ATTRIBUTE8 = #{attribute8}
+             , ATTRIBUTE9 = #{attribute9}
+             , ATTRIBUTE10 = #{attribute10}
+             , CIP_YN = #{cipYn}
+             , PROJECT_CODE = #{projectCode}
+             , OLD_COST_CODE = #{oldCostCode}
+             , ACCU_DAMAGE_AMT = #{accuDamageAmt}
+             , BASIC_DAMAGE_AMT = #{basicDamageAmt}
+             , BASIC_ASSET_AMOUNT = #{basicAssetAmount}
+             , EQUIP_TYPE = #{equipType}
+             , LAST_UPDATED_BY = #{lastUpdatedBy}
+             , LAST_UPDATE_DATE = SYSDATE
+         WHERE OFFICE_ID = #{officeId}
+           AND ASSET_CODE = #{assetCode}
+    </update>
+
+    <delete id="deleteHeader" parameterType="com.ocic.onerp.fcm.fa.asset.dto.FAMastrRegistMaster">
+        DELETE ACCT.ASSET_MASTER
+         WHERE OFFICE_ID = #{officeId}
+           AND ASSET_CODE = #{assetCode}
+    </delete>
+
+    <insert id="insertHistory" parameterType="com.ocic.onerp.fcm.fa.asset.dto.FAMastrRegistDetail">
+        INSERT INTO ACCT.ASSET_HISTORY
+        (
+            OFFICE_ID, ASSET_CODE, SEQ, TRANS_DATE, TYPE, CURR, EX_RATE_TYPE, EX_RATE, DR_AMT_F, CR_AMT_F,
+            DR_AMT, CR_AMT, CUSTNO, REMARK, OPENING_BALANCE, CREATION_DATE, CREATED_BY, LAST_UPDATE_DATE,
+            LAST_UPDATED_BY, ACC_SLP_ID, INTERFACE_ID, ASSET_HIST_ID, MASTER_ID, AP_ACCT_CDE, THIS_BASIC_AMT,
+            THIS_YEAR_P, THIS_YEAR_M, THIS_YEAR_DEPRE_AMT, DEPRECIATED_AMT, SRC_TYPE, SRC_ID, SRC_KEY,
+            DEPT_CDE, LOCATION, ORG_ID, DVS, ASSET_VALUE, ACCU_DEMAGE_AMT, REMAIN_DEPRE_AMT, THIS_PERIOD_P
+        )
+        VALUES
+        (
+            #{officeId}, #{assetCode}, #{seq}, TO_DATE(#{transDate}, 'YYYYMMDD'), #{type}, #{curr}, #{exRateType}, #{exRate}, #{drAmtF}, #{crAmtF},
+            #{drAmt}, #{crAmt}, #{custno}, #{remark}, #{openingBalance}, SYSDATE, #{createdBy}, SYSDATE,
+            #{lastUpdatedBy}, #{accSlpId}, #{interfaceId}, #{assetHistId}, #{masterId}, #{apAcctCde}, #{thisBasicAmt},
+            #{thisYearP}, #{thisYearM}, #{thisYearDepreAmt}, #{depreciatedAmt}, #{srcType}, #{srcId}, #{srcKey},
+            #{deptCde}, #{location}, #{orgId}, #{dvs}, #{assetValue}, #{accuDemageAmt}, #{remainDepreAmt}, #{thisPeriodP}
+        )
+    </insert>
+
+    <update id="updateHistory" parameterType="com.ocic.onerp.fcm.fa.asset.dto.FAMastrRegistDetail">
+        UPDATE ACCT.ASSET_HISTORY
+           SET TRANS_DATE = TO_DATE(#{transDate}, 'YYYYMMDD')
+             , TYPE = #{type}
+             , CURR = #{curr}
+             , EX_RATE_TYPE = #{exRateType}
+             , EX_RATE = #{exRate}
+             , DR_AMT_F = #{drAmtF}
+             , CR_AMT_F = #{crAmtF}
+             , DR_AMT = #{drAmt}
+             , CR_AMT = #{crAmt}
+             , SALES_AMT_F = #{salesAmtF}
+             , SALES_AMT = #{salesAmt}
+             , REMARK = #{remark}
+             , DEPT_CDE = #{deptCde}
+             , AP_ACCT_CDE = #{apAcctCde}
+             , LAST_UPDATE_DATE = SYSDATE
+             , LAST_UPDATED_BY = #{lastUpdatedBy}
+         WHERE OFFICE_ID = #{officeId}
+           AND ASSET_CODE = #{assetCode}
+           AND SEQ = #{seq}
+    </update>
+
+    <delete id="deleteHistory" parameterType="com.ocic.onerp.fcm.fa.asset.dto.FAMastrRegistDetail">
+        DELETE ACCT.ASSET_HISTORY
+         WHERE OFFICE_ID = #{officeId}
+           AND ASSET_CODE = #{assetCode}
+           AND SEQ = #{seq}
+    </delete>
+
+    <select id="selectMaxSeq" resultType="String">
+        SELECT NVL(MAX(TO_NUMBER(SEQ)), 0) + 1
+          FROM ACCT.ASSET_HISTORY
+         WHERE OFFICE_ID = #{officeId}
+           AND ASSET_CODE = #{assetCode}
+    </select>
+
+    <delete id="deleteHistoryByAssetCode" parameterType="com.ocic.onerp.fcm.fa.asset.dto.FAMastrRegistMaster">
+        DELETE ACCT.ASSET_HISTORY
+         WHERE OFFICE_ID = #{officeId}
+           AND ASSET_CODE = #{assetCode}
+    </delete>
+
+    <select id="selectHistoryCheckForDelete" resultType="com.ocic.onerp.fcm.fa.asset.dto.FAMastrRegistDeleteCheck" parameterType="com.ocic.onerp.fcm.fa.asset.dto.FAMastrRegistMaster">
+        SELECT COUNT(*) AS CNT
+             , MAX(H.ACC_SLP_ID) AS MAX_ACC_SLP_ID
+             , MAX(H.INTERFACE_ID) AS MAX_INTERFACE_ID
+          FROM ACCT.ASSET_HISTORY H
+         WHERE H.OFFICE_ID = #{officeId}
+           AND ASSET_CODE = #{assetCode}
+    </select>
+
+    <select id="selectTransAssetFind" resultType="com.ocic.onerp.fcm.fa.asset.dto.FAMastrRegistMaster" parameterType="com.ocic.onerp.fcm.fa.asset.dto.FAMastrRegistTransSrchRequest">
+        SELECT 'N' AS CHK
+             , M.OFFICE_ID
+             , H.ORG_ID
+             , (SELECT ORG_NME FROM APPS.PF_ORG WHERE OFFICE_ID = M.OFFICE_ID AND ORG_ID = H.ORG_ID) AS ORG_NME
+             , H.DVS
+             , M.DEPT_CDE
+             , APPS.F_GET_DEPT_NAME(M.OFFICE_ID, H.DEPT_CDE) AS DEPT_NME
+             , TO_CHAR(H.TRANS_DATE , 'YYYYMMDD') AS DEPOSAL_DATE
+             , H.CR_AMT_F AS ACQUISITION_AMOUNT
+             , H.THIS_PERIOD_DEPRE_AMT * -1 AS THIS_PERIOD_DEPRE_AMT
+             , H.THIS_PERIOD_DEMAGE_AMT * -1 AS THIS_PERIOD_DEMAGE_AMT
+             , M.LCODE
+             , (SELECT LCODE_NAME FROM ACCT.FIX_LCODE WHERE OFFICE_ID = M.OFFICE_ID AND LCODE = M.LCODE) AS LCODE_NAME
+             , M.SCODE
+             , (SELECT SCODE_NAME FROM ACCT.FIX_SCODE WHERE OFFICE_ID = M.OFFICE_ID AND LCODE = M.LCODE AND SCODE = M.SCODE) AS SCODE_NAME
+             , M.ASSET_CODE || '-' || H.ORG_ID AS ASSET_CODE
+             , M.ASSET_CODE AS ASSET_CODE_OLD
+             , M.ASSET_NAME || '-' || H.ORG_ID || '에서 이체' AS ASSET_NAME
+             , M.ASSET_SHORT_NAME
+             , M.UNIT
+             , M.QTY
+             , M.DEPRN_FLAG
+             , M.DEPRN_METHOD
+             , TO_CHAR(M.OCCURRED_DATE    , 'YYYYMMDD') AS OCCURRED_DATE
+             , TO_CHAR(M.MATURED_DATE     , 'YYYYMMDD') AS MATURED_DATE
+             , TO_CHAR(M.DEPRN_START_DATE , 'YYYYMMDD') AS DEPRN_START_DATE
+             , M.OCCURRED_AMOUNT
+             , M.ASSET_AMOUNT
+             , M.DAMAGED_AMOUNT
+             , M.SALVAGE_VALUE
+             , M.ACC_RATE
+             , M.TAX_RATE
+             , M.ACC_TERM
+             , M.TAX_TERM
+             , M.CST_CDE
+             , APPS.F_GET_CST_CDE_NME(M.OFFICE_ID, M.DVS, M.CST_CDE) AS CST_NAME
+             , M.PURCHASE_CUSTNO
+             , M.PURCHASE_CUSTNAME
+             , M.PERSON_IN_CHARGE
+             , APPS.F_GET_EMP_NAME(M.OFFICE_ID, M.PERSON_IN_CHARGE) AS PERSON_IN_CHARGE_NAME
+             , M.MAKER_CUSTNO
+             , M.MAKER_CUSTNAME
+             , M.DOCUMENT_NO
+             , M.COST_ITEM
+             , M.RESERVE_AMT
+             , M.LAST_RESERVE_AMT
+             , M.OPENING_BALANCE
+             , M.CREATION_DATE
+             , M.CREATED_BY
+             , M.LAST_UPDATE_DATE
+             , M.LAST_UPDATED_BY
+             , M.STATUS
+             , M.LOCATION
+             , M.LOCATION_NAME
+             , M.ITEM_CODE
+             , APPS.F_GET_INV_CODE_NAME(M.OFFICE_ID, M.DVS, 'ITMGRP2', M.ITEM_CODE) AS ITEM_NAME
+             , M.ITEM_GROUP1
+             , M.ITEM_GROUP2
+             , M.ITEM_GROUP3
+             , M.TRX_ID
+             , M.ADDITION_AMOUNT
+             , M.REMOVE_AMOUNT
+             , M.DEPRN_REQ_AMOUNT
+             , M.ACC_YEAR
+             , M.TAX_YEAR
+             , S.COST_CODE_CHK
+             , M.MASTER_ID AS INTERFACE_ID
+             , M.MASTER_ID
+             , '사업장간 자산 이동' AS DESCRIPTION
+             , M.ACCU_RESERVE_AMT
+             , M.BASIC_THIS_YEAR_AMT
+             , M.AP_ACCT_CDE
+             , APPS.F_GET_ACC_NAME(M.OFFICE_ID, M.AP_ACCT_CDE) AS AP_ACCT_NME
+             , M.SRC_TYPE
+             , M.SRC_ID
+             , M.SRC_KEY
+             , M.MK_DEPT_PAY_CERTF
+             , M.MK_DATE_PAY_CERTF
+             , M.SER_PAY_CERTF
+             , M.SEQ_PAY_CERTF
+             , APPS.F_GET_MAX_ASSET_STATUS(M.MASTER_ID) AS MAX_STATUS
+             , M.PROJECT_CODE
+             , (SELECT T.PROJECT_NAME FROM CD_PROJECT T WHERE T.PROJECT_ID = M.PROJECT_CODE) AS PROJECT_NAME
+             , M.ACCU_DAMAGE_AMT
+             , M.BASIC_DAMAGE_AMT
+             , M.ATTRIBUTE2
+             , M.BASIC_ASSET_AMOUNT
+             , M.ATTRIBUTE3
+             , (SELECT COUNT(*) FROM ACCT.ASSET_HISTORY H_TS WHERE NVL(H_TS.SRC_TYPE,'x') = 'TS' AND NVL(H_TS.SRC_KEY,'x') = M.ASSET_CODE) AS TS_CNT
+          FROM ACCT.ASSET_MASTER M
+             , ACCT.ASSET_HISTORY H
+             , ACCT.FIX_SCODE S
+         WHERE M.OFFICE_ID = #{asOfficeId}
+           AND H.DVS = #{asOrgId}
+           AND H.TYPE = '77'
+           <if test="asDateFr != null and asDateFr != ''">
+           AND H.TRANS_DATE &gt;= TO_DATE(#{asDateFr}, 'YYYYMMDD')
+           </if>
+           <if test="asDateTo != null and asDateTo != ''">
+           AND H.TRANS_DATE &lt;= TO_DATE(#{asDateTo}, 'YYYYMMDD')
+           </if>
+           AND M.MASTER_ID = H.MASTER_ID
+           AND M.OFFICE_ID = S.OFFICE_ID
+           AND M.SCODE = S.SCODE
+           <if test="asFind != null and asFind != ''">
+           AND (M.ASSET_CODE LIKE '%' || #{asFind} || '%' OR M.ASSET_NAME LIKE '%' || #{asFind} || '%')
+           </if>
+         ORDER BY M.OFFICE_ID, M.ASSET_CODE DESC
+    </select>
+
+    <!-- ====================================================== -->
+    <!--       전표 생성/삭제 관련 쿼리 (P_CRT_SLIP, P_DEL_SLIP)    -->
+    <!-- ====================================================== -->
+
+    <!-- 이력 단건 조회 -->
+    <select id="selectAssetHistoryById" resultType="java.util.Map">
+        SELECT H.OFFICE_ID
+             , H.ASSET_CODE
+             , H.MASTER_ID
+             , H.SEQ
+             , TO_CHAR(H.TRANS_DATE, 'YYYYMMDD') AS TRANS_DATE
+             , H.TYPE
+             , H.CURR
+             , H.EX_RATE_TYPE
+             , H.EX_RATE
+             , H.DR_AMT_F
+             , H.CR_AMT_F
+             , H.DR_AMT
+             , H.CR_AMT
+             , H.SALES_AMT_F
+             , H.SALES_AMT
+             , H.CUSTNO
+             , H.REMARK
+             , H.ACC_SLP_ID
+             , H.ASSET_HIST_ID
+             , H.RETIRE_GAIN_LOSS
+             , H.AP_ACCT_CDE
+             , H.DEPT_CDE
+             , H.LOCATION
+             , H.ORG_ID
+             , H.DVS
+             , H.PROJECT_CODE
+             , H.LAST_UPDATED_BY
+             , H.THIS_PERIOD_DEPRE_AMT
+             , H.THIS_PERIOD_DEMAGE_AMT
+             , H.ATTRIBUTE4
+             , H.POST_YN
+          FROM ACCT.ASSET_HISTORY H
+         WHERE H.ASSET_HIST_ID = #{assetHistId}
+    </select>
+
+    <!-- 마스터 단건 조회 (by MASTER_ID) -->
+    <select id="selectAssetMasterById" resultType="java.util.Map">
+        SELECT M.OFFICE_ID
+             , M.DVS
+             , M.ORG_ID
+             , M.LCODE
+             , M.SCODE
+             , M.ASSET_CODE
+             , M.ASSET_NAME
+             , M.DEPT_CDE
+             , M.PURCHASE_CUSTNO
+             , M.CST_CDE
+             , M.AP_ACCT_CDE
+          FROM ACCT.ASSET_MASTER M
+         WHERE M.MASTER_ID = #{masterId}
+    </select>
+
+    <!-- 소분류 정보 조회 -->
+    <select id="selectFixScodeInfo" resultType="java.util.Map">
+        SELECT S.ACC_CODE
+             , S.ACC_CODE_G
+             , S.ACC_CODE_S
+             , S.ACC_CODE_F
+             , S.ACC_CODE_I
+             , S.ACC_CODE_P
+             , S.ACC_CODE_L
+             , S.ACC_CODE_Q
+          FROM ACCT.FIX_SCODE S
+         WHERE S.SCODE = #{scode}
+           AND S.LCODE = #{lcode}
+    </select>
+
+    <!-- 이력 타입의 FIXSTS 속성 조회 -->
+    <select id="selectFixStsType" resultType="java.util.Map">
+        SELECT E.SEGMENT1 AS DR_CR
+             , E.SEGMENT4 AS SLIP_EXPTN_SRC
+             , E.SEGMENT3 AS ENTIRE
+             , E.CDE_NME
+          FROM CMETC E
+         WHERE E.ETC_CDE_TYPE = 'FIXSTS'
+           AND E.DTL_ETC_TYPE = #{type}
+           AND EXISTS (SELECT 'X' FROM CMETC E2
+                       WHERE E2.ETC_CDE_TYPE = 'FIXSTS'
+                         AND E2.DTL_ETC_TYPE = #{type}
+                         AND ROWNUM = 1)
+    </select>
+
+    <!-- 대표사업장 조회 (Oracle 함수 호출) -->
+    <select id="getRpsnOffice" resultType="String">
+        SELECT APPS.F_GET_RPSN_OFFICE(#{officeId}) FROM DUAL
+    </select>
+
+    <!-- 자동 계정코드 조회 (Oracle 함수 호출) -->
+    <select id="getAutoAccCde" resultType="String">
+        SELECT F_GET_AUTO_ACC_CDE(#{officeId}, 'FA', #{accType}, #{subType}, #{defaultCode}) FROM DUAL
+    </select>
+
+    <!-- CIP_CLEARING 조회 -->
+    <select id="getCipClearing" resultType="String">
+        SELECT CDE_DTL
+          FROM ACCT.CMETC
+         WHERE OFFICE_ID = #{rpsnOffice}
+           AND ETC_CDE_TYPE = 'ASSETC'
+           AND DTL_ETC_TYPE = 'CIP_CLEARING'
+    </select>
+
+    <!-- DVS 코드 조회 (Oracle 함수 호출) -->
+    <select id="getDvsCde" resultType="String">
+        SELECT APPS.F_GET_DVS_CDE(#{officeId}, #{deptCde}) FROM DUAL
+    </select>
+
+    <!-- 계정코드 관리번호 옵션 정보 조회 -->
+    <select id="selectAccountCodeInfo" resultType="java.util.Map">
+        SELECT A.ACC_MGMT_NBR1_OPT
+             , A.ACC_MGMT_NBR1_TYPE
+             , A.ACC_MGMT_NBR2_OPT
+             , A.ACC_MGMT_NBR2_TYPE
+             , A.OCCUR_DATE_OPT
+             , A.MATUR_DATE_OPT
+             , A.CST_CDE_OPT
+             , A.FIN_GDS_GRP_OPT
+          FROM ACCT.ACACCCDE A
+         WHERE A.OFFICE_ID = #{officeId}
+           AND A.ACC_CODE = #{accCode}
+    </select>
+
+    <!-- 이력 전표ID 업데이트 (전표 생성 후) -->
+    <update id="updateHistoryAccSlpId">
+        UPDATE ACCT.ASSET_HISTORY
+           SET ACC_SLP_ID = #{accSlpId}
+         WHERE ASSET_HIST_ID = #{assetHistId}
+           AND EXISTS (SELECT 'X' FROM ACCT.ASSET_HISTORY WHERE ASSET_HIST_ID = #{assetHistId})
+    </update>
+
+    <!-- 전표삭제 시 이력 전표ID NULL 처리 -->
+    <update id="updateHistoryAccSlpIdNull">
+        UPDATE ACCT.ASSET_HISTORY
+           SET ACC_SLP_ID = NULL
+             , LAST_UPDATE_DATE = SYSDATE
+         WHERE ACC_SLP_ID = #{accSlpId}
+    </update>
+
+    <!-- 마스터 상태 업데이트 (이력 저장 후) -->
+    <update id="updateMasterStatus">
+        UPDATE ACCT.ASSET_MASTER M
+           SET M.STATUS = CASE WHEN (SELECT NVL(H.ASSET_VALUE, 0)
+                                       FROM ACCT.ASSET_HISTORY H
+                                      WHERE H.MASTER_ID = M.MASTER_ID
+                                        AND H.SEQ = (SELECT MAX(H2.SEQ) FROM ACCT.ASSET_HISTORY H2 WHERE H2.MASTER_ID = M.MASTER_ID)
+                                    ) = 0 THEN '2'
+                               ELSE '1'
+                          END
+             , M.DEPRN_FLAG = CASE WHEN (SELECT NVL(H.ASSET_VALUE, 0)
+                                           FROM ACCT.ASSET_HISTORY H
+                                          WHERE H.MASTER_ID = M.MASTER_ID
+                                            AND H.SEQ = (SELECT MAX(H2.SEQ) FROM ACCT.ASSET_HISTORY H2 WHERE H2.MASTER_ID = M.MASTER_ID)
+                                        ) = 0 THEN 'N'
+                                   ELSE 'Y'
+                              END
+             , M.LAST_UPDATE_DATE = SYSDATE
+         WHERE M.ASSET_CODE = #{assetCode}
+           AND M.OFFICE_ID = #{officeId}
+    </update>
+
+    <!-- 이력 비고 업데이트 -->
+    <update id="updateHistoryRemark">
+        UPDATE ACCT.ASSET_HISTORY
+           SET REMARK = #{remark}
+             , LAST_UPDATE_DATE = SYSDATE
+         WHERE ASSET_HIST_ID = #{assetHistId}
+           AND OFFICE_ID = #{officeId}
+    </update>
+
+    <!-- 이력 저장 건수 조회 (saveDetail_submitdone 후 마스터 상태 업데이트 판단용) -->
+    <select id="selectHistorySaveCount" resultType="int">
+        SELECT COUNT(*)
+          FROM ACCT.ASSET_HISTORY
+         WHERE ASSET_CODE = #{assetCode}
+           AND OFFICE_ID = #{officeId}
+    </select>
+
+    <!-- 감가상각 최종 년월 조회 (이력 저장 시 마감 검증용) -->
+    <select id="selectMaxTransYyyymm" resultType="String">
+        SELECT TO_CHAR(MAX(TRANS_DATE), 'YYYYMM')
+          FROM ACCT.ASSET_HISTORY
+         WHERE OFFICE_ID = #{officeId}
+           AND ASSET_CODE = #{assetCode}
+           AND TYPE = '50'
+    </select>
+
+    <!-- 해당 자산의 해당 연도 이력 건수 조회 (년 이월 판단용, ASIS: selectAssetCount) -->
+    <select id="selectAssetCountByYear" resultType="int">
+        SELECT COUNT(*)
+          FROM ACCT.ASSET_HISTORY H
+         WHERE H.OFFICE_ID = #{officeId}
+           AND H.ASSET_CODE = #{assetCode}
+           AND TO_CHAR(H.TRANS_DATE, 'YYYY') = SUBSTR(#{transDate}, 1, 4)
+    </select>
+
+</mapper>

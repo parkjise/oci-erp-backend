@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : PaymentApproveInqireMapper.xml (fcm-service)
+  설명        : 자금승인내역 MyBatis 매퍼 XML 파일
+  변경이력    :
+  - 2026.02.06 : 윤동수 (최초 작성)
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.fcm.ap.payment.mapper.PaymentApproveInqireMapper">
+
+    <select
+            id="selectPaymentApproveInqireList"
+            resultType="com.ocic.onerp.fcm.ap.payment.dto.response.PaymentApproveInqireListResponse"
+            parameterType="com.ocic.onerp.fcm.ap.payment.dto.request.PaymentApproveInqireSrchRequest"
+    >
+            SELECT
+                H.ORG_ID,
+                TO_CHAR(H.PAY_HOPE_DATE,'YYYYMMDD') AS PAY_HOPE_DATE,
+                F_GET_CUST_NAME(H.MK_OFFICE_ID, H.CUSTNO) AS CUST_NAME,
+                F_GET_CUST_NAME(H.MK_OFFICE_ID, H.PAY_CUS_CDE) AS PAY_CUST_NAME,
+                F_GET_PAY_MTHD(H.MK_OFFICE_ID, H.CST_PAY_MTHD) AS PAYGROUP,
+                TO_CHAR(H.GL_DATE,'YYYYMMDD') AS GL_DATE,
+                H.PAYMENT_TERMS,
+                H.FRGN_CURR_AMT - COALESCE(H.PAID_FRGN_AMOUNT,0) - COALESCE(H.APPLIED_FRGN_AMOUNT,0) AS FRGN_CURR_AMT,
+                F_GET_DEPT_NAME(H.MK_OFFICE_ID, H.MK_DEPT_PAY_CERTF) AS DEPT,
+                H.DESCRIPTION,
+                H.INVOICE_NO,
+                NULL AS INVOICE_NO_SEG_01,
+                NULL AS INVOICE_NO_SEG_02,
+                H.REQ_AMT - COALESCE(H.PAID_AMOUNT, 0) - COALESCE(H.APPLIED_AMOUNT, 0) AS REQ_AMT,
+                H.INVOICE_ID,
+                H.DOC_ID2 AS DOC_ID,
+                H.EAT_KEY2 AS EAT_KEY,
+                (CASE
+                    WHEN H.CURR_UNIT = 'KRW' THEN H.REQ_AMT - COALESCE(H.PAID_AMOUNT, 0) - COALESCE(H.APPLIED_AMOUNT, 0)
+                    ELSE H.FRGN_CURR_AMT - COALESCE(H.PAID_FRGN_AMOUNT, 0) - COALESCE(H.APPLIED_FRGN_AMOUNT, 0)
+                END) AS DISP_AMT,
+                F_GET_ORG_NAME(H.MK_OFFICE_ID, H.ORG_ID) AS ORG_NAME,
+                H.CURR_UNIT AS CURR,
+                #{dateAsDateFr} AS DATE_FR,
+                #{dateAsDateTo} AS DATE_TO,
+                F_GET_PAYGROUP_NAME(H.MK_OFFICE_ID, H.CST_PAY_MTHD) AS CST_PAY_MTHD,
+                COALESCE(H.DOC_ID, 0) AS NOIDX,
+                F_GET_USER_NAME(H.MK_OFFICE_ID, H.REQ_PER) AS USER_NAME,
+                F_GET_CUST_VALUE(H.MK_OFFICE_ID, H.CUSTNO) AS CUST_VALUE,
+                'AP' AS TYPE,
+                NULL AS TR_ACC_SLP_ID,
+                GW.STATUS_CODE AS CD_STATUS,
+                (SELECT DC.NAME1
+                    FROM ONERP_CODES DC
+                    WHERE DC.OFFICE_ID = H.MK_OFFICE_ID AND DC.MODULE = 'EA' AND DC.TYPE = 'EDI008' AND DC.CODE = GW.STATUS_CODE
+                ) AS APP_STATUS_NAME,
+                H.MK_OFFICE_ID AS ID_SEG_01,
+                H.MK_DEPT_PAY_CERTF AS ID_SEG_02,
+                H.MK_DATE_PAY_CERTF AS ID_SEG_03,
+                H.SER_PAY_CERTF AS ID_SEG_04,
+                NULL AS ID_SEG_05
+            FROM ACCT.ACPAYCTFH H
+                LEFT JOIN ONERP_APP_DOCUMENT GW
+                    ON H.DOC_ID2 = GW.DOC_ID
+            WHERE
+                F_GET_APPRO_STATUS_CODE(H.DOC_ID) = 3
+                <if test="asOrgId != null">
+                    AND H.ORG_ID = #{asOrgId}
+                </if>
+                AND H.CURR_UNIT = #{asCurr}
+                AND H.PAY_HOPE_DATE >= #{dateAsDateFr}
+                AND H.PAY_HOPE_DATE <![CDATA[<]]> #{dateAsDateTo}
+                AND (
+                    <choose>
+                        <when test="asAllPayGroup == @java.lang.String@valueOf('Y')">
+                            H.CST_PAY_MTHD IS NOT NULL
+                        </when>
+                        <otherwise>
+                            H.CST_PAY_MTHD IN
+                            <foreach item="item" collection="asCstPayMthdList" open="(" separator="," close=")">
+                                #{item}
+                            </foreach>
+                        </otherwise>
+                    </choose>
+                )
+                <if test="asSrc != null">
+                    <choose>
+                        <when test="asSrc == @java.lang.String@valueOf('1')">
+                            AND (H.PAY_CERT_EXPTN_SRC IS NULL OR H.PAY_CERT_EXPTN_SRC != 'BIZ')
+                        </when>
+                        <when test="asSrc == @java.lang.String@valueOf('2')">
+                            AND H.PAY_CERT_EXPTN_SRC = 'BIZ'
+                        </when>
+                    </choose>
+                </if>
+                AND ((
+                        (CASE
+                            WHEN H.CURR_UNIT = 'KRW' THEN H.REQ_AMT - COALESCE(H.PAID_AMOUNT, 0)
+                            ELSE H.FRGN_CURR_AMT - COALESCE(H.PAID_FRGN_AMOUNT, 0)
+                        END)
+                        *
+                        (CASE
+                            WHEN H.REQ_AMT <![CDATA[<]]> 0 THEN -1
+                            ELSE 1
+                        END)
+                ) > 0)
+                AND EXISTS
+                    (SELECT 'x'
+                        FROM ACPAYCTFD D
+                        WHERE D.INVOICE_ID = H.INVOICE_ID
+                        FETCH FIRST 1 ROWS ONLY
+                    )
+        <if test="asTrChk == @java.lang.String@valueOf('Y')">
+            UNION ALL
+
+            SELECT
+                H.ORG_ID,
+                H.BLT_DATE_ACK_SLP AS PAY_HOPE_DATE,
+                F_GET_CUST_NAME(H.BLT_OFFICE_ID, D.ACC_MGMT_NBR3) AS CUST_NAME,
+                F_GET_CUST_NAME(H.BLT_OFFICE_ID, D.ACC_MGMT_NBR3) AS PAY_CUST_NAME,
+                NULL AS PAYGROUP,
+                H.BLT_DATE_ACK_SLP  AS GL_DATE,
+                NULL AS PAYMENT_TERMS,
+                (CASE
+                    WHEN COALESCE(D.CURR, 'KRW') = 'KRW' THEN 0
+                    ELSE D.OCCUR_AMT_FR
+                END) AS FRGN_CURR_AMT,
+                NULL AS DEPT,
+                D.REM AS DESCRIPTION,
+                NULL AS INVOICE_NO,
+                H.BLT_DATE_ACK_SLP AS INVOICE_NO_SEG_01,
+                H.SER_ACK_SLP AS INVOICE_NO_SEG_02,
+                D.OCCUR_AMT AS REQ_AMT,
+                NULL AS INVOICE_ID,
+                H.DOC_ID2 AS DOC_ID,
+                NULL AS EAT_KEY,
+                (CASE
+                    WHEN COALESCE(D.CURR, 'KRW') = 'KRW' THEN D.OCCUR_AMT
+                    ELSE D.OCCUR_AMT_FR
+                END) AS DISP_AMT,
+                F_GET_ORG_NAME(H.BLT_OFFICE_ID, H.ORG_ID) AS ORG_NAME,
+                D.CURR AS CURR,
+                #{dateAsDateFr} AS DATE_FR,
+                #{dateAsDateTo} AS DATE_TO,
+                NULL AS CST_PAY_MTHD,
+                H.DOC_ID AS NOIDX,
+                F_GET_USER_NAME(H.BLT_OFFICE_ID, H.CREATED_BY) AS USER_NAME,
+                NULL AS CUST_VALUE,
+                'TR' AS TYPE,
+                H.SLP_HEADER_ID AS TR_ACC_SLP_ID,
+                GW.STATUS_CODE AS CD_STATUS,
+                (SELECT DC.NAME1
+                    FROM ONERP_CODES DC
+                    WHERE DC.OFFICE_ID = H.BLT_OFFICE_ID AND DC.MODULE = 'EA' AND DC.TYPE = 'EDI008' AND DC.CODE = GW.STATUS_CODE
+                ) AS APP_STATUS_NAME,
+                D.BLT_OFFICE_ID AS ID_SEG_01,
+                D.MAKE_DEPT AS ID_SEG_02,
+                D.BLT_DATE_ACK_SLP AS ID_SEG_03,
+                D.SER_ACK_SLP AS ID_SEG_04,
+                D.SEQ_ACK_SLP AS ID_SEG_05
+            FROM TR_ACACKSLPD D
+                LEFT JOIN TR_ACACKSLPH H
+                    ON D.SLP_HEADER_ID = H.SLP_HEADER_ID
+                LEFT JOIN ONERP_APP_DOCUMENT GW
+                    ON H.DOC_ID2 = GW.DOC_ID
+            WHERE
+                F_GET_APPRO_STATUS_CODE(H.DOC_ID) = 3
+                AND H.BLT_DATE_ACK_SLP >= #{basicIsoDateStringAsDateFr}
+                AND H.BLT_DATE_ACK_SLP <![CDATA[<=]]> #{basicIsoDateStringAsDateTo}
+                AND D.CURR = #{asCurr}
+                AND H.REFERENCE4 = '출금'
+                AND D.ACC_CODE LIKE '111%'
+                AND D.DR_CR_TYPE = 'C'
+        </if>
+        ORDER BY PAY_HOPE_DATE DESC
+    </select>
+
+</mapper>

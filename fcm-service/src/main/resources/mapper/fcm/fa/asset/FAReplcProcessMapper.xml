@@ -1,0 +1,1926 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : FAReplcProcessMapper.xml (fcm-service)
+  설명        : 고정자산 대체처리 MyBatis 매퍼 XML 파일
+  변경이력    :
+  - 2026.01.16 : 윤동수 (최초 작성)
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.fcm.fa.asset.mapper.FAReplcProcessMapper">
+
+    <!-- 고정자산 대체처리 목록 조회 -->
+    <select
+            id="selectFAReplcProcessList"
+            resultType="com.ocic.onerp.fcm.fa.asset.dto.response.FAReplcProcessRowResponse"
+            parameterType="com.ocic.onerp.fcm.fa.asset.dto.request.FAReplcProcessSrchRequest"
+    >
+        WITH TARGET AS (
+            SELECT
+                INTERFACE_ID, MERGED_CODE, SPLIT_CODE
+            FROM FIX_INTERFACE
+            WHERE
+                ORG_CODE = #{asOrgId}
+            <if test="basicIsoDateStringAsFrDate != null">
+                AND ACQUISITION_DATE >= #{basicIsoDateStringAsFrDate}
+            </if>
+            <if test="basicIsoDateStringAsToDate != null">
+                AND ACQUISITION_DATE <![CDATA[<=]]> #{basicIsoDateStringAsToDate}
+            </if>
+            <if test="asProjectCode != null">
+                AND PROJECT_CODE = #{asProjectCode}
+            </if>
+            <if test="asIoChk != null">
+                AND COALESCE(IO_CHK, 'N') = #{asIoChk}
+            </if>
+            <if test="asMergedCode != null">
+                AND MERGED_CODE = #{asMergedCode}
+            </if>
+        )
+        SELECT
+            SUB.MASS_ID
+            ,SUB.FIX_CODE
+            ,SUB.DESCRIPTION
+            ,SUB.FIX_SPEC
+            ,SUB.ORG_CODE
+            ,SUB.LIFE_TERM
+            ,SUB.FIX_CATEGORY
+            ,SUB.MANUFACTURER_NAME
+            ,SUB.SERIAL_NUMBER
+            ,SUB.MODEL_NUMBER
+            ,SUB.BOOK_CODE
+            ,SUB.IO_CHK
+            ,SUB.INSURANCE_CHK
+            ,SUB.INSURANCE_AMT
+            ,SUB.ASSET_YYMM
+            ,SUB.ACQUISITION_DATE
+            ,SUB.ASSETS_COST
+            ,SUB.CAPITAL_EXPEND
+            ,SUB.INVOICE_QTY
+            ,SUB.ASSETS_UNITS
+            ,SUB.REMARKS
+            ,SUB.FIX_NUMBER
+            ,SUB.INVOICE_ACCOUNT
+            ,SUB.EXPENSE_ACCOUNT
+            ,SUB.LOCATION
+            ,SUB.ASSIGNED_TO
+            ,SUB.MK_DEPT_PAY_CERTF
+            ,SUB.MK_DATE_PAY_CERTF
+            ,SUB.SER_PAY_CERTF
+            ,SUB.SEQ_PAY_CERTF
+            ,SUB.CUST_NO
+            ,SUB.CUST_NAME
+            ,SUB.PO_NUMBER
+            ,SUB.POSTING_STATUS
+            ,SUB.PAYABLES_COST
+            ,SUB.PARENT_FIX_CODE
+            ,SUB.SPLIT_MERGED_CODE
+            ,SUB.ADD_TO_FIX_CODE
+            ,SUB.ASSET_TYPE
+            ,SUB.DEPRN_RESERVE
+            ,SUB.YTD_DEPRN
+            ,SUB.NET_BOOK_VALUE
+            ,SUB.SALVAGE_VALUE
+            ,SUB.UNIT_OF_MEASURE
+            ,SUB.MERGED_CODE
+            ,SUB.SPLIT_CODE
+            ,SUB.GROUP_ASSET_CODE
+            ,SUB.IN_USE_FLAG
+            ,SUB.NEW_USED
+            ,SUB.OFFICE_ID
+            ,SUB.USER_ID
+            ,SUB.INTERFACE_ID
+            ,SUB.DEPRN_FLAG
+            ,SUB.PARENT_CHK
+            ,SUB.CST_CDE
+            ,SUB.COST_CODE_NAME
+            ,SUB.POSTED_DATE
+            ,SUB.POST_USER
+            ,SUB.WORK_DATE
+            ,SUB.COST_CENTER
+            ,SUB.DOC_NO
+            ,SUB.ACK_SLIP_ID
+            ,SUB.JOURNAL_NO
+            ,SUB.GL_DATE
+            ,SUB.T_TYPE_ID
+            ,SUB.T_ACTION_ID
+            ,SUB.T_SOURCE_TYPE_ID
+            ,SUB.T_SOURCE_ID
+            ,SUB.T_CODE
+            ,SUB.T_SLIP
+            ,SUB.T_DATE
+            ,SUB.T_NO
+            ,SUB.T_SEQ
+            ,SUB.ID
+            ,SUB.SRC_KEY
+            ,SUB.SCODE
+            ,SUB.FIX_ACC_CODE
+            ,SUB.SCODE_NAME
+            ,SUB.PROJECT_CODE
+            ,SUB.PROJECT_NAME
+            ,SUB.ASSET_DEPT_CD
+            ,SUB.PSSN_DEPT_TXT
+            ,SUB.ASSET_HIST_ID
+            ,SUB.POST_YN
+            ,SUB.APPLY_AMT
+            ,SUB.COST_CODE_CHK
+            ,SUB.LCODE
+            ,SUB.GOVERNMENT_SUBSIDIES_YN
+            ,SUB.HIST_SEQ
+            ,SUB.INVOICE_ACCOUNT_NME
+            ,SUB.EXPENSE_ACCOUNT_NME
+            ,MAX(SUB.ASSET_HIST_SEQ) AS ASSET_HIST_SEQ
+            ,SUB.TARGET_YN
+            ,SUB.ORDER_SEQ_CATEGORY
+            ,SUB.MASTER_ID
+        FROM (
+            SELECT
+                I.MASS_ID
+                , I.FIX_CODE
+                , I.DESCRIPTION AS DESCRIPTION
+                , I.FIX_SPEC
+                , I.ORG_CODE
+                , I.LIFE_TERM
+                , I.FIX_CATEGORY
+                , I.MANUFACTURER_NAME
+                , I.SERIAL_NUMBER
+                , I.MODEL_NUMBER
+                , I.BOOK_CODE
+                , I.IO_CHK
+                , I.INSURANCE_CHK
+                , I.INSURANCE_AMT
+                , I.ASSET_YYMM
+                , I.ACQUISITION_DATE
+                , I.ASSETS_COST
+                , I.CAPITAL_EXPEND
+                , I.INVOICE_QTY
+                , I.ASSETS_UNITS
+                , I.REMARKS
+                , I.FIX_NUMBER
+                , I.INVOICE_ACCOUNT
+                , I.EXPENSE_ACCOUNT
+                , I.LOCATION
+                , I.ASSIGNED_TO
+                , I.MK_DEPT_PAY_CERTF
+                , I.MK_DATE_PAY_CERTF
+                , I.SER_PAY_CERTF
+                , I.SEQ_PAY_CERTF
+                , I.CUST_NO
+                , F_GET_CUST_NAME(I.OFFICE_ID, I.CUST_NO) AS CUST_NAME
+                , I.PO_NUMBER
+                , I.POSTING_STATUS
+                , I.PAYABLES_COST
+                , I.PARENT_FIX_CODE
+                , I.SPLIT_MERGED_CODE
+                , I.ADD_TO_FIX_CODE
+                , I.ASSET_TYPE
+                , I.DEPRN_RESERVE
+                , I.YTD_DEPRN
+                , I.NET_BOOK_VALUE
+                , I.SALVAGE_VALUE
+                , I.UNIT_OF_MEASURE
+                , I.MERGED_CODE
+                , I.SPLIT_CODE
+                , I.GROUP_ASSET_CODE
+                , I.IN_USE_FLAG
+                , I.NEW_USED
+                , I.OFFICE_ID
+                , I.USER_ID
+                , I.INTERFACE_ID
+                , I.DEPRN_FLAG
+                , I.PARENT_CHK
+                , I.CST_CDE
+                , F_GET_COST_NAME(I.OFFICE_ID, I.ORG_CODE, I.CST_CDE) AS COST_CODE_NAME
+                , I.POSTED_DATE
+                , I.POST_USER
+                , I.WORK_DATE
+                , I.COST_CENTER
+                , I.DOC_NO
+                , I.ACK_SLIP_ID
+                , F_GET_GL_SLIP_NO(I.ACK_SLIP_ID)  AS JOURNAL_NO
+                , F_GET_AP_INV_GL_DATE(I.OFFICE_ID, I.MK_DEPT_PAY_CERTF, I.MK_DATE_PAY_CERTF, I.SER_PAY_CERTF) AS GL_DATE
+                , I.T_TYPE_ID
+                , I.T_ACTION_ID
+                , I.T_SOURCE_TYPE_ID
+                , I.T_SOURCE_ID
+                , I.T_CODE
+                , I.T_SLIP
+                , I.T_DATE AS T_DATE
+                , I.T_NO
+                , I.T_SEQ
+                , I.ID
+                , I.SRC_KEY
+                , I.SCODE
+                , LSS.ACC_CODE AS FIX_ACC_CODE
+                , LSS.SCODE_NAME AS SCODE_NAME
+                , I.PROJECT_CODE
+                , F_GET_PROJECT_NAME(I.OFFICE_ID, I.ORG_CODE, I.PROJECT_CODE) AS PROJECT_NAME
+                , I.ASSET_DEPT_CD
+                , C.DEPT_NME             AS PSSN_DEPT_TXT
+                , I.ASSET_HIST_ID
+                , COALESCE(AH.EXPTN_TGT,'N')           AS POST_YN
+                , I.APPLY_AMT
+                , I.COST_CODE_CHK
+                , I.LCODE
+                , I.GOVERNMENT_SUBSIDIES_YN
+                , I.HIST_SEQ
+                , F_GET_ACC_NAME(I.OFFICE_ID, I.INVOICE_ACCOUNT) AS INVOICE_ACCOUNT_NME
+                , F_GET_ACC_NAME(I.OFFICE_ID, I.EXPENSE_ACCOUNT) AS EXPENSE_ACCOUNT_NME
+                , HIST.SEQ AS ASSET_HIST_SEQ
+                , MST.MASTER_ID
+                , CASE
+                    WHEN T.INTERFACE_ID IS NOT NULL THEN 'Y'
+                    ELSE 'N'
+                  END AS TARGET_YN
+                , CASE
+                    WHEN I.FIX_CATEGORY = 'new_asset' THEN 0
+                    WHEN I.FIX_CATEGORY = 'add_to_asset' THEN 1
+                    ELSE 3
+                  END AS ORDER_SEQ_CATEGORY
+            FROM FIX_INTERFACE I
+            LEFT JOIN CMDEPTCD C
+                ON I.OFFICE_ID = C.OFFICE_ID AND I.ASSET_DEPT_CD = C.DEPT_CDE AND C.AC_USE_YNO = 'Y'
+            LEFT JOIN ACACKSLPH AH
+                ON I.ACK_SLIP_ID = AH.SLP_HEADER_ID
+            LEFT JOIN FIX_SCODE LSS
+                ON LSS.OFFICE_ID = I.OFFICE_ID AND LSS.LCODE = I.LCODE AND LSS.SCODE = I.SCODE
+            LEFT JOIN ASSET_HISTORY HIST
+                ON HIST.OFFICE_ID = I.OFFICE_ID AND HIST.ASSET_CODE = I.FIX_NUMBER
+            LEFT JOIN TARGET T
+                ON I.INTERFACE_ID = T.INTERFACE_ID
+            LEFT JOIN ASSET_MASTER MST
+                ON MST.OFFICE_ID = I.OFFICE_ID AND MST.DVS = I.ORG_CODE AND MST.ASSET_CODE = I.FIX_CODE
+            WHERE T.INTERFACE_ID IS NOT NULL
+                OR EXISTS (
+                    SELECT 1
+                    FROM TARGET TF
+                    WHERE
+                        (I.MERGED_CODE IS NOT NULL
+                            AND TF.MERGED_CODE = I.MERGED_CODE
+                        ) OR
+                        (I.SPLIT_CODE IS NOT NULL
+                            AND TF.SPLIT_CODE = I.SPLIT_CODE
+                        )
+            )
+        ) SUB
+        GROUP BY
+            MASS_ID
+            ,FIX_CODE
+            ,DESCRIPTION
+            ,FIX_SPEC
+            ,ORG_CODE
+            ,LIFE_TERM
+            ,FIX_CATEGORY
+            ,MANUFACTURER_NAME
+            ,SERIAL_NUMBER
+            ,MODEL_NUMBER
+            ,BOOK_CODE
+            ,IO_CHK
+            ,INSURANCE_CHK
+            ,INSURANCE_AMT
+            ,ASSET_YYMM
+            ,ACQUISITION_DATE
+            ,ASSETS_COST
+            ,CAPITAL_EXPEND
+            ,INVOICE_QTY
+            ,ASSETS_UNITS
+            ,REMARKS
+            ,FIX_NUMBER
+            ,INVOICE_ACCOUNT
+            ,EXPENSE_ACCOUNT
+            ,LOCATION
+            ,ASSIGNED_TO
+            ,MK_DEPT_PAY_CERTF
+            ,MK_DATE_PAY_CERTF
+            ,SER_PAY_CERTF
+            ,SEQ_PAY_CERTF
+            ,CUST_NO
+            ,CUST_NAME
+            ,PO_NUMBER
+            ,POSTING_STATUS
+            ,PAYABLES_COST
+            ,PARENT_FIX_CODE
+            ,SPLIT_MERGED_CODE
+            ,ADD_TO_FIX_CODE
+            ,ASSET_TYPE
+            ,DEPRN_RESERVE
+            ,YTD_DEPRN
+            ,NET_BOOK_VALUE
+            ,SALVAGE_VALUE
+            ,UNIT_OF_MEASURE
+            ,MERGED_CODE
+            ,SPLIT_CODE
+            ,GROUP_ASSET_CODE
+            ,IN_USE_FLAG
+            ,NEW_USED
+            ,OFFICE_ID
+            ,USER_ID
+            ,INTERFACE_ID
+            ,DEPRN_FLAG
+            ,PARENT_CHK
+            ,CST_CDE
+            ,COST_CODE_NAME
+            ,POSTED_DATE
+            ,POST_USER
+            ,WORK_DATE
+            ,COST_CENTER
+            ,DOC_NO
+            ,ACK_SLIP_ID
+            ,JOURNAL_NO
+            ,GL_DATE
+            ,T_TYPE_ID
+            ,T_ACTION_ID
+            ,T_SOURCE_TYPE_ID
+            ,T_SOURCE_ID
+            ,T_CODE
+            ,T_SLIP
+            ,T_DATE
+            ,T_NO
+            ,T_SEQ
+            ,ID
+            ,SRC_KEY
+            ,SCODE
+            ,FIX_ACC_CODE
+            ,SCODE_NAME
+            ,PROJECT_CODE
+            ,PROJECT_NAME
+            ,ASSET_DEPT_CD
+            ,PSSN_DEPT_TXT
+            ,ASSET_HIST_ID
+            ,POST_YN
+            ,APPLY_AMT
+            ,COST_CODE_CHK
+            ,LCODE
+            ,GOVERNMENT_SUBSIDIES_YN
+            ,HIST_SEQ
+            ,INVOICE_ACCOUNT_NME
+            ,EXPENSE_ACCOUNT_NME
+            ,TARGET_YN
+            ,ORDER_SEQ_CATEGORY
+            ,MASTER_ID
+        ORDER BY SUB.MERGED_CODE, SUB.ORDER_SEQ_CATEGORY, SUB.TARGET_YN DESC, SUB.PROJECT_CODE, SUB.SPLIT_CODE, SUB.SCODE, SUB.FIX_CODE
+    </select>
+
+    <!-- 총 CIP 금액 조회 -->
+    <select
+            id="selectTotalOccurAmt"
+            resultType="java.math.BigDecimal"
+            parameterType="com.ocic.onerp.fcm.fa.asset.dto.request.FAReplcProcessSrchRequest"
+    >
+        SELECT COALESCE(SUM(APD.OCCUR_AMT), 0) AS TOTAL_OCCUR_AMT
+            FROM ACPAYCTFD APD
+                INNER JOIN ACPAYCTFH APH ON APH.INVOICE_ID = APD.INVOICE_ID
+                INNER JOIN ACACCCDE ACC ON APD.MK_OFFICE_ID = ACC.OFFICE_ID AND APD.ACC_CODE = ACC.ACC_CODE
+        WHERE ACC.CIP_YN = 'Y'
+            AND APH.MK_OFFICE_ID = #{asOfficeId}
+            AND	APD.DVS	= #{asOrgId}
+            AND APH.GL_DATE >= #{dateAsFrDate}
+            AND APH.GL_DATE <![CDATA[<]]> #{dateAsToDate}
+        <if test="asProjectCode != null">
+            AND APD.PROJECT_CODE = #{asProjectCode}
+        </if>
+    </select>
+
+    <!-- 고정자산 대체처리 id 목록 조회 -->
+    <select
+            id="selectFAReplcProcessListByIds"
+            resultType="com.ocic.onerp.fcm.fa.asset.dto.response.FAReplcProcessRowResponse"
+            parameterType="java.util.List"
+    >
+        SELECT
+            I.MASS_ID
+            , I.FIX_CODE
+            , I.DESCRIPTION AS DESCRIPTION
+            , I.FIX_SPEC
+            , I.ORG_CODE
+            , I.LIFE_TERM
+            , I.FIX_CATEGORY
+            , I.MANUFACTURER_NAME
+            , I.SERIAL_NUMBER
+            , I.MODEL_NUMBER
+            , I.BOOK_CODE
+            , I.IO_CHK
+            , I.INSURANCE_CHK
+            , I.INSURANCE_AMT
+            , I.ASSET_YYMM
+            , I.ACQUISITION_DATE
+            , I.ASSETS_COST
+            , I.CAPITAL_EXPEND
+            , I.INVOICE_QTY
+            , I.ASSETS_UNITS
+            , I.REMARKS
+            , I.FIX_NUMBER
+            , I.INVOICE_ACCOUNT
+            , I.EXPENSE_ACCOUNT
+            , I.LOCATION
+            , I.ASSIGNED_TO
+            , I.MK_DEPT_PAY_CERTF
+            , I.MK_DATE_PAY_CERTF
+            , I.SER_PAY_CERTF
+            , I.SEQ_PAY_CERTF
+            , I.CUST_NO
+            , F_GET_CUST_NAME(I.OFFICE_ID, I.CUST_NO) AS CUST_NAME
+            , I.PO_NUMBER
+            , I.POSTING_STATUS
+            , I.PAYABLES_COST
+            , I.PARENT_FIX_CODE
+            , I.SPLIT_MERGED_CODE
+            , I.ADD_TO_FIX_CODE
+            , I.ASSET_TYPE
+            , I.DEPRN_RESERVE
+            , I.YTD_DEPRN
+            , I.NET_BOOK_VALUE
+            , I.SALVAGE_VALUE
+            , I.UNIT_OF_MEASURE
+            , I.MERGED_CODE
+            , I.SPLIT_CODE
+            , I.GROUP_ASSET_CODE
+            , I.IN_USE_FLAG
+            , I.NEW_USED
+            , I.OFFICE_ID
+            , I.USER_ID
+            , I.INTERFACE_ID
+            , I.DEPRN_FLAG
+            , I.PARENT_CHK
+            , I.CST_CDE
+            , F_GET_COST_NAME(I.OFFICE_ID, I.ORG_CODE, I.CST_CDE) AS COST_CODE_NAME
+            , I.POSTED_DATE
+            , I.POST_USER
+            , I.WORK_DATE
+            , I.COST_CENTER
+            , I.DOC_NO
+            , I.ACK_SLIP_ID
+            , F_GET_GL_SLIP_NO(I.ACK_SLIP_ID)  AS JOURNAL_NO
+            , F_GET_AP_INV_GL_DATE(I.OFFICE_ID, I.MK_DEPT_PAY_CERTF, I.MK_DATE_PAY_CERTF, I.SER_PAY_CERTF) AS GL_DATE
+            , I.T_TYPE_ID
+            , I.T_ACTION_ID
+            , I.T_SOURCE_TYPE_ID
+            , I.T_SOURCE_ID
+            , I.T_CODE
+            , I.T_SLIP
+            , I.T_DATE AS T_DATE
+            , I.T_NO
+            , I.T_SEQ
+            , I.ID
+            , I.SRC_KEY
+            , I.SCODE
+            , LSS.ACC_CODE AS FIX_ACC_CODE
+            , LSS.SCODE_NAME AS SCODE_NAME
+            , I.PROJECT_CODE
+            , F_GET_PROJECT_NAME(I.OFFICE_ID, I.ORG_CODE, I.PROJECT_CODE) AS PROJECT_NAME
+            , I.ASSET_DEPT_CD
+            , C.DEPT_NME             AS PSSN_DEPT_TXT
+            , I.ASSET_HIST_ID
+            , AH.EXPTN_TGT           AS POST_YN
+            , I.APPLY_AMT
+            , I.COST_CODE_CHK
+            , I.LCODE
+            , I.GOVERNMENT_SUBSIDIES_YN
+            , I.HIST_SEQ
+            , F_GET_ACC_NAME(I.OFFICE_ID, I.INVOICE_ACCOUNT) AS INVOICE_ACCOUNT_NME
+            , F_GET_ACC_NAME(I.OFFICE_ID, I.EXPENSE_ACCOUNT) AS EXPENSE_ACCOUNT_NME
+            , MAX(HIST.SEQ) AS ASSET_HIST_SEQ
+        FROM    FIX_INTERFACE  I
+            LEFT OUTER JOIN CMDEPTCD C
+                ON I.OFFICE_ID = C.OFFICE_ID AND I.ASSET_DEPT_CD = C.DEPT_CDE AND C.AC_USE_YNO = 'Y'
+            LEFT OUTER JOIN ACACKSLPH AH
+                ON I.ACK_SLIP_ID = AH.SLP_HEADER_ID
+            LEFT OUTER JOIN FIX_SCODE LSS
+                ON LSS.OFFICE_ID = I.OFFICE_ID AND LSS.LCODE = I.LCODE AND LSS.SCODE = I.SCODE
+            LEFT JOIN ASSET_HISTORY HIST
+                ON HIST.OFFICE_ID = I.OFFICE_ID AND HIST.ASSET_CODE = I.FIX_NUMBER
+        WHERE I.INTERFACE_ID IN
+        <foreach item="item" collection="idList" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+        GROUP BY
+            I.MASS_ID
+            , I.FIX_CODE
+            , I.DESCRIPTION
+            , I.FIX_SPEC
+            , I.ORG_CODE
+            , I.LIFE_TERM
+            , I.FIX_CATEGORY
+            , I.MANUFACTURER_NAME
+            , I.SERIAL_NUMBER
+            , I.MODEL_NUMBER
+            , I.BOOK_CODE
+            , I.IO_CHK
+            , I.INSURANCE_CHK
+            , I.INSURANCE_AMT
+            , I.ASSET_YYMM
+            , I.ACQUISITION_DATE
+            , I.ASSETS_COST
+            , I.CAPITAL_EXPEND
+            , I.INVOICE_QTY
+            , I.ASSETS_UNITS
+            , I.REMARKS
+            , I.FIX_NUMBER
+            , I.INVOICE_ACCOUNT
+            , I.EXPENSE_ACCOUNT
+            , I.LOCATION
+            , I.ASSIGNED_TO
+            , I.MK_DEPT_PAY_CERTF
+            , I.MK_DATE_PAY_CERTF
+            , I.SER_PAY_CERTF
+            , I.SEQ_PAY_CERTF
+            , I.CUST_NO
+            , F_GET_CUST_NAME(I.OFFICE_ID, I.CUST_NO)
+            , I.PO_NUMBER
+            , I.POSTING_STATUS
+            , I.PAYABLES_COST
+            , I.PARENT_FIX_CODE
+            , I.SPLIT_MERGED_CODE
+            , I.ADD_TO_FIX_CODE
+            , I.ASSET_TYPE
+            , I.DEPRN_RESERVE
+            , I.YTD_DEPRN
+            , I.NET_BOOK_VALUE
+            , I.SALVAGE_VALUE
+            , I.UNIT_OF_MEASURE
+            , I.MERGED_CODE
+            , I.SPLIT_CODE
+            , I.GROUP_ASSET_CODE
+            , I.IN_USE_FLAG
+            , I.NEW_USED
+            , I.OFFICE_ID
+            , I.USER_ID
+            , I.INTERFACE_ID
+            , I.DEPRN_FLAG
+            , I.PARENT_CHK
+            , I.CST_CDE
+            , F_GET_COST_NAME(I.OFFICE_ID, I.ORG_CODE, I.CST_CDE)
+            , I.POSTED_DATE
+            , I.POST_USER
+            , I.WORK_DATE
+            , I.COST_CENTER
+            , I.DOC_NO
+            , I.ACK_SLIP_ID
+            , F_GET_GL_SLIP_NO(I.ACK_SLIP_ID)
+            , F_GET_AP_INV_GL_DATE(I.OFFICE_ID, I.MK_DEPT_PAY_CERTF, I.MK_DATE_PAY_CERTF, I.SER_PAY_CERTF)
+            , I.T_TYPE_ID
+            , I.T_ACTION_ID
+            , I.T_SOURCE_TYPE_ID
+            , I.T_SOURCE_ID
+            , I.T_CODE
+            , I.T_SLIP
+            , I.T_DATE
+            , I.T_NO
+            , I.T_SEQ
+            , I.ID
+            , I.SRC_KEY
+            , I.SCODE
+            , LSS.ACC_CODE
+            , LSS.SCODE_NAME
+            , I.PROJECT_CODE
+            , F_GET_PROJECT_NAME(I.OFFICE_ID, I.ORG_CODE, I.PROJECT_CODE)
+            , I.ASSET_DEPT_CD
+            , C.DEPT_NME
+            , I.ASSET_HIST_ID
+            , AH.EXPTN_TGT
+            , I.APPLY_AMT
+            , I.COST_CODE_CHK
+            , I.LCODE
+            , I.GOVERNMENT_SUBSIDIES_YN
+            , I.HIST_SEQ
+            , F_GET_ACC_NAME(I.OFFICE_ID, I.INVOICE_ACCOUNT)
+            , F_GET_ACC_NAME(I.OFFICE_ID, I.EXPENSE_ACCOUNT)
+        ORDER BY I.MERGED_CODE, I.PROJECT_CODE, I.SPLIT_CODE, I.SCODE, I.FIX_CODE
+    </select>
+
+    <!-- 고정자산 대체처리 수정 -->
+    <update
+            id="updateFixInterface"
+            parameterType="com.ocic.onerp.fcm.fa.asset.dto.request.FAReplcProcessSaveData"
+    >
+        UPDATE FIX_INTERFACE
+        SET
+           FIX_CATEGORY = #{fixCategory}
+          ,SCODE = #{scode}
+          ,LCODE = #{lcode}
+          ,DEPRN_FLAG = #{deprnFlag}
+          ,COST_CODE_CHK = #{costCodeChk}
+          ,GOVERNMENT_SUBSIDIES_YN = #{governmentSubsidiesYn}
+          ,FIX_CODE = #{fixCode}
+          ,FIX_NUMBER = #{fixCode}
+          ,DESCRIPTION = #{description}
+          ,ACQUISITION_DATE = #{basicIsoDateStringAcquisitionDate}
+          ,T_DATE = #{dateAcquisitionDate}
+          ,ASSETS_COST = #{assetsCost}
+          ,APPLY_AMT = #{assetsCost}
+          ,ASSETS_UNITS = #{assetsUnits}
+          ,INVOICE_QTY = #{invoiceQty}
+          ,ASSET_DEPT_CD = #{assetDeptCd}
+          ,CST_CDE = #{cstCde}
+          ,PROJECT_CODE = #{projectCode}
+          ,PO_NUMBER = #{poNumber}
+          ,MODEL_NUMBER = #{modelNumber}
+          ,INVOICE_ACCOUNT = #{invoiceAccount}
+          ,EXPENSE_ACCOUNT = #{expenseAccount}
+          ,SPLIT_CODE = #{splitCode}
+          ,LAST_UPDATED_BY = #{lastUpdatedBy}
+          ,LAST_UPDATE_DATE = #{lastUpdateDate}
+          ,PROGRAM_ID = #{programId}
+          ,TERMINAL_ID = #{terminalId}
+        WHERE
+            INTERFACE_ID = #{interfaceId}
+    </update>
+
+    <!-- 고정자산 대체처리 삭제 (MANUAL) -->
+    <delete
+            id="deleteFixInterfaceManual"
+    >
+        DELETE FROM FIX_INTERFACE
+        WHERE
+            OFFICE_ID = #{officeId}
+            AND INTERFACE_ID = #{interfaceId}
+    </delete>
+
+    <!-- 고정자산 대체처리 삭제 (MANUAL) 시 원본에 원시취득금액 합산 -->
+    <update
+            id="updateOriginFixInterfaceInManualDelete"
+    >
+        UPDATE FIX_INTERFACE I
+        SET
+            I.ASSETS_COST = I.ASSETS_COST + #{deletedAssetsCost}
+            ,I.MERGED_CODE = NULL
+            ,I.SPLIT_CODE = (
+                CASE
+                    WHEN I.SPLIT_CODE = TO_CHAR(I.INTERFACE_ID)
+                        AND NOT EXISTS (
+                            SELECT 1
+                            FROM FIX_INTERFACE SI
+                            WHERE SI.SPLIT_CODE = I.SPLIT_CODE
+                              AND SI.INTERFACE_ID != I.INTERFACE_ID
+                        ) THEN NULL
+                    ELSE I.SPLIT_CODE
+                END
+            )
+        WHERE
+            I.OFFICE_ID = #{officeId}
+            AND I.INTERFACE_ID = #{originInterfaceId}
+    </update>
+
+    <update
+            id="updateOriginFixInterfaceInNotManualDelete"
+    >
+        UPDATE FIX_INTERFACE
+        SET
+            IO_CHK = 'N'
+            ,FIX_CATEGORY = 'new_asset'
+            ,ASSETS_COST = #{assetsCost}
+            ,MASTER_ID = NULL
+            ,ASSET_HIST_ID = NULL
+            ,FIX_CODE = NULL
+            ,FIX_NUMBER = NULL
+            ,HIST_SEQ = NULL
+            ,SPLIT_CODE = NULL
+            ,MERGED_CODE = NULL
+        WHERE
+            OFFICE_ID = #{officeId}
+            AND INTERFACE_ID = #{originInterfaceId}
+    </update>
+
+    <!-- 이미 생성된 전표가 존재하는지 확인 -->
+    <select
+            id="checkExistGl"
+            resultType="Long"
+            parameterType="java.math.BigDecimal"
+    >
+        SELECT
+            COUNT(*)
+        FROM ACACKSLPH A
+        WHERE A.SLP_HEADER_ID = #{ackSlipId}
+    </select>
+
+    <!-- 기본 비망가액 조회 -->
+    <select
+            id="getDefaultSalvageValue"
+            resultType="String"
+            parameterType="com.ocic.onerp.fcm.fa.asset.dto.response.FAReplcProcessRowResponse"
+    >
+        SELECT
+            C.NAME_DESC
+        FROM ONERP_CODES C
+        WHERE C.OFFICE_ID = #{officeId}
+            AND C.TYPE = 'ASSETC'
+            AND C.CODE = 'DEF_SALVAGE'
+            AND C.DEFAULT_YN = 'Y'
+    </select>
+
+    <!-- 기본 대체계정 조회 -->
+    <select
+            id="getDefaultApAcctCde"
+            resultType="String"
+            parameterType="com.ocic.onerp.fcm.fa.asset.dto.response.FAReplcProcessRowResponse"
+    >
+        SELECT
+            C.CDE_DTL
+        FROM CMETC C
+        WHERE C.OFFICE_ID = #{officeId}
+          AND C.ETC_CDE_TYPE = 'ASSETC'
+          AND C.DTL_ETC_TYPE = 'CIP_CLEARING'
+    </select>
+
+    <!-- 고객명 조회 -->
+    <select
+            id="getCustName"
+            resultType="String"
+    >
+        SELECT F_GET_CUST_NAME(#{officeId}, #{custno}) FROM DUAL
+    </select>
+
+    <!-- 자산 등재용 신규 자산번호 -->
+    <select
+            id="selectAssetMasterSequenceNextVal"
+            resultType="Long"
+            flushCache="true" useCache="false"
+    >
+        SELECT ASSET_MASTER_S.NEXTVAL FROM DUAL
+    </select>
+
+    <!-- 자산 등재 -->
+    <insert
+            id="insertAssetMaster"
+            parameterType="com.ocic.onerp.fcm.fa.asset.dto.request.FAReplcProcessInsertAssetMasterData"
+    >
+        INSERT INTO ASSET_MASTER (
+            OFFICE_ID                       --회사구분
+            ,DVS                            --사업부
+            ,ORG_ID                         --사업장
+            ,LCODE                          --자산구분
+            ,SCODE                          --비용구분
+            ,ASSET_CODE                    --자산코드
+            ,ASSET_CODE_OLD            --구 시스템코드
+            ,ASSET_NAME                     --자산명
+            ,ASSET_SHORT_NAME        --자산별명
+            ,UNIT                           --단위
+            ,QTY                           --수량
+            ,DEPRN_FLAG                      --상각여부
+            ,DEPRN_METHOD                --상각법 1:정액법 , 2:정률법
+            ,OCCURRED_DATE               --취득일자
+            ,MATURED_DATE                --만기일자
+            ,DEPRN_START_DATE         --상각개시일자
+            ,DEPOSAL_DATE                  --처분일자
+            ,OCCURRED_AMOUNT          --원시취득가액
+            ,ASSET_AMOUNT                 --자산가액(자산금액)
+            ,ACQUISITION_AMOUNT       --취득가액
+            ,DAMAGED_AMOUNT             --손상금액
+            ,SALVAGE_VALUE                  --비망가액
+            ,ACC_RATE                      --회계상 상각률
+            ,TAX_RATE                      --세법상 상각률
+            ,ACC_TERM                      --회계상 내용월수
+            ,TAX_TERM                      --세법상 내용월수
+            ,CST_CDE                      --공정코드
+            ,DEPT_CDE                      --부서코드
+            ,PURCHASE_CUSTNO                      --구매거래처
+            ,PURCHASE_CUSTNAME                      --구매거래처명
+            ,PERSON_IN_CHARGE                      --관리담당자
+            ,MAKER_CUSTNO                      --제조사
+            ,MAKER_CUSTNAME                      --제조사명
+            ,DOCUMENT_NO                      --문서번호
+            ,COST_ITEM                      --배부품목
+            ,RESERVE_AMT                      --기초당기상각누계액
+            ,LAST_RESERVE_AMT                      --기초전기상각누계액
+            ,OPENING_BALANCE                      --Opening Balance 업로드 자료
+            ,CREATION_DATE                      --작성일자
+            ,CREATED_BY                      --작성자
+            ,LAST_UPDATE_DATE                      --최종수정일자
+            ,LAST_UPDATED_BY                      --최종수정자
+            ,STATUS                      --자산상태
+            ,LOCATION                      --
+            ,LOCATION_NAME                      --
+            ,ITEM_CODE                      --
+            ,ITEM_GROUP1                      --
+            ,ITEM_GROUP2                      --
+            ,ITEM_GROUP3                      --
+            ,TRX_ID                      --
+            ,ADDITION_AMOUNT                      --기초당기증가누계액
+            ,REMOVE_AMOUNT                      --기초당기감소누계액
+            ,DEPRN_REQ_AMOUNT                      --상각대상금액(사용안함)
+            ,ACC_YEAR                      --회계내용년수
+            ,TAX_YEAR                      --세법내용년수
+            ,INTERFACE_ID                      --Mass ID (신규취득시만)
+            ,MASTER_ID                      --Asset Master ID
+            ,DESCRIPTION                      --비고
+            ,ACCU_RESERVE_AMT                      --기초총상각누계액
+            ,BASIC_THIS_YEAR_AMT                      --기초당기기초가액
+            ,AP_ACCT_CDE                      --취득시 서브모듈 계정
+            ,SRC_TYPE                      --Source Type
+            ,SRC_ID                      --Source Id
+            ,SRC_KEY                      --Source Key
+            ,MK_DEPT_PAY_CERTF                      --지결부서
+            ,MK_DATE_PAY_CERTF                      --지결작성일자
+            ,SER_PAY_CERTF                      --지결번호
+            ,SEQ_PAY_CERTF                      --지결라인번호
+            ,ATTRIBUTE1                      --
+            ,ATTRIBUTE2                      --prospective
+            ,ATTRIBUTE3                       --국고보조금여부
+            ,ATTRIBUTE4                      --
+            ,ATTRIBUTE5                      --
+            ,ATTRIBUTE6                      --
+            ,ATTRIBUTE7                      --
+            ,ATTRIBUTE8                      --
+            ,ATTRIBUTE9                      --
+            ,ATTRIBUTE10                      --
+            ,PROGRAM_ID                      --
+            ,TERMINAL_ID                      --
+            ,CIP_YN                           --건설가계정여부
+            ,PROJECT_CODE                     --투자예산코드
+            ,OLD_COST_CODE                  --구 공정코드
+        ) VALUES (
+            #{officeId}
+            ,#{dvs}
+            ,#{orgId}
+            ,#{lcode}
+            ,#{scode}
+            ,#{assetCode}
+            ,#{assetCodeOld}
+            ,#{assetName}
+            ,#{assetShortName}
+            ,#{unit}
+            ,#{qty}
+            ,#{deprnFlag}
+            ,#{deprnMethod}
+            ,#{occurredDate}
+            ,#{maturedDate}
+            ,#{deprnStartDate}
+            ,#{deposalDate}
+            ,#{occurredAmount}
+            ,#{assetAmount}
+            ,#{acquisitionAmount}
+            ,#{damagedAmount}
+            ,#{salvageValue}
+            ,#{accRate}
+            ,#{taxRate}
+            ,#{accTerm}
+            ,#{taxTerm}
+            ,#{cstCde}
+            ,#{deptCde}
+            ,#{purchaseCustno}
+            ,#{purchaseCustname}
+            ,#{personInCharge}
+            ,#{makerCustno}
+            ,#{makerCustname}
+            ,#{documentNo}
+            ,#{costItem}
+            ,#{reserveAmt}
+            ,#{lastReserveAmt}
+            ,#{openingBalance}
+            ,#{lastUpdateDate}
+            ,#{lastUpdatedBy}
+            ,#{lastUpdateDate}
+            ,#{lastUpdatedBy}
+            ,#{status}
+            ,#{location}
+            ,#{locationName}
+            ,#{itemCode}
+            ,#{itemGroup1}
+            ,#{itemGroup2}
+            ,#{itemGroup3}
+            ,#{trxId}
+            ,#{additionAmount}
+            ,#{removeAmount}
+            ,#{deprnReqAmount}
+            ,#{accYear}
+            ,#{taxYear}
+            ,#{interfaceId}
+            ,#{masterId}
+            ,#{description}
+            ,#{accuReserveAmt}
+            ,#{basicThisYearAmt}
+            ,#{apAcctCde}
+            ,#{srcType}
+            ,#{srcId}
+            ,#{srcKey}
+            ,#{mkDeptPayCertf}
+            ,#{mkDatePayCertf}
+            ,#{serPayCertf}
+            ,#{seqPayCertf}
+            ,#{attribute1}
+            ,#{attribute2}
+            ,#{attribute3}
+            ,#{attribute4}
+            ,#{attribute5}
+            ,#{attribute6}
+            ,#{attribute7}
+            ,#{attribute8}
+            ,#{attribute9}
+            ,#{attribute10}
+            ,#{programId}
+            ,#{terminalId}
+            ,#{cipYn}
+            ,#{projectCode}
+            ,#{oldCostCode}
+         )
+    </insert>
+
+    <!-- 증감(add_to_asset)으로 기존 마스터에 증감 -->
+    <update
+            id="addAssetMaster"
+            parameterType="com.ocic.onerp.fcm.fa.asset.dto.request.FAReplcProcessAddAssetMasterData"
+    >
+        UPDATE ASSET_MASTER
+            SET ASSET_AMOUNT = ASSET_AMOUNT + #{occurredAmount}
+        WHERE
+            OFFICE_ID = #{officeId}
+            AND ASSET_CODE = #{assetCode}
+    </update>
+
+    <!-- 자산 등재 히스토리용 시퀀스 -->
+    <select
+            id="selectAssetHistorySequenceNextVal"
+            resultType="Long"
+            flushCache="true" useCache="false"
+    >
+        SELECT ASSET_HISTORY_S.NEXTVAL FROM DUAL
+    </select>
+
+    <!-- 증감(add_to_asset)의 경우 사용하는 이전 최근 히스토리 -->
+    <select
+            id="selectLatestAssetHistory"
+            resultType="com.ocic.onerp.fcm.fa.asset.dto.response.FAReplcProcessAssetHistoryResponse"
+            parameterType="com.ocic.onerp.fcm.fa.asset.dto.request.FAReplcProcessAssetSrchRequest"
+    >
+        SELECT
+            TRANS_DATE
+            ,SEQ
+            ,COALESCE(REMAIN_DEPRE_AMT,0) AS REMAIN_DEPRE_AMT
+            ,COALESCE(DEPRECIATED_AMT,0) AS DEPRECIATED_AMT
+            ,COALESCE(ACCU_DEMAGE_AMT,0) AS ACCU_DEMAGE_AMT
+            ,COALESCE(THIS_YEAR_DEPRE_AMT,0) AS THIS_YEAR_DEPRE_AMT
+            ,COALESCE(THIS_BASIC_AMT,0) AS THIS_BASIC_AMT
+            ,COALESCE(ASSET_VALUE,0) AS ASSET_VALUE
+            ,COALESCE(THIS_YEAR_DEPRE_EXP,0) AS THIS_YEAR_DEPRE_EXP
+            ,COALESCE(THIS_YEAR_P,0) AS THIS_YEAR_P
+            ,COALESCE(THIS_YEAR_M,0) AS THIS_YEAR_M
+        FROM ASSET_HISTORY
+        WHERE OFFICE_ID = #{officeId}
+          AND ASSET_CODE = #{assetCode}
+        ORDER BY SEQ DESC
+            FETCH FIRST 1 ROWS ONLY
+    </select>
+
+    <!-- 기존 마스터 ID 조회 -->
+    <select
+            id="getAssetMasterId"
+            resultType="Long"
+            parameterType="com.ocic.onerp.fcm.fa.asset.dto.request.FAReplcProcessAssetSrchRequest"
+    >
+        SELECT MASTER_ID
+        FROM ASSET_MASTER
+        WHERE
+            OFFICE_ID = #{officeId}
+          AND ASSET_CODE = #{assetCode}
+    </select>
+
+    <!-- 자산 등재 기록 -->
+    <insert
+            id="insertAssetHistory"
+            parameterType="com.ocic.onerp.fcm.fa.asset.dto.response.FAReplcProcessAssetHistoryResponse"
+    >
+        INSERT INTO ASSET_HISTORY (
+            OFFICE_ID,           -- 회사코드
+            ASSET_CODE,          -- 자산코드
+            SEQ,                 -- 순번
+            TRANS_DATE,          -- 회계일자
+            TYPE,                -- 타입    -- 00 기초, 10 취득
+            CURR,                -- 화폐단위
+            EX_RATE_TYPE,        -- 환율타입(user - 고정환율, daily rate - 매매기준율)
+            EX_RATE,             -- 환율
+            DR_AMT_F,            -- 차변 발생금액
+            CR_AMT_F,            -- 대변 발생금액
+            DR_AMT,              -- 차변 환산금액
+            CR_AMT,              -- 대변 환산금액
+            CUSTNO,              -- 거래처
+            REMARK,              -- 비고
+            OPENING_BALANCE,     -- OPENING_BALANCE
+            CREATION_DATE,       -- CREATION_DATE
+            CREATED_BY,          -- CREATED_BY
+            LAST_UPDATE_DATE,    -- LAST_UPDATE_DATE
+            LAST_UPDATED_BY,     -- LAST_UPDATED_BY
+            ACC_SLP_ID,          -- 회계전표 ID
+            INTERFACE_ID,        -- FA Interface ID
+            ASSET_HIST_ID,       -- 자산이력 ID
+            RETIRE_GAIN_LOSS,    -- 처분이익/손실
+            MASTER_ID,           -- 자산 ID
+            THIS_BASIC_AMT,      -- 기초당기기초가액(감가상각시)
+            THIS_YEAR_P,         -- 당기증가누적액(감가상각시)
+            THIS_YEAR_M,         -- 당기감소누적액(감가상각시)
+            THIS_PERIOD_P,       -- 당월증가(감가상각시)
+            THIS_PERIOD_M,       -- 당월감소(감가상각시)
+            THIS_YEAR_DEPRE_EXP, -- 당기상각대상액(감가상각시)
+            THIS_PERIOD_DEPRE_AMT, -- 당월상각액(감가상각시)
+            THIS_YEAR_DEPRE_AMT, -- 당기상각누적액(감가상각시)
+            DEPRECIATED_AMT,     -- 상각누계액(감가상각시)
+            REMAIN_DEPRE_AMT,    -- 미상각잔액(감가상각시)
+            AP_ACCT_CDE,         -- 취득시 서브모듈 계정코드
+            SRC_TYPE,            -- 이체원천타입
+            SRC_ID,              -- 이체원천 ID
+            SRC_KEY,             -- 이체원천 Key
+            DEPT_CDE,            -- 부서코드
+            LOCATION,            -- 위치코드
+            ORG_ID,              -- 사업장
+            REL_HIST_ID,         -- 연결 History ID
+            ATTRIBUTE1,          -- ATTRIBUTE1
+            ATTRIBUTE2,          -- ATTRIBUTE2
+            ATTRIBUTE3,          -- ATTRIBUTE3
+            ATTRIBUTE4,          -- ATTRIBUTE4
+            ATTRIBUTE5,          -- ATTRIBUTE5
+            ATTRIBUTE6,          -- ATTRIBUTE6
+            ATTRIBUTE7,          -- ATTRIBUTE7
+            ATTRIBUTE8,          -- ATTRIBUTE8
+            ATTRIBUTE9,          -- ATTRIBUTE9
+            ATTRIBUTE10,         -- ATTRIBUTE10
+            PROGRAM_ID,          -- PROGRAM_ID
+            TERMINAL_ID,         -- TERMINAL_ID
+            DVS,                 -- DVS
+            PROJECT_CODE,        -- PROJECT_CODE
+            ASSET_VALUE,         -- 자산가치
+            ACCU_DEMAGE_AMT,     -- 손상누계액
+            THIS_PERIOD_DEMAGE_AMT  -- 당월손누환입액
+        ) VALUES (
+            #{officeId}
+            ,#{assetCode}
+            ,#{seq}
+            ,#{transDate}
+            ,#{type}
+            ,#{curr}
+            ,#{exRateType}
+            ,#{exRate}
+            ,#{drAmtF}
+            ,#{crAmtF}
+            ,#{drAmt}
+            ,#{crAmt}
+            ,#{custno}
+            ,#{remark}
+            ,#{openingBalance}
+            ,#{lastUpdateDate}
+            ,#{lastUpdatedBy}
+            ,#{lastUpdateDate}
+            ,#{lastUpdatedBy}
+            ,#{accSlpId}
+            ,#{interfaceId}
+            ,#{assetHistId}
+            ,#{retireGainLoss}
+            ,#{masterId}
+            ,#{thisBasicAmt}
+            ,#{thisYearP}
+            ,#{thisYearM}
+            ,#{thisPeriodP}
+            ,#{thisPeriodM}
+            ,#{thisYearDepreExp}
+            ,#{thisPeriodDepreAmt}
+            ,#{thisYearDepreAmt}
+            ,#{depreciatedAmt}
+            ,#{remainDepreAmt}
+            ,#{apAcctCde}
+            ,#{srcType}
+            ,#{srcId}
+            ,#{srcKey}
+            ,#{deptCde}
+            ,#{location}
+            ,#{orgId}
+            ,#{relHistId}
+            ,#{attribute1}
+            ,#{attribute2}
+            ,#{attribute3}
+            ,#{attribute4}
+            ,#{attribute5}
+            ,#{attribute6}
+            ,#{attribute7}
+            ,#{attribute8}
+            ,#{attribute9}
+            ,#{attribute10}
+            ,#{programId}
+            ,#{terminalId}
+            ,#{dvs}
+            ,#{projectCode}
+            ,#{assetValue}
+            ,#{accuDemageAmt}
+            ,#{thisPeriodDemageAmt}
+        )
+    </insert>
+
+    <!-- 자산 등재 후 고정자산 데이터 업데이트 -->
+    <update
+            id="updateAfterAssetsRegst"
+            parameterType="com.ocic.onerp.fcm.fa.asset.dto.request.FAReplcProcessData"
+    >
+        UPDATE FIX_INTERFACE
+        SET
+            MASTER_ID = #{masterId}
+            ,ASSET_HIST_ID = #{assetHistId}
+            ,IO_CHK = 'Y'
+            ,FIX_CODE = #{fixNumber}
+            ,FIX_NUMBER = #{fixNumber}
+            ,APPLY_AMT = #{applyAmt}
+            ,FIX_CATEGORY = #{fixCategory}
+            ,CST_CDE = #{cstCde}
+            ,COST_CENTER = #{costCenter}
+            ,UNIT_OF_MEASURE = #{unitOfMeasure}
+            ,ASSETS_UNITS = #{assetsUnits}
+            ,LIFE_TERM = #{lifeTerm}
+            ,EXPENSE_ACCOUNT = #{expenseAccount}
+            ,DEPRN_FLAG = #{deprnFlag}
+            ,HIST_SEQ = #{histSeq}
+            ,POSTED_DATE = #{basicIsoDateStringLastUpdateDate}
+            ,POST_USER = #{lastUpdatedBy}
+            ,LAST_UPDATED_BY = #{lastUpdatedBy}
+            ,LAST_UPDATE_DATE = #{lastUpdateDate}
+            ,PROGRAM_ID = #{programId}
+            ,TERMINAL_ID = #{terminalId}
+        WHERE
+            INTERFACE_ID = #{interfaceId}
+    </update>
+
+    <!-- 자산의 전표ID 제거(해당 전표ID를 바라보던 모든 자산에서 제거) -->
+    <update
+            id="updateFixInterfaceClearAckSlipId"
+    >
+        UPDATE FIX_INTERFACE
+        SET ACK_SLIP_ID = NULL
+        WHERE OFFICE_ID = #{officeId}
+          AND ACK_SLIP_ID = #{ackSlipId}
+    </update>
+
+    <!-- 자산 등재 취소 후 고정자산 데이터 업데이트 -->
+    <update
+            id="updateAfterAssetsCncl"
+            parameterType="com.ocic.onerp.fcm.fa.asset.dto.request.FAReplcProcessData"
+    >
+        UPDATE FIX_INTERFACE
+        SET
+          MASTER_ID = NULL
+          ,ASSET_HIST_ID = NULL
+          ,IO_CHK = 'N'
+          ,FIX_CODE = NULL
+          ,FIX_NUMBER = NULL
+          ,HIST_SEQ = NULL
+          ,LAST_UPDATED_BY = #{lastUpdatedBy}
+          ,LAST_UPDATE_DATE = #{lastUpdateDate}
+          ,PROGRAM_ID = #{programId}
+          ,TERMINAL_ID = #{terminalId}
+        WHERE
+            INTERFACE_ID = #{interfaceId}
+    </update>
+
+    <!-- 자산 등재 취소 중 취득인 경우 마스터 삭제 -->
+    <delete
+            id="deleteAssetMaster"
+            parameterType="com.ocic.onerp.fcm.fa.asset.dto.request.FAReplcProcessAssetSrchRequest"
+    >
+        DELETE FROM ASSET_MASTER
+        WHERE
+            OFFICE_ID = #{officeId}
+          AND ASSET_CODE = #{assetCode}
+    </delete>
+
+    <!-- 자산 등재 취소 중 히스토리 삭제 -->
+    <delete
+            id="deleteAssetHistory"
+            parameterType="java.math.BigDecimal"
+    >
+        DELETE FROM ASSET_HISTORY
+        WHERE
+            ASSET_HIST_ID = #{assetHistId}
+    </delete>
+
+    <!-- 단일 히스토리 전체내용 조회 -->
+    <select
+            id="selectAssetHistoryOne"
+            resultType="com.ocic.onerp.fcm.fa.asset.dto.response.FAReplcProcessAssetHistoryResponse"
+    >
+        SELECT
+            OFFICE_ID
+             ,ASSET_CODE
+             ,SEQ
+             ,TRANS_DATE
+             ,TYPE
+             ,CURR
+             ,EX_RATE_TYPE
+             ,EX_RATE
+             ,DR_AMT_F
+             ,CR_AMT_F
+             ,DR_AMT
+             ,CR_AMT
+             ,CUSTNO
+             ,REMARK
+             ,OPENING_BALANCE
+             ,CREATION_DATE
+             ,CREATED_BY
+             ,LAST_UPDATE_DATE
+             ,LAST_UPDATED_BY
+             ,ACC_SLP_ID
+             ,INTERFACE_ID
+             ,ASSET_HIST_ID
+             ,RETIRE_GAIN_LOSS
+             ,MASTER_ID
+             ,THIS_BASIC_AMT
+             ,THIS_YEAR_P
+             ,THIS_YEAR_M
+             ,THIS_PERIOD_P
+             ,THIS_PERIOD_M
+             ,THIS_YEAR_DEPRE_EXP
+             ,THIS_PERIOD_DEPRE_AMT
+             ,THIS_YEAR_DEPRE_AMT
+             ,DEPRECIATED_AMT
+             ,REMAIN_DEPRE_AMT
+             ,AP_ACCT_CDE
+             ,SRC_TYPE
+             ,SRC_ID
+             ,SRC_KEY
+             ,DEPT_CDE
+             ,LOCATION
+             ,ORG_ID
+             ,REL_HIST_ID
+             ,ATTRIBUTE1
+             ,ATTRIBUTE2
+             ,ATTRIBUTE3
+             ,ATTRIBUTE4
+             ,ATTRIBUTE5
+             ,ATTRIBUTE6
+             ,ATTRIBUTE7
+             ,ATTRIBUTE8
+             ,ATTRIBUTE9
+             ,ATTRIBUTE10
+             ,PROGRAM_ID
+             ,TERMINAL_ID
+             ,DVS
+             ,PROJECT_CODE
+             ,ACCU_DEPRN_AMT
+             ,ASSET_VALUE
+             ,SALES_AMT_F
+             ,SALES_AMT
+             ,IMPAIRMENT_LOSS
+             ,ACCU_DEMAGE_AMT
+             ,THIS_PERIOD_DEMAGE_AMT
+             ,THIS_YEAR_DEPRE_AMT_TOT
+        FROM ASSET_HISTORY
+        WHERE ASSET_HIST_ID = #{assetHistId}
+    </select>
+
+    <!-- 단일 마스터 전체내용 조회 -->
+    <select
+            id="selectAssetMasterOne"
+            resultType="com.ocic.onerp.fcm.fa.asset.dto.response.FAReplcProcessAssetMasterResponse"
+    >
+        SELECT
+            OFFICE_ID
+            ,DVS
+            ,ORG_ID
+            ,LCODE
+            ,SCODE
+            ,ASSET_CODE
+            ,ASSET_CODE_OLD
+            ,ASSET_NAME
+            ,ASSET_SHORT_NAME
+            ,UNIT
+            ,QTY
+            ,DEPRN_FLAG
+            ,DEPRN_METHOD
+            ,OCCURRED_DATE
+            ,MATURED_DATE
+            ,DEPRN_START_DATE
+            ,DEPOSAL_DATE
+            ,OCCURRED_AMOUNT
+            ,ASSET_AMOUNT
+            ,ACQUISITION_AMOUNT
+            ,DAMAGED_AMOUNT
+            ,SALVAGE_VALUE
+            ,ACC_RATE
+            ,TAX_RATE
+            ,ACC_TERM
+            ,TAX_TERM
+            ,CST_CDE
+            ,DEPT_CDE
+            ,PURCHASE_CUSTNO
+            ,PURCHASE_CUSTNAME
+            ,PERSON_IN_CHARGE
+            ,MAKER_CUSTNO
+            ,MAKER_CUSTNAME
+            ,DOCUMENT_NO
+            ,COST_ITEM
+            ,RESERVE_AMT
+            ,LAST_RESERVE_AMT
+            ,OPENING_BALANCE
+            ,CREATION_DATE
+            ,CREATED_BY
+            ,LAST_UPDATE_DATE
+            ,LAST_UPDATED_BY
+            ,STATUS
+            ,LOCATION
+            ,LOCATION_NAME
+            ,ITEM_CODE
+            ,ITEM_GROUP1
+            ,ITEM_GROUP2
+            ,ITEM_GROUP3
+            ,TRX_ID
+            ,ADDITION_AMOUNT
+            ,REMOVE_AMOUNT
+            ,DEPRN_REQ_AMOUNT
+            ,ACC_YEAR
+            ,TAX_YEAR
+            ,INTERFACE_ID
+            ,MASTER_ID
+            ,DESCRIPTION
+            ,ACCU_RESERVE_AMT
+            ,BASIC_THIS_YEAR_AMT
+            ,AP_ACCT_CDE
+            ,SRC_TYPE
+            ,SRC_ID
+            ,SRC_KEY
+            ,MK_DEPT_PAY_CERTF
+            ,MK_DATE_PAY_CERTF
+            ,SER_PAY_CERTF
+            ,SEQ_PAY_CERTF
+            ,ATTRIBUTE1
+            ,ATTRIBUTE2
+            ,ATTRIBUTE3
+            ,ATTRIBUTE4
+            ,ATTRIBUTE5
+            ,ATTRIBUTE6
+            ,ATTRIBUTE7
+            ,ATTRIBUTE8
+            ,ATTRIBUTE9
+            ,ATTRIBUTE10
+            ,PROGRAM_ID
+            ,TERMINAL_ID
+            ,CIP_YN
+            ,PROJECT_CODE
+            ,OLD_COST_CODE
+            ,ACCU_DAMAGE_AMT
+            ,BASIC_DAMAGE_AMT
+            ,BASIC_ASSET_AMOUNT
+            ,EQUIP_TYPE
+        FROM ASSET_MASTER
+        WHERE MASTER_ID = #{masterId}
+    </select>
+
+    <!-- 단일 기타코드 내용 조회 -->
+    <select
+            id="selectCmetcOne"
+            resultType="com.ocic.onerp.fcm.fa.asset.dto.response.FAReplcProcessCmetcResponse"
+            parameterType="com.ocic.onerp.fcm.fa.asset.dto.request.FAReplcProcessCmetcSrchRequest"
+    >
+        SELECT
+            CDE_DTL
+            ,CDE_NME
+            ,SEGMENT1
+            ,SEGMENT3
+            ,SEGMENT4
+        FROM CMETC
+        WHERE OFFICE_ID = #{officeId}
+            AND ETC_CDE_TYPE = #{etcCdeType}
+            AND DTL_ETC_TYPE = #{dtlEtcType}
+    </select>
+
+    <!-- F_GET_RPSN_OFFICE -->
+    <select
+            id="getRpsnOffice"
+            resultType="String"
+    >
+        SELECT F_GET_RPSN_OFFICE(#{officeId}) FROM DUAL
+    </select>
+
+    <!-- F_GET_AUTO_ACC_CDE -->
+    <select
+            id="getAutoAccCde"
+            resultType="String"
+            parameterType="com.ocic.onerp.fcm.fa.asset.dto.request.FAReplcProcessAutoAccCdeSrchRequest"
+    >
+        SELECT F_GET_AUTO_ACC_CDE(#{officeId}, #{applName}, #{accountingType}, #{glItem}, #{glClass}) FROM DUAL
+    </select>
+
+    <!-- 전표 전기 여부 확인 -->
+    <select
+            id="selectCountPostedSlip"
+            resultType="Long"
+    >
+        SELECT COUNT(*)
+        FROM (
+            SELECT SLP_HEADER_ID
+            FROM ACACKSLPH
+            WHERE SLP_HEADER_ID = #{slpHeaderId}
+                AND EXPTN_TGT != 'N'
+
+            UNION ALL
+
+            SELECT SLP_HEADER_ID
+            FROM ACACKSLPD
+            WHERE SLP_HEADER_ID = #{slpHeaderId}
+                AND EXPTN_TGT != 'N'
+        )
+    </select>
+
+    <!-- 전표 헤더 삭제 -->
+    <delete
+            id="deleteSlipHeader"
+    >
+        DELETE FROM ACACKSLPH
+        WHERE SLP_HEADER_ID = #{slpHeaderId}
+    </delete>
+
+    <!-- 전표 상세 삭제 -->
+    <delete
+            id="deleteSlipDetail"
+    >
+        DELETE FROM ACACKSLPD
+        WHERE SLP_HEADER_ID = #{slpHeaderId}
+    </delete>
+
+    <!-- 전표생성 중간 경유 테이블 PK 시퀀스 얻기 -->
+    <select
+            id="selectGlInterfaceSequenceNextVal"
+            resultType="Long"
+            flushCache="true" useCache="false"
+    >
+        SELECT GL_INTERFACE_S.NEXTVAL FROM DUAL
+    </select>
+
+    <!-- F_GET_DVS_CDE -->
+    <select
+            id="getDvsCde"
+            resultType="String"
+            parameterType="com.ocic.onerp.fcm.fa.asset.dto.request.FAReplcProcessDvsCdeSrchRequest"
+    >
+        SELECT F_GET_DVS_CDE(#{officeId}, #{deptCde}) FROM DUAL
+    </select>
+
+    <!-- F_GET_GL_SLIP_NEXT_SER -->
+    <select
+            id="getGlSlipNextSer"
+            resultType="Long"
+    >
+        SELECT F_GET_GL_SLIP_NEXT_SER(#{basicIsoDateStringGlDate}) FROM DUAL
+    </select>
+
+    <!-- 전표 헤더 PK 용 시퀀스 얻기 -->
+    <select
+            id="selectAcackslphSequnceNextVal"
+            resultType="Long"
+            flushCache="true" useCache="false"
+    >
+        SELECT ACACKSLPH_S.NEXTVAL FROM DUAL
+    </select>
+
+    <!-- 전표 헤더 생성 -->
+    <insert
+            id="insertSlipHeader"
+            parameterType="com.ocic.onerp.fcm.fa.asset.dto.request.FAReplcProcessSlipHderData"
+    >
+        INSERT INTO ACACKSLPH (
+            SLP_HEADER_ID
+            ,BLT_OFFICE_ID
+            ,BLT_DEPT_ACK_SLP
+            ,BLT_DATE_ACK_SLP
+            ,SER_ACK_SLP
+            ,MAKE_DEPT
+            ,SLIP_TYPE
+            ,SUM_TOT_AMT
+            ,CR_DB_CNT
+            ,EXPTN_TGT
+            ,SLIP_EXPTN_SRC
+            ,ORG_ID
+            ,USER_ID
+            ,SOURCE_TABLE
+            ,KEY_FIELD_NAMES
+            ,KEY_DATA_TYPE
+            ,KEY_VALUE
+            ,REFERENCE1
+            ,CUR_UNIT
+            ,DESCRIPTION
+            ,DVS
+            ,WRK_DATE
+            ,CREATED_BY
+            ,CREATION_DATE
+            ,LAST_UPDATED_BY
+            ,LAST_UPDATE_DATE
+            ,PROGRAM_ID
+            ,TERMINAL_ID
+        ) VALUES (
+            #{slpHeaderId}
+            ,#{bltOfficeId}
+            ,#{bltDeptAckSlp}
+            ,#{bltDateAckSlp}
+            ,#{serAckSlp}
+            ,#{makeDept}
+            ,#{slipType}
+            ,#{sumTotAmt}
+            ,#{crDbCnt}
+            ,#{exptnTgt}
+            ,#{slipExptnSrc}
+            ,#{orgId}
+            ,#{userId}
+            ,#{sourceTable}
+            ,#{keyFieldNames}
+            ,#{keyDataType}
+            ,#{keyValue}
+            ,#{reference1}
+            ,#{curUnit}
+            ,#{description}
+            ,#{dvs}
+            ,#{lastUpdateDate}
+            ,#{lastUpdatedBy}
+            ,#{lastUpdateDate}
+            ,#{lastUpdatedBy}
+            ,#{lastUpdateDate}
+            ,#{programId}
+            ,#{terminalId}
+        )
+    </insert>
+
+    <!-- 전표 상세 생성 -->
+    <insert
+            id="insertSlipDetail"
+            parameterType="com.ocic.onerp.fcm.fa.asset.dto.request.FAReplcProcessSlipDtlData"
+    >
+        INSERT INTO ACACKSLPD (
+            SLP_HEADER_ID
+            ,BLT_OFFICE_ID
+            ,BLT_DEPT_ACK_SLP
+            ,BLT_DATE_ACK_SLP
+            ,SER_ACK_SLP
+            ,SEQ_ACK_SLP
+            ,DR_CR_TYPE
+            ,MAKE_DEPT
+            ,SLIP_TYPE
+            ,ACC_CODE
+            ,BDGT_CODE
+            ,OCCUR_AMT
+            ,REM
+            ,DVS
+            ,PSSN_DEPT
+            ,EXPTN_TGT
+            ,SLIP_EXPTN_SRC
+            ,ACC_MGMT_NBR1_TYPE
+            ,ACC_MGMT_NBR1
+            ,ACC_MGMT_NBR2_TYPE
+            ,ACC_MGMT_NBR2
+            ,ACC_MGMT_NBR3
+            ,OCCUR_DATE
+            ,MATUR_DATE
+            ,UNIT
+            ,EXCHG_RATE
+            ,ACC_REL_AMT
+            ,VAT_WTH_TAX_TYPE
+            ,COST_CODE
+            ,FIN_GDS_GRP_CODE
+            ,BLT_DEPT_TRR_SLP
+            ,MK_OFFICE_ID
+            ,MK_DEPT_ACT_CERTF
+            ,MK_DATE_ACT_CERTF
+            ,SER_ACT_CERTF
+            ,SEQ_ACT_CERTF
+            ,ORG_ID
+            ,USER_ID
+            ,FROM_SOURCE
+            ,CURR
+            ,OCCUR_AMT_FR
+            ,EX_RATE_TYPE
+            ,SOURCE_ID
+            ,PROJECT_CODE
+            ,PO_GUBUN
+            ,INPUT_SHEET_ID
+            ,PURKPO_ID
+            ,CHANNEL1
+            ,CHANNEL2
+            ,CHANNEL3
+            ,ITEM_CODE
+            ,ITEM_SEGMENT1
+            ,ITEM_SEGMENT2
+            ,ITEM_SEGMENT3
+            ,TAX_TYPE
+            ,INT_RATE
+            ,ATTRIBUTE2
+            ,WRK_DATE
+            ,CREATED_BY
+            ,CREATION_DATE
+            ,LAST_UPDATED_BY
+            ,LAST_UPDATE_DATE
+            ,PROGRAM_ID
+            ,TERMINAL_ID
+        ) VALUES (
+            #{slpHeaderId}
+            ,#{bltOfficeId}
+            ,#{bltDeptAckSlp}
+            ,#{bltDateAckSlp}
+            ,#{serAckSlp}
+            ,#{seqAckSlp}
+            ,#{drCrType}
+            ,#{makeDept}
+            ,#{slipType}
+            ,#{accCode}
+            ,#{bdgtCode}
+            ,#{occurAmt}
+            ,#{rem}
+            ,#{dvs}
+            ,#{pssnDept}
+            ,#{exptnTgt}
+            ,#{slipExptnSrc}
+            ,#{accMgmtNbr1Type}
+            ,#{accMgmtNbr1}
+            ,#{accMgmtNbr2Type}
+            ,#{accMgmtNbr2}
+            ,#{accMgmtNbr3}
+            ,#{occurDate}
+            ,#{maturDate}
+            ,#{unit}
+            ,#{exchgRate}
+            ,#{accRelAmt}
+            ,#{vatWthTaxType}
+            ,#{costCode}
+            ,#{finGdsGrpCode}
+            ,#{bltDeptTrrSlp}
+            ,#{mkOfficeId}
+            ,#{mkDeptActCertf}
+            ,#{mkDateActCertf}
+            ,#{serActCertf}
+            ,#{seqActCertf}
+            ,#{orgId}
+            ,#{userId}
+            ,#{fromSource}
+            ,#{curr}
+            ,#{occurAmtFr}
+            ,#{exRateType}
+            ,#{sourceId}
+            ,#{projectCode}
+            ,#{poGubun}
+            ,#{inputSheetId}
+            ,#{purkpoId}
+            ,#{channel1}
+            ,#{channel2}
+            ,#{channel3}
+            ,#{itemCode}
+            ,#{itemSegment1}
+            ,#{itemSegment2}
+            ,#{itemSegment3}
+            ,#{taxType}
+            ,#{intRate}
+            ,#{attribute2}
+            ,#{lastUpdateDate}
+            ,#{lastUpdatedBy}
+            ,#{lastUpdateDate}
+            ,#{lastUpdatedBy}
+            ,#{lastUpdateDate}
+            ,#{programId}
+            ,#{terminalId}
+        )
+    </insert>
+
+    <!-- 전표 생성 중간 테이블 입력 -->
+    <insert
+            id="insertGlInterface"
+            parameterType="com.ocic.onerp.fcm.fa.asset.dto.request.FAReplcProcessSlipInterfaceData"
+    >
+        INSERT INTO GL_INTERFACE (
+            JOB_ID, H_BLT_OFFICE_ID, H_BLT_DEPT_ACK_SLP, H_BLT_DATE_ACK_SLP, H_MAKE_DEPT,
+            H_SLIP_TYPE, H_SLIP_SRC, H_ORG_ID, H_SOURCE_TABLE, H_KEY_FIELD_NAMES,
+            H_KEY_DATA_TYPE, H_KEY_VALUE, H_REFERENCE1, H_CURR_UNIT, H_DESCRIPTION,
+            STATUS, USER_ID, DATE_CREATED,
+            D_GL_DATE, D_DR_CR_TYPE, D_AMOUNT, D_AMOUNT_FR, D_CURR,
+            D_EXCHG_RATE, D_EX_RATE_TYPE, D_LINE_NUMBER, D_PSSN_DEPT, D_DVS, D_ORG_ID,
+            D_ACC_MGMT_NBR1, D_ACC_MGMT_NBR2, D_ACC_MGMT_NBR3, D_DESCRIPTION,
+            D_FROM_SOURCE, D_SOURCE_ID, D_ACCOUNT_CODE, D_ACC_MGMT_NBR1_TYPE,
+            D_ACC_MGMT_NBR2_TYPE, D_PROJECT_CODE, D_OCCUR_DATE, D_MATUR_DATE, D_CST_CDE,
+            D_FIN_GDS_GRP_CDE
+            ,PROGRAM_ID
+            ,TERMINAL_ID
+        ) VALUES (
+             #{jobId}, #{hBltOfficeId}, #{hBltDeptAckSlp}, #{hBltDateAckSlp}, #{hMakeDept},
+             #{hSlipType}, #{hSlipSrc}, #{hOrgId}, #{hSourceTable}, #{hKeyFieldNames},
+             #{hKeyDataType}, #{hKeyValue}, #{hReference1}, #{hCurrUnit}, #{hDescription},
+             #{status}, #{userId}, #{lastUpdateDate},
+             #{dGlDate}, #{dDrCrType}, #{dAmount}, #{dAmountFr}, #{dCurr},
+             #{dExchgRate}, #{dExRateType}, #{dLineNumber}, #{dPssnDept}, #{dDvs}, #{dOrgId},
+             #{dAccMgmtNbr1}, #{dAccMgmtNbr2}, #{dAccMgmtNbr3}, #{dDescription},
+             #{dFromSource}, #{dSourceId}, #{dAccountCode}, #{dAccMgmtNbr1Type},
+             #{dAccMgmtNbr2Type}, #{dProjectCode}, #{dOccurDate}, #{dMaturDate}, #{dCstCde},
+             #{dFinGdsGrpCde}
+             ,#{programId}
+             ,#{terminalId}
+         )
+    </insert>
+
+    <!-- 전표 생성시 히스토리에 전표ID 기록 -->
+    <update
+            id="updateAssetHistoryAccSlpId"
+    >
+        UPDATE ASSET_HISTORY
+        SET ACC_SLP_ID = #{accSlpId}
+        WHERE ASSET_HIST_ID = #{assetHistId}
+    </update>
+
+    <!-- 자산에 전표ID 기록 -->
+    <update
+            id="updateFixInterfaceAckSlpId"
+    >
+        UPDATE FIX_INTERFACE
+        SET ACK_SLIP_ID = #{ackSlpId}
+        WHERE INTERFACE_ID = #{interfaceId}
+    </update>
+
+    <!-- 전표 삭제시 히스토리에 전표ID 제거(해당 전표ID를 보던 모든 히스토리에서 제거) -->
+    <update
+            id="updateAssetHistoryClearAccSlpId"
+    >
+        UPDATE ASSET_HISTORY
+        SET ACC_SLP_ID = NULL
+        WHERE ACC_SLP_ID = #{accSlpId}
+    </update>
+
+    <!-- 분할 복제 생성 -->
+    <insert
+            id="insertFixInterfaceBySplitClone"
+            parameterType="com.ocic.onerp.fcm.fa.asset.dto.request.FAReplcProcessSplitCloneData"
+    >
+        INSERT INTO FIX_INTERFACE (
+            INTERFACE_ID
+            ,MASS_ID
+            ,FIX_CODE
+            ,DESCRIPTION
+            ,FIX_SPEC
+            ,ORG_CODE
+            ,LIFE_TERM
+            ,FIX_CATEGORY
+            ,MANUFACTURER_NAME
+            ,SERIAL_NUMBER
+            ,MODEL_NUMBER
+            ,BOOK_CODE
+            ,IO_CHK
+            ,INSURANCE_CHK
+            ,INSURANCE_AMT
+            ,ASSET_YYMM
+            ,ACQUISITION_DATE
+            ,ASSETS_COST
+            ,CAPITAL_EXPEND
+            ,INVOICE_QTY
+            ,ASSETS_UNITS
+            ,REMARKS
+            ,FIX_NUMBER
+            ,INVOICE_ACCOUNT
+            ,EXPENSE_ACCOUNT
+            ,LOCATION
+            ,ASSIGNED_TO
+            ,MK_DEPT_PAY_CERTF
+            ,MK_DATE_PAY_CERTF
+            ,SER_PAY_CERTF
+            ,SEQ_PAY_CERTF
+            ,CUST_NO
+            ,PO_NUMBER
+            ,POSTING_STATUS
+            ,PAYABLES_COST
+            ,PARENT_FIX_CODE
+            ,SPLIT_MERGED_CODE
+            ,ADD_TO_FIX_CODE
+            ,ASSET_TYPE
+            ,DEPRN_RESERVE
+            ,YTD_DEPRN
+            ,NET_BOOK_VALUE
+            ,SALVAGE_VALUE
+            ,UNIT_OF_MEASURE
+            ,MERGED_CODE
+            ,SPLIT_CODE
+            ,GROUP_ASSET_CODE
+            ,IN_USE_FLAG
+            ,NEW_USED
+            ,OFFICE_ID
+            ,USER_ID
+            ,DEPRN_FLAG
+            ,PARENT_CHK
+            ,CST_CDE
+            ,POSTED_DATE
+            ,POST_USER
+            ,WORK_DATE
+            ,COST_CENTER
+            ,DOC_NO
+            ,ASSET_DEPT_CD
+            ,T_TYPE_ID
+            ,T_ACTION_ID
+            ,T_SOURCE_TYPE_ID
+            ,T_SOURCE_ID
+            ,T_CODE
+            ,T_SLIP
+            ,T_DATE
+            ,T_NO
+            ,T_SEQ
+            ,ID
+            ,APPLY_AMT
+            ,SRC_KEY
+            ,PROJECT_CODE
+            ,SCODE
+            ,COST_CODE_CHK
+            ,LCODE
+            ,GOVERNMENT_SUBSIDIES_YN
+            ,CREATED_BY
+            ,CREATION_DATE
+            ,LAST_UPDATED_BY
+            ,LAST_UPDATE_DATE
+            ,PROGRAM_ID
+            ,TERMINAL_ID
+        ) VALUES (
+            FIX_INTERFACE_S.NEXTVAL
+            ,#{massId}
+            ,#{fixCode}
+            ,#{description}
+            ,#{fixSpec}
+            ,#{orgCode}
+            ,#{lifeTerm}
+            ,#{fixCategory}
+            ,#{manufacturerName}
+            ,#{serialNumber}
+            ,#{modelNumber}
+            ,#{bookCode}
+            ,#{ioChk}
+            ,#{insuranceChk}
+            ,#{insuranceAmt}
+            ,#{assetYymm}
+            ,#{basicIsoDateStringAcquisitionDate}
+            ,#{assetsCost}
+            ,#{capitalExpend}
+            ,#{invoiceQty}
+            ,#{assetsUnits}
+            ,#{remarks}
+            ,#{fixNumber}
+            ,#{invoiceAccount}
+            ,#{expenseAccount}
+            ,#{location}
+            ,#{assignedTo}
+            ,#{mkDeptPayCertf}
+            ,#{mkDatePayCertf}
+            ,#{serPayCertf}
+            ,#{seqPayCertf}
+            ,#{custNo}
+            ,#{poNumber}
+            ,#{postingStatus}
+            ,#{payablesCost}
+            ,#{parentFixCode}
+            ,#{splitMergedCode}
+            ,#{addToFixCode}
+            ,#{assetType}
+            ,#{deprnReserve}
+            ,#{ytdDeprn}
+            ,#{netBookValue}
+            ,#{salvageValue}
+            ,#{unitOfMeasure}
+            ,#{mergedCode}
+            ,#{splitCode}
+            ,#{groupAssetCode}
+            ,#{inUseFlag}
+            ,#{newUsed}
+            ,#{officeId}
+            ,#{userId}
+            ,#{deprnFlag}
+            ,#{parentChk}
+            ,#{cstCde}
+            ,#{basicIsoDateStringPostedDate}
+            ,#{postUser}
+            ,#{workDate}
+            ,#{costCenter}
+            ,#{docNo}
+            ,#{assetDeptCd}
+            ,#{tTypeId}
+            ,#{tActionId}
+            ,#{tSourceTypeId}
+            ,#{tSourceId}
+            ,#{tCode}
+            ,#{tSlip}
+            ,#{tDate}
+            ,#{tNo}
+            ,#{tSeq}
+            ,#{id}
+            ,#{applyAmt}
+            ,#{srcKey}
+            ,#{projectCode}
+            ,#{scode}
+            ,#{costCodeChk}
+            ,#{lcode}
+            ,#{governmentSubsidiesYn}
+            ,#{lastUpdatedBy}
+            ,#{lastUpdateDate}
+            ,#{lastUpdatedBy}
+            ,#{lastUpdateDate}
+            ,#{programId}
+            ,#{terminalId}
+        )
+    </insert>
+
+    <!-- 병합 생성/취소 -->
+    <update
+            id="mergeFixInterface"
+            parameterType="com.ocic.onerp.fcm.fa.asset.dto.request.FAReplcProcessSaveData"
+    >
+        UPDATE FIX_INTERFACE
+        SET
+          MERGED_CODE = #{mergedCode}
+          ,FIX_CATEGORY = #{fixCategory}
+          ,ASSETS_COST = #{assetsCost}
+          ,LAST_UPDATED_BY = #{lastUpdatedBy}
+          ,LAST_UPDATE_DATE = #{lastUpdateDate}
+          ,PROGRAM_ID = #{programId}
+          ,TERMINAL_ID = #{terminalId}
+        WHERE
+            INTERFACE_ID = #{interfaceId}
+    </update>
+
+</mapper>

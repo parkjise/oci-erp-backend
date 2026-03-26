@@ -1,0 +1,350 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.ma.budget.master.mapper.BudgetCtrlRegistMapper">
+
+    <!-- ================================================= -->
+    <!-- 부서 계층 조회 -->
+    <!-- ================================================= -->
+    <select id="selectDeptHier" 
+            parameterType="com.ocic.onerp.ma.budget.master.dto.request.BudgetCtrlRegistHierSrchRequest"
+            resultType="com.ocic.onerp.ma.budget.master.dto.response.BudgetCtrlRegistHierResponse">
+        /* com.ocic.onerp.ma.budget.master.mapper.BudgetCtrlRegistMapper.selectDeptHier : 부서 계층 조회 */
+        SELECT DISTINCT BG_CTL_NAME AS bgCtlName
+        FROM   BG_DEPT_HIER
+        WHERE  OFFICE_ID = #{asOfficeId}
+        
+        UNION ALL
+        
+        SELECT CODE AS bgCtlName
+        FROM   ONERP_CODES
+        WHERE  OFFICE_ID = #{asOfficeId}
+        AND    MODULE = 'GL'
+        AND    TYPE = 'TOTDTL'
+        AND    CODE <![CDATA[<>]]> '##'
+        ORDER  BY bgCtlName
+    </select>
+
+    <!-- ================================================= -->
+    <!-- 계정 계층 조회 -->
+    <!-- ================================================= -->
+    <select id="selectAcctHier" 
+            parameterType="com.ocic.onerp.ma.budget.master.dto.request.BudgetCtrlRegistHierSrchRequest"
+            resultType="com.ocic.onerp.ma.budget.master.dto.response.BudgetCtrlRegistHierResponse">
+        /* com.ocic.onerp.ma.budget.master.mapper.BudgetCtrlRegistMapper.selectAcctHier : 계정 계층 조회 */
+        SELECT DISTINCT BG_CTL_NAME AS bgCtlName
+        FROM   BG_ACCT_HIER
+        WHERE  OFFICE_ID = #{asOfficeId}
+        
+        UNION ALL
+        
+        SELECT CODE AS bgCtlName
+        FROM   ONERP_CODES
+        WHERE  OFFICE_ID = #{asOfficeId}
+        AND    MODULE = 'GL'
+        AND    TYPE = 'TOTDTL'
+        AND    CODE <![CDATA[<>]]> '##'
+        ORDER  BY bgCtlName
+    </select>
+
+    <!-- ================================================= -->
+    <!-- 프로젝트 계층 조회 -->
+    <!-- ================================================= -->
+    <select id="selectProjectHier" 
+            parameterType="com.ocic.onerp.ma.budget.master.dto.request.BudgetCtrlRegistHierSrchRequest"
+            resultType="com.ocic.onerp.ma.budget.master.dto.response.BudgetCtrlRegistHierResponse">
+        /* com.ocic.onerp.ma.budget.master.mapper.BudgetCtrlRegistMapper.selectProjectHier : 프로젝트 계층 조회 */
+        SELECT DISTINCT BG_CTL_NAME AS bgCtlName
+        FROM   BG_PROJECT_HIER
+        WHERE  OFFICE_ID = #{asOfficeId}
+        
+        UNION ALL
+        
+        SELECT CODE AS bgCtlName
+        FROM   ONERP_CODES
+        WHERE  OFFICE_ID = #{asOfficeId}
+        AND    MODULE = 'GL'
+        AND    TYPE = 'TOTDTL'
+        AND    CODE <![CDATA[<>]]> '##'
+        ORDER  BY bgCtlName
+    </select>
+
+    <!-- ================================================= -->
+    <!-- 기간 계층 조회 -->
+    <!-- ================================================= -->
+    <select id="selectPeriodHier" 
+            parameterType="com.ocic.onerp.ma.budget.master.dto.request.BudgetCtrlRegistHierSrchRequest"
+            resultType="com.ocic.onerp.ma.budget.master.dto.response.BudgetCtrlRegistHierResponse">
+        /* com.ocic.onerp.ma.budget.master.mapper.BudgetCtrlRegistMapper.selectPeriodHier : 기간 계층 조회 */
+        SELECT DISTINCT BG_CTL_NAME AS bgCtlName
+        FROM   BG_PERIOD_HIER
+        WHERE  OFFICE_ID = #{asOfficeId}
+        ORDER  BY bgCtlName
+    </select>
+
+    <!-- ================================================= -->
+    <!-- 예산통제 목록 조회 -->
+    <!-- ================================================= -->
+    <select id="selectListHeader" 
+            parameterType="com.ocic.onerp.ma.budget.master.dto.request.BudgetCtrlRegistSrchRequest"
+            resultType="com.ocic.onerp.ma.budget.master.dto.response.BudgetCtrlRegistListResponse">
+        /* com.ocic.onerp.ma.budget.master.mapper.BudgetCtrlRegistMapper.selectListHeader : 예산통제 목록 조회 */
+        SELECT BG_CODE_ID AS bgCodeId
+              ,OFFICE_ID AS officeId
+              ,BG_CODE AS bgCode
+              ,BG_DEPT AS bgDept
+              ,BG_ACCT AS bgAcct
+              ,BG_PROJECT AS bgProject
+              ,BG_YEAR AS bgYear
+              ,BG_PERIOD AS bgPeriod
+              ,BG_CONTROL AS bgControl
+              ,FORWARD_YN AS forwardYn
+              ,PRIMARY_CHK AS primaryChk
+              ,EXPENSE_YN AS expenseYn
+              ,INVEST_YN AS investYn
+              ,STATUS AS status
+              ,ATTRIBUTE1 AS attribute1
+              ,ATTRIBUTE2 AS attribute2
+              ,ATTRIBUTE3 AS attribute3
+              ,CREATED_BY AS createdBy
+              ,TO_CHAR(CREATION_DATE, 'YYYY-MM-DD HH24:MI:SS') AS creationDate
+              ,DECODE(STATUS
+                     ,'New'
+                     ,'Start Control'
+                     ,'Saved'
+                     ,'Start Control'
+                     ,'Restart Control') AS pStartCtl
+        FROM   BG_CODE
+        WHERE  OFFICE_ID = #{asOfficeId}
+        <if test="asBgYear != null and asBgYear != '' and asBgYear != 'all'">
+        AND    BG_YEAR = #{asBgYear}
+        </if>
+        ORDER BY BG_YEAR DESC
+    </select>
+
+    <!-- ================================================= -->
+    <!-- 예산통제 신규 등록 -->
+    <!-- ================================================= -->
+    <insert id="insertHeader" 
+            parameterType="com.ocic.onerp.ma.budget.master.dto.request.BudgetCtrlRegistData">
+        /* com.ocic.onerp.ma.budget.master.mapper.BudgetCtrlRegistMapper.insertHeader : 예산통제 신규 등록 */
+        <selectKey keyProperty="data.bgCodeId" resultType="long" order="BEFORE">
+            SELECT BG_CODE_S.NEXTVAL FROM DUAL
+        </selectKey>
+        INSERT INTO BG_CODE (
+            BG_CODE_ID,
+            OFFICE_ID,
+            BG_CODE,
+            BG_DEPT,
+            BG_ACCT,
+            BG_PROJECT,
+            BG_YEAR,
+            BG_PERIOD,
+            BG_CONTROL,
+            FORWARD_YN,
+            PRIMARY_CHK,
+            EXPENSE_YN,
+            INVEST_YN,
+            STATUS,
+            ATTRIBUTE1,
+            ATTRIBUTE2,
+            ATTRIBUTE3,
+            CREATED_BY,
+            CREATION_DATE,
+            LAST_UPDATED_BY,
+            LAST_UPDATE_DATE,
+            PROGRAM_ID,
+            TERMINAL_ID
+        )
+        VALUES (
+            #{data.bgCodeId},
+            #{data.officeId},
+            #{data.bgCode},
+            #{data.bgDept},
+            #{data.bgAcct},
+            #{data.bgProject},
+            #{data.bgYear},
+            #{data.bgPeriod},
+            #{data.bgControl},
+            #{data.forwardYn},
+            #{data.primaryChk},
+            #{data.expenseYn},
+            #{data.investYn},
+            #{data.status},
+            #{data.attribute1},
+            #{data.attribute2},
+            #{data.attribute3},
+            #{data.lastUpdatedBy},
+            SYSDATE,
+            #{data.lastUpdatedBy},
+            SYSDATE,
+            #{data.programId},
+            #{data.terminalId}
+        )
+    </insert>
+
+    <!-- ================================================= -->
+    <!-- 예산통제 수정 -->
+    <!-- ================================================= -->
+    <update id="updateHeader" 
+            parameterType="com.ocic.onerp.ma.budget.master.dto.request.BudgetCtrlRegistData">
+        /* com.ocic.onerp.ma.budget.master.mapper.BudgetCtrlRegistMapper.updateHeader : 예산통제 수정 */
+        UPDATE BG_CODE 
+        SET    OFFICE_ID        = #{data.officeId},
+               BG_CODE          = #{data.bgCode},
+               BG_DEPT          = #{data.bgDept},
+               BG_ACCT          = #{data.bgAcct},
+               BG_PROJECT       = #{data.bgProject},
+               BG_YEAR          = #{data.bgYear},
+               BG_PERIOD        = #{data.bgPeriod},
+               BG_CONTROL       = #{data.bgControl},
+               FORWARD_YN       = #{data.forwardYn},
+               PRIMARY_CHK      = #{data.primaryChk},
+               EXPENSE_YN       = #{data.expenseYn},
+               INVEST_YN        = #{data.investYn},
+               STATUS           = #{data.status},
+               ATTRIBUTE1       = #{data.attribute1},
+               ATTRIBUTE2       = #{data.attribute2},
+               ATTRIBUTE3       = #{data.attribute3},
+               LAST_UPDATED_BY  = #{data.lastUpdatedBy},
+               LAST_UPDATE_DATE = SYSDATE,
+               PROGRAM_ID       = #{data.programId},
+               TERMINAL_ID      = #{data.terminalId}
+        WHERE  BG_CODE_ID = #{data.bgCodeId}
+    </update>
+
+    <!-- ================================================= -->
+    <!-- 예산통제 삭제 -->
+    <!-- ================================================= -->
+    <delete id="deleteHeader" 
+            parameterType="com.ocic.onerp.ma.budget.master.dto.request.BudgetCtrlRegistData">
+        /* com.ocic.onerp.ma.budget.master.mapper.BudgetCtrlRegistMapper.deleteHeader : 예산통제 삭제 */
+        DELETE 
+        FROM   BG_CODE
+        WHERE  BG_CODE_ID = #{bgCodeId}
+    </delete>
+
+    <!-- ================================================= -->
+    <!-- 예산통제 시작 프로시저 호출 -->
+    <!-- ================================================= -->
+    <!-- ================================================= -->
+    <!-- 예산통제 시작 (Java Implementation) -->
+    <!-- ================================================= -->
+
+    <select id="selectBgCode" parameterType="long" resultType="com.ocic.onerp.ma.budget.master.dto.response.BudgetCtrlRegistBgCodeResponse">
+        /* com.ocic.onerp.ma.budget.master.mapper.BudgetCtrlRegistMapper.selectBgCode */
+        SELECT BG_CODE_ID       AS bgCodeId
+             , OFFICE_ID        AS officeId
+             , BG_CODE          AS bgCode
+             , BG_DEPT          AS bgDept
+             , BG_ACCT          AS bgAcct
+             , BG_PROJECT       AS bgProject
+             , BG_YEAR          AS bgYear
+             , BG_PERIOD        AS bgPeriod
+             , BG_CONTROL       AS bgControl
+             , FORWARD_YN       AS forwardYn
+             , PRIMARY_CHK      AS primaryChk
+             , EXPENSE_YN       AS expenseYn
+             , INVEST_YN        AS investYn
+             , STATUS           AS status
+             , ATTRIBUTE1       AS attribute1
+             , ATTRIBUTE2       AS attribute2
+             , ATTRIBUTE3       AS attribute3
+             , CREATED_BY       AS createdBy
+             , CREATION_DATE    AS creationDate
+             , LAST_UPDATED_BY  AS lastUpdatedBy
+             , LAST_UPDATE_DATE AS lastUpdateDate
+          FROM BG_CODE
+         WHERE BG_CODE_ID = #{ctlId}
+    </select>
+    
+    <update id="updateBgDetail">
+        /* com.ocic.onerp.ma.budget.master.mapper.BudgetCtrlRegistMapper.updateBgDetail */
+        UPDATE bg_detail d 
+           SET d.bg_code_id = (
+               SELECT b.bg_code_id 
+                 FROM bg_code b 
+                WHERE b.bg_code = d.bg_code 
+                  AND DECODE(b.invest_yn, 'Y', d.bg_year, b.bg_year) = d.bg_year
+           )
+         WHERE NVL(d.bg_code_id, 0) = 0
+    </update>
+
+    <delete id="deleteBgSummaryOrphans">
+        /* com.ocic.onerp.ma.budget.master.mapper.BudgetCtrlRegistMapper.deleteBgSummaryOrphans */
+        DELETE FROM bg_summary s
+         WHERE (s.office_id, s.bg_code, s.bg_year) NOT IN (
+               SELECT office_id, bg_code, bg_year FROM bg_code
+         )
+    </delete>
+
+    <delete id="deleteBgHistoryOrphans">
+        /* com.ocic.onerp.ma.budget.master.mapper.BudgetCtrlRegistMapper.deleteBgHistoryOrphans */
+        DELETE FROM bg_history s
+         WHERE (s.office_id, s.bg_code, s.bg_year) NOT IN (
+               SELECT office_id, bg_code, bg_year FROM bg_code
+         )
+    </delete>
+
+    <delete id="deleteBgSummaryByCtlId" parameterType="long">
+        /* com.ocic.onerp.ma.budget.master.mapper.BudgetCtrlRegistMapper.deleteBgSummaryByCtlId */
+        DELETE FROM bg_summary WHERE bg_code_id = #{ctlId}
+    </delete>
+
+    <delete id="deleteBgHistoryByCtlId" parameterType="long">
+        /* com.ocic.onerp.ma.budget.master.mapper.BudgetCtrlRegistMapper.deleteBgHistoryByCtlId */
+        DELETE FROM bg_history WHERE bg_code_id = #{ctlId} AND basic_upload = 'N'
+    </delete>
+
+    <insert id="insertBgSummary" parameterType="long">
+        /* com.ocic.onerp.ma.budget.master.mapper.BudgetCtrlRegistMapper.insertBgSummary */
+        INSERT INTO bg_summary (
+            office_id, bg_code, bg_year, 
+            bg_dept_p, bg_dept_c, bg_acct_p, bg_acct_c, bg_proj_p, bg_proj_c,
+            bg_dept_p_name, bg_dept_c_name, bg_acct_p_name, bg_acct_c_name, bg_proj_p_name, bg_proj_c_name,
+            expense_yn, invest_yn, bg_code_id
+        )
+        SELECT b.office_id,
+               b.bg_code,
+               b.bg_year,
+               d.parent_code        as bg_dept_p,
+               d.child_code         as bg_dept_c,
+               a.parent_code        as bg_acct_p,
+               a.child_code         as bg_acct_c,
+               p.parent_code        as bg_proj_p,
+               p.child_code         as bg_proj_c,
+               d.parent_name        as bg_dept_p_name,
+               d.child_name         as bg_dept_c_name,
+               a.parent_name        as bg_acct_p_name,
+               a.child_name         as bg_acct_c_name,
+               p.parent_name        as bg_proj_p_name,
+               p.parent_code        as bg_proj_c_name,
+               b.expense_yn         as expense_yn,
+               b.invest_yn          as invest_yn,
+               b.bg_code_id         as bg_code_id
+          FROM bg_code b,
+               bg_dept_hier_v d,
+               bg_acct_hier_v a,
+               bg_project_hier_v p
+         WHERE b.bg_code_id = #{ctlId}
+           AND b.bg_dept    = d.bg_ctl_name
+           AND b.bg_acct    = a.bg_ctl_name
+           AND b.bg_project = p.bg_ctl_name
+    </insert>
+
+    <insert id="insertBgHistoryFromView" parameterType="com.ocic.onerp.ma.budget.master.dto.request.BudgetCtrlRegistHistorySaveRequest">
+        /* com.ocic.onerp.ma.budget.master.mapper.BudgetCtrlRegistMapper.insertBgHistoryFromView */
+        INSERT INTO bg_history
+        SELECT *
+          FROM ${viewName} v
+         WHERE v.bg_code_id = #{ctlId}
+    </insert>
+
+    <update id="updateBgCodeStatus" parameterType="long">
+        /* com.ocic.onerp.ma.budget.master.mapper.BudgetCtrlRegistMapper.updateBgCodeStatus */
+        UPDATE bg_code 
+           SET status = 'Completed'
+         WHERE bg_code_id = #{ctlId}
+    </update>
+
+</mapper>
+

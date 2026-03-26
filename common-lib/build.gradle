@@ -1,0 +1,96 @@
+/*
+ * 프로젝트 명  : ONERP
+ * 파일 명     : build.gradle (common-lib)
+ * 설명        : common-lib 모듈의 빌드 스크립트 (순수 라이브러리 모듈)
+ * 변경이력    :
+ * - 2025.10.30 : ckkim (최초 작성)
+ */
+plugins {
+    id 'java-library'
+    id 'org.springframework.boot' // common-lib가 @Configuration 등을 사용하므로 필요
+    id 'io.spring.dependency-management'
+}
+
+// common-lib가 실행 가능한 Spring Boot 애플리케이션이 아님을 명시하여 '[boot]' 라벨 제거 및 일반 JAR로 빌드
+bootJar {
+    enabled = false // Spring Boot 실행 가능한 JAR 생성 비활성화
+}
+
+jar {
+    enabled = true // 일반 JAR 생성 활성화
+}
+
+dependencies {
+    // Lombok (코드 자동 생성) - @Slf4j, @Getter 등 사용을 위해 필수
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+
+    // Spring Boot Starter들 (common-lib 내 @Configuration, Service, Filter 등을 컴파일하고 DI받기 위해 필수)
+    implementation 'org.springframework.boot:spring-boot-starter' // 기본 Spring 컨텍스트, @Value 등
+    implementation 'org.springframework.boot:spring-boot-starter-security' // Spring Security 추상화 및 기능
+    implementation 'org.springframework.boot:spring-boot-starter-validation' // @Valid 사용
+    implementation 'org.springframework.boot:spring-boot-starter-webflux' // Reactor-Core, ServerHttpRequest 등 (Gateway 및 common 필터 사용)
+    implementation 'org.springframework.boot:spring-boot-starter-data-redis' // RedisConnectionFactory, RedisTemplate 등
+
+    // <<--- LocaleSettingFilter의 LocaleResolver 및 AcceptHeaderLocaleResolver를 위해 추가
+    implementation 'org.springframework.boot:spring-boot-starter-web' // Spring MVC 클래스 포함 (WebFlux와 혼용하여 필요)
+
+    // JWT 관련 의존성 (TokenProvider에서 공통으로 사용)
+    // 모든 JJWT 의존성을 'implementation'으로 변경하여 컴파일 시점에 모두 사용 가능하도록 강제
+    api 'io.jsonwebtoken:jjwt-api:0.12.5' // <<--- 모든 jjtw는 implementation으로
+    api 'io.jsonwebtoken:jjwt-impl:0.12.5'   // <<--- runtimeOnly -> implementation
+    api 'io.jsonwebtoken:jjwt-jackson:0.12.5' // <<--- runtimeOnly -> implementation
+
+    // MyBatis는 MessageMapper에서 공통으로 사용하므로 유지
+    api 'org.mybatis.spring.boot:mybatis-spring-boot-starter:3.0.3'
+
+    // Oracle JDBC 드라이버 (MyBatis에서 DB 연결에 사용)
+    runtimeOnly 'com.oracle.database.jdbc:ojdbc8'
+
+    // SHA-1 해싱을 위한 commons-codec (공통 유틸리티성)
+    implementation 'commons-codec:commons-codec:1.16.1'
+
+    // Jackson (JSON 직렬화/역직렬화) - 특히 Redis 직렬화, Java 8 날짜/시간 타입 처리에 사용됨
+    implementation 'com.fasterxml.jackson.core:jackson-databind'
+    implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310' // Java 8 Date/Time API 지원
+
+    // Servlet API (jakarta.servlet.FilterChain, HttpServletRequest, HttpServletResponse 등 필터 관련 클래스 사용을 위해 필수)
+    api 'jakarta.servlet:jakarta.servlet-api:6.0.0' // <<--- Spring Boot 3.x에 맞는 버전
+
+    // Hikaricp (DB Connection Pool)
+    implementation 'com.zaxxer:HikariCP:5.0.1'
+
+    implementation 'org.springframework:spring-tx' // @Transactional 사용 위함
+    implementation 'org.springframework:spring-web' // WebMvcLinkBuilder, MimeTypeUtils 등
+
+    implementation 'io.swagger.core.v3:swagger-annotations:2.2.21'
+    // SpringDoc OpenAPI (API 자동 등록을 위해 필요 - 선택적)
+    // OpenAPI 모델 클래스 사용을 위해 필요
+    implementation('org.springdoc:springdoc-openapi-starter-webmvc-api:2.5.0') {
+      exclude group: 'org.springframework.boot', module: 'spring-boot-starter-web'
+    }
+    implementation 'jakarta.validation:jakarta.validation-api:3.0.2'
+    implementation 'com.github.pagehelper:pagehelper-spring-boot-starter:2.1.0'
+
+    // JCL(Jakarta Commons Logging) 대신 SLF4J를 사용하도록 강제 (Spring Boot 의존성 충돌 방지)
+    // common-lib가 순수 라이브러리이므로 Spring Boot의 자동 구성에 의존하기보다 명확하게 로깅 라이브러리를 지정
+    // spring-boot-starter에 spring-boot-starter-logging이 있으나, 다른 모듈과 호환성 위해 명시적 exclude
+    implementation 'org.slf4j:jcl-over-slf4j:2.0.7' // <<--- Spring 6 / Boot 3에 맞는 버전 사용 (spring-jcl 대체)
+
+    // Logback JSON 인코더 (구조화된 로그 출력)
+    api 'net.logstash.logback:logstash-logback-encoder:7.4'
+
+    // Prometheus Micrometer (메트릭 수집 및 분산 추적)
+    api 'io.micrometer:micrometer-core:1.12.0'
+    api 'io.micrometer:micrometer-registry-prometheus:1.12.0'
+    api 'io.micrometer:micrometer-tracing-bridge-brave:1.2.0' // Baggage & Tracing 전파용
+
+    // Spring Boot Mail (메일 발송 기능 - 공통으로 사용)
+    api 'org.springframework.boot:spring-boot-starter-mail'
+
+    configurations {
+        all {
+            exclude group: 'commons-logging', module: 'commons-logging'
+        }
+    }
+}

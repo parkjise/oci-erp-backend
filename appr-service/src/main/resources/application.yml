@@ -1,0 +1,154 @@
+server:
+  port: 8085
+
+spring:
+  # 메일 서버 설정
+  mail:
+    host: ${MAIL_HOST:203.233.22.30}
+    port: ${MAIL_PORT:25}
+    username: ${MAIL_USERNAME:admin@ocic.co.kr}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: false
+          starttls:
+            enable: false
+          connectiontimeout: 5000
+          timeout: 3000
+          writetimeout: 5000
+
+  application:
+    name: appr-service
+  profiles:
+    active: local
+
+  # 데이터소스 설정: MyBatis 및 common-lib의 JPA가 사용할 단일 데이터소스
+  datasource:
+    driver-class-name: oracle.jdbc.OracleDriver
+    url: ${DB_URL:jdbc:oracle:thin:@localhost:1521:XE}
+    username: ${DB_USER:}
+    password: ${DB_PASS:}
+
+  # Redis 설정
+  data:
+    redis:
+      port: 6379
+
+  # 파일 업로드 크기 제한
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 100MB
+
+# MyBatis 설정
+mybatis:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+    jdbc-type-for-null: VARCHAR
+
+# MyBatis PageHelper 설정
+pagehelper:
+  helper-dialect: oracle
+  reasonable: true
+  support-methods-arguments: true
+  params: pageNum=pageNum;pageSize=pageSize;count=countSql
+
+# Gateway URL
+gateway:
+  url: http://localhost:8081
+
+# Frontend URL (결재상세 링크용)
+app:
+  frontend-url: ${APP_FRONTEND_URL:http://localhost:5174}
+
+# JWT 설정 (common-lib 호환)
+jwt:
+  secret: ${JWT_SECRET:}
+  accessTokenExpiration: ${JWT_ACCESS_TOKEN_EXPIRATION:3600000}
+  refreshTokenExpiration: ${JWT_REFRESH_TOKEN_EXPIRATION:2592000000}
+
+# Swagger 설정
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    operationsSorter: alpha
+    tagsSorter: alpha
+  api-docs:
+    path: /v3/api-docs
+
+# Logging 설정
+logging:
+  level:
+    root: INFO
+    com.ocic.onerp: INFO
+  file:
+    name: logs/app.log
+  logback:
+    config-file: classpath:logback-spring.xml
+
+# Actuator 설정
+management:
+  tracing:
+    baggage:
+      remote-fields:
+        - x-user-id
+        - x-dept-id
+        - x-office-id
+        - authorization
+      correlation:
+        fields:
+          - x-user-id
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus,metrics,info
+  endpoint:
+    health:
+      show-details: always
+    prometheus:
+      enabled: true
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 전자결재 후처리(Post-Process) 설정
+# 결재 완료(COMPLETED=3 / RECEIVER_COMPLETED=7) 시 각 업무 서비스 콜백 URL 매핑
+# formId(Integer) → 콜백 URL(String)
+# ─────────────────────────────────────────────────────────────────────────────
+approval:
+  post-process:
+    endpoints:
+      # ── HR 업무 ──────────────────────────────────────────────────────────────
+      47: "${FCM_SERVICE_URL:http://localhost:8084}/com/approval/callback"  # 휴가신청
+      52: "${FCM_SERVICE_URL:http://localhost:8084}/com/approval/callback"  # 근무계획변경
+      # ── 회계/구매 업무 ────────────────────────────────────────────────────────
+      8:  "${FCM_SERVICE_URL:http://localhost:8084}/com/approval/callback"  # 지출결의
+      9:  "${FCM_SERVICE_URL:http://localhost:8084}/com/approval/callback"  # 구매요청
+      43: "${FCM_SERVICE_URL:http://localhost:8084}/com/approval/callback"  # 지급처리(건별)
+      61: "${FCM_SERVICE_URL:http://localhost:8084}/com/approval/callback"  # 지급처리(일괄)
+      62: "${FCM_SERVICE_URL:http://localhost:8084}/com/approval/callback"  # 법인카드 지출결의1
+      63: "${FCM_SERVICE_URL:http://localhost:8084}/com/approval/callback"  # 법인카드 지출결의2
+      16: "${FCM_SERVICE_URL:http://localhost:8084}/com/approval/callback"  # 매출전표
+      7:  "${FCM_SERVICE_URL:http://localhost:8084}/com/approval/callback"  # 매출 interface
+      58: "${FCM_SERVICE_URL:http://localhost:8084}/com/approval/callback"  # 매출확정 Credit
+      31: "${FCM_SERVICE_URL:http://localhost:8084}/com/approval/callback"  # 법인카드 거래처
+      # ── TR 업무 ──────────────────────────────────────────────────────────────
+      28: "${FCM_SERVICE_URL:http://localhost:8084}/com/approval/callback"  # TR 담보 승인
+      29: "${FCM_SERVICE_URL:http://localhost:8084}/com/approval/callback"  # TR 담보 반환
+      30: "${FCM_SERVICE_URL:http://localhost:8084}/com/approval/callback"  # TR 투자계획
+      32: "${FCM_SERVICE_URL:http://localhost:8084}/com/approval/callback"  # TR 계좌번호 변경
+      35: "${FCM_SERVICE_URL:http://localhost:8084}/com/approval/callback"  # TR 슬립(출금)
+      37: "${FCM_SERVICE_URL:http://localhost:8084}/com/approval/callback"  # TR 슬립(입금)
+      38: "${FCM_SERVICE_URL:http://localhost:8084}/com/approval/callback"  # TR 슬립(대체)
+      39: "${FCM_SERVICE_URL:http://localhost:8084}/com/approval/callback"  # TR 내용증명
+      40: "${FCM_SERVICE_URL:http://localhost:8084}/com/approval/callback"  # L/C 협조전
+      # ── 시스템/기타 ───────────────────────────────────────────────────────────
+      42: "${FCM_SERVICE_URL:http://localhost:8084}/com/approval/callback"  # 권한신청
+      3:  "${FCM_SERVICE_URL:http://localhost:8084}/com/approval/callback"  # 생산(WIP)

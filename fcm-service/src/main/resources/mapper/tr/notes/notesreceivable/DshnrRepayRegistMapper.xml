@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.tr.notes.notesreceivable.mapper.DshnrRepayRegistMapper">
+
+    <select id="selectLeftList"
+        resultType="com.ocic.onerp.tr.notes.notesreceivable.dto.DshnrRepayRegistLeftResponse"
+        parameterType="com.ocic.onerp.tr.notes.notesreceivable.dto.DshnrRepayRegistSearchRequest">
+        /* com.ocic.onerp.tr.notes.notesreceivable.mapper.DshnrRepayRegistMapper.selectLeftList */
+        SELECT
+             TO_CHAR(A.NOTE_RECEIVABLE_ID) AS ID
+            ,A.NOTE_RECEIVABLE_ID AS NOTE_ID
+            ,A.NOTE_RECEIVABLE_NUMBER AS NOTE_NO
+            ,A.NOTE_RECEIVABLE_STATUS AS STATUS
+            ,NVL(A.AMOUNT, 0) AS DISHONOR_AMT
+            ,NVL(C.REPAY_AMOUNT, 0) AS REPAY_AMT_SUM
+            ,NVL(A.AMOUNT, 0) - NVL(C.REPAY_AMOUNT, 0) AS UNPAID_AMT
+        FROM CTR_NOTE_RECEIVABLE A
+            ,CD_CUSTOMER B
+            ,CTR_NOTE_RECEIVABLE_HISTORY HST
+            ,(
+                SELECT NOTE_RECEIVABLE_ID, SUM(REPAY_AMOUNT) AS REPAY_AMOUNT
+                FROM CTR_NOTE_REPAYMENT
+                GROUP BY NOTE_RECEIVABLE_ID
+            ) C
+        WHERE A.OFFICE_ID = B.OFFICE_ID(+)
+          AND A.CUSTNO = B.CUSTNO(+)
+          AND A.OFFICE_ID = #{asOfficeId}
+          AND HST.NOTE_RECEIVABLE_STATUS = UNISTR('\BD80\B3C4')
+          AND A.NOTE_RECEIVABLE_ID = HST.NOTE_RECEIVABLE_ID(+)
+          AND A.NOTE_RECEIVABLE_ID = C.NOTE_RECEIVABLE_ID(+)
+          AND NVL(A.NOTE_RECEIVABLE_NUMBER, 'X') LIKE '%' || #{asNoteNo} || '%'
+          AND HST.NOTE_HISTORY_DATE BETWEEN TO_DATE(#{asDishonorYmFr} || '01', 'YYYYMMDD')
+                                        AND LAST_DAY(TO_DATE(#{asDishonorYmTo} || '01', 'YYYYMMDD'))
+          AND NVL(A.CUSTNO, 'X') LIKE #{asCustno}
+        ORDER BY A.NOTE_RECEIVABLE_NUMBER
+    </select>
+
+    <select id="selectRightList"
+        resultType="com.ocic.onerp.tr.notes.notesreceivable.dto.DshnrRepayRegistRightResponse">
+        /* com.ocic.onerp.tr.notes.notesreceivable.mapper.DshnrRepayRegistMapper.selectRightList */
+        SELECT
+             TO_CHAR(A.NOTE_REPAY_ID) AS ID
+            ,NULL AS ROW_STATUS
+            ,TO_CHAR(A.NOTE_REPAY_DATE, 'YYYY-MM-DD') AS REPAY_DATE
+            ,A.ACCT_TYPE AS REPAY_TYPE
+            ,A.ACCT_CODE AS ACCOUNT_CODE
+            ,APPS.F_GET_ACC_NAME(A.OFFICE_ID, A.ACCT_CODE) AS ACCOUNT_NAME
+            ,A.ATTRIBUTE1 AS BANK
+            ,A.ATTRIBUTE2 AS ACCOUNT_NO
+            ,NVL(A.REPAY_AMOUNT, 0) AS REPAY_AMT
+            ,A.NOTE_RECEIVABLE_ID AS NOTE_ID
+            ,A.REMARK
+            ,APPS.F_GET_TR_SLIP_NO(A.TRANS_ID) AS GL_SLIP_NO
+            ,APPS.F_GET_GL_SLIP_POST(A.TRANS_ID) AS POSTED_YN
+            ,A.TRANS_ID AS SLIP_ID
+            ,A.NOTE_REPAY_ID
+        FROM CTR_NOTE_REPAYMENT_ALL_V A
+        WHERE A.NOTE_RECEIVABLE_ID = #{asNoteReceivableId}
+        ORDER BY A.NOTE_REPAY_NUM
+    </select>
+
+    <select id="selectNextNoteRepayId" resultType="java.lang.Long">
+        /* com.ocic.onerp.tr.notes.notesreceivable.mapper.DshnrRepayRegistMapper.selectNextNoteRepayId */
+        SELECT ACCT.CTR_NOTE_REPAYMENT_S.NEXTVAL
+        FROM DUAL
+    </select>
+
+    <insert id="insertRepay">
+        /* com.ocic.onerp.tr.notes.notesreceivable.mapper.DshnrRepayRegistMapper.insertRepay */
+        INSERT INTO CTR_NOTE_REPAYMENT
+        (
+            NOTE_REPAY_ID,
+            NOTE_RECEIVABLE_ID,
+            NOTE_REPAY_NUM,
+            LAST_UPDATE_DATE,
+            LAST_UPDATED_BY,
+            LAST_UPDATE_LOGIN,
+            OFFICE_ID,
+            CREATION_DATE,
+            CREATED_BY,
+            NOTE_REPAY_DATE,
+            ACCT_TYPE,
+            ACCT_CODE,
+            REPAY_AMOUNT,
+            REPAY_AMOUNT_F,
+            REMARK,
+            ORG_ID,
+            CURRENCY,
+            EX_TYPE,
+            EX_RATE,
+            DVS,
+            ATTRIBUTE1,
+            ATTRIBUTE2
+        )
+        SELECT
+             #{item.noteRepayId},
+             #{noteReceivableId},
+             NVL((SELECT MAX(R.NOTE_REPAY_NUM) + 1 FROM CTR_NOTE_REPAYMENT R WHERE R.NOTE_RECEIVABLE_ID = #{noteReceivableId}), 1),
+             CURRENT_TIMESTAMP,
+             #{currentUser},
+             #{currentUser},
+             #{officeId},
+             CURRENT_TIMESTAMP,
+             #{currentUser},
+             TO_DATE(#{item.repayDate}, 'YYYY-MM-DD'),
+             #{item.repayType},
+             #{item.accountCode},
+             NVL(#{item.repayAmt}, 0),
+             NVL(#{item.repayAmt}, 0),
+             #{item.remark},
+             NR.ORG_ID,
+             NR.CURRENCY,
+             NVL(NR.EX_TYPE, 'User'),
+             NVL(NR.EX_RATE, 1),
+             NR.DVS,
+             #{item.bank},
+             #{item.accountNo}
+        FROM CTR_NOTE_RECEIVABLE NR
+        WHERE NR.NOTE_RECEIVABLE_ID = #{noteReceivableId}
+    </insert>
+
+    <update id="updateRepay">
+        /* com.ocic.onerp.tr.notes.notesreceivable.mapper.DshnrRepayRegistMapper.updateRepay */
+        UPDATE CTR_NOTE_REPAYMENT
+        SET
+             NOTE_REPAY_DATE = TO_DATE(#{item.repayDate}, 'YYYY-MM-DD')
+            ,ACCT_TYPE = #{item.repayType}
+            ,ACCT_CODE = #{item.accountCode}
+            ,REPAY_AMOUNT = NVL(#{item.repayAmt}, 0)
+            ,REPAY_AMOUNT_F = NVL(#{item.repayAmt}, 0)
+            ,REMARK = #{item.remark}
+            ,ATTRIBUTE1 = #{item.bank}
+            ,ATTRIBUTE2 = #{item.accountNo}
+            ,LAST_UPDATE_DATE = CURRENT_TIMESTAMP
+            ,LAST_UPDATED_BY = #{currentUser}
+            ,LAST_UPDATE_LOGIN = #{currentUser}
+        WHERE NOTE_REPAY_ID = #{item.noteRepayId}
+    </update>
+
+    <delete id="deleteRepay">
+        /* com.ocic.onerp.tr.notes.notesreceivable.mapper.DshnrRepayRegistMapper.deleteRepay */
+        DELETE FROM CTR_NOTE_REPAYMENT
+        WHERE NOTE_REPAY_ID = #{noteRepayId}
+    </delete>
+
+    <update id="updateNoteReceivableStatus">
+        /* com.ocic.onerp.tr.notes.notesreceivable.mapper.DshnrRepayRegistMapper.updateNoteReceivableStatus */
+        UPDATE ACCT.CTR_NOTE_RECEIVABLE R
+        SET R.NOTE_RECEIVABLE_STATUS =
+            (
+                CASE
+                    WHEN EXISTS (
+                        SELECT 1
+                        FROM ACCT.CTR_NOTE_REPAYMENT P
+                        WHERE P.NOTE_RECEIVABLE_ID = #{noteReceivableId}
+                    ) THEN UNISTR('\BD80\B3C4\BCC0\C81C')
+                    ELSE UNISTR('\BD80\B3C4')
+                END
+            )
+        WHERE R.NOTE_RECEIVABLE_ID = #{noteReceivableId}
+    </update>
+
+</mapper>

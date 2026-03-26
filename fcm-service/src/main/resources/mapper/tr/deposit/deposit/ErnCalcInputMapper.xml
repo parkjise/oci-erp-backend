@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+    수익률재계산 입력 - Mapper XML
+    AS-IS Ref: d_tr_ba204e0_1.srd (dw_1 SELECT), d_tr_ba204e0_2.srd (dw_2 SELECT/UPDATE)
+-->
+<mapper namespace="com.ocic.onerp.tr.deposit.deposit.mapper.ErnCalcInputMapper">
+
+    <!-- 1. 목록 조회 (w_slip_id IS NULL인 건만) -->
+    <!-- AS-IS: d_tr_ba204e0_1.srd dw_1 SELECT, bank_code_d 기준 필터링 -->
+    <select id="selectList"
+            parameterType="com.ocic.onerp.tr.deposit.deposit.dto.request.ErnCalcInputSearchRequest"
+            resultType="com.ocic.onerp.tr.deposit.deposit.dto.response.ErnCalcInputListResponse"
+            fetchSize="1000">
+        /* com.ocic.onerp.tr.deposit.deposit.mapper.ErnCalcInputMapper.selectList : 수익률재계산 목록 조회 */
+        SELECT  DEPOSIT_ID                                  AS depositId
+               ,BANK_CODE                                   AS bankCode
+               ,BANK_NAME                                   AS bankName
+               ,BANK_RGN_NAME                               AS bankRgnName
+               ,ACC_NBR_CODE                                AS accNbrCode
+               ,ACC_NBR_NAME                                AS accNbrName
+               ,BK_GUBUN                                    AS bkGubun
+               ,TERMS                                       AS terms
+               ,TO_CHAR(DEPOSIT_DATE, 'YYYYMMDD')           AS depositDate
+               ,TO_CHAR(WITHDRAWAL_DATE, 'YYYYMMDD')        AS withdrawalDate
+               ,ORIGIN_AMT                                  AS originAmt
+               ,ACCTED_ORIGIN_AMT                           AS acctedOriginAmt
+               ,DAYS                                        AS days
+               ,MNUMBER                                     AS mnumber
+               ,PROFIT_AMT                                  AS profitAmt
+               ,CAL_PROFIT_RATE                             AS calProfitRate
+               ,STANDARD_PROFIT_RATE                        AS standardProfitRate
+               ,STANDARD_PROFIT_AMT                         AS standardProfitAmt
+               ,TAX_AMT                                     AS taxAmt
+               ,LOCAL_TAX_AMT                               AS localTaxAmt
+               ,COMPLETE_YN                                 AS completeYn
+               ,D_SLIP_ID                                   AS dSlipId
+               ,W_SLIP_ID                                   AS wSlipId
+               ,CURR_UNIT                                   AS currUnit
+               ,EXCHG_RATE                                  AS exchgRate
+               ,ACC_NBR_NAME_D                              AS accNbrNameD
+               ,ACC_CODE_D                                  AS accCodeD
+               ,EAT_KEY                                     AS eatKey
+          FROM  CTR_DEPOSIT
+         WHERE  OFFICE_ID = #{officeId}
+           AND  W_SLIP_ID IS NULL
+        <if test="bankCode != null and bankCode != ''">
+           AND  NVL(BANK_CODE_D, 'z') LIKE #{bankCode}
+        </if>
+        <if test="bkGubun != null and bkGubun != ''">
+           AND  NVL(BK_GUBUN, 'z') LIKE #{bkGubun}
+        </if>
+           AND  (
+                    (#{dateType} = 'D' AND TO_CHAR(DEPOSIT_DATE, 'YYYYMMDD') BETWEEN #{dateFr} AND #{dateTo})
+                 OR (#{dateType} = 'W' AND TO_CHAR(WITHDRAWAL_DATE, 'YYYYMMDD') BETWEEN #{dateFr} AND #{dateTo})
+                )
+         ORDER BY DEPOSIT_DATE ASC, DEPOSIT_ID ASC
+    </select>
+
+    <!-- 2. 상세 조회 (deposit_id 기준) -->
+    <!-- AS-IS: d_tr_ba204e0_2.srd dw_2 SELECT -->
+    <select id="selectDetail"
+            resultType="com.ocic.onerp.tr.deposit.deposit.dto.response.ErnCalcInputDetailResponse"
+            fetchSize="1000">
+        /* com.ocic.onerp.tr.deposit.deposit.mapper.ErnCalcInputMapper.selectDetail : 수익률재계산 상세 조회 */
+        SELECT  DEPOSIT_ID                                  AS depositId
+               ,BANK_CODE                                   AS bankCode
+               ,BANK_NAME                                   AS bankName
+               ,BANK_RGN_NAME                               AS bankRgnName
+               ,ACC_NBR_CODE                                AS accNbrCode
+               ,ACC_NBR_NAME                                AS accNbrName
+               ,BK_GUBUN                                    AS bkGubun
+               ,ACC_CODE                                    AS accCode
+               ,TERMS                                       AS terms
+               ,TO_CHAR(DEPOSIT_DATE, 'YYYYMMDD')           AS depositDate
+               ,TO_CHAR(WITHDRAWAL_DATE, 'YYYYMMDD')        AS withdrawalDate
+               ,ORIGIN_AMT                                  AS originAmt
+               ,ACCTED_ORIGIN_AMT                           AS acctedOriginAmt
+               ,DAYS                                        AS days
+               ,MNUMBER                                     AS mnumber
+               ,PROFIT_AMT                                  AS profitAmt
+               ,CAL_PROFIT_RATE                             AS calProfitRate
+               ,STANDARD_PROFIT_RATE                        AS standardProfitRate
+               ,STANDARD_PROFIT_AMT                         AS standardProfitAmt
+               ,TAX_AMT                                     AS taxAmt
+               ,LOCAL_TAX_AMT                               AS localTaxAmt
+               ,COMPLETE_YN                                 AS completeYn
+               ,D_SLIP_ID                                   AS dSlipId
+               ,W_SLIP_ID                                   AS wSlipId
+               ,CURR_UNIT                                   AS currUnit
+               ,EXCHG_RATE                                  AS exchgRate
+               ,BANK_CODE_D                                 AS bankCodeD
+               ,BANK_NAME_D                                 AS bankNameD
+               ,ACC_NBR_CODE_D                              AS accNbrCodeD
+               ,ACC_NBR_NAME_D                              AS accNbrNameD
+               ,ACC_CODE_D                                  AS accCodeD
+               ,TO_CHAR(EXCHG_DATE, 'YYYYMMDD')             AS exchgDate
+               ,GAIN_LOSS                                   AS gainLoss
+               ,GAIN_LOSS_FR                                AS gainLossFr
+               ,EXCHG_RATE_D                                AS exchgRateD
+               ,TO_CHAR(DECODE(ATTRIBUTE4, NULL, WITHDRAWAL_DATE,
+                        TO_DATE(ATTRIBUTE4, 'YYYYMMDD')), 'YYYYMMDD') AS attribute4D
+               ,ATTRIBUTE8                                  AS attribute8
+               ,F_GET_ACC_NAME(OFFICE_ID, ACC_CODE_D)       AS accCodeNameD
+               ,EAT_KEY                                     AS eatKey
+          FROM  CTR_DEPOSIT
+         WHERE  DEPOSIT_ID = #{depositId}
+    </select>
+
+    <!-- 3. 상세 저장 (편집 가능 필드만 UPDATE) -->
+    <!-- AS-IS: d_tr_ba204e0_2.srd dw_2 UPDATE (update=yes 컬럼만) -->
+    <update id="updateDetail">
+        /* com.ocic.onerp.tr.deposit.deposit.mapper.ErnCalcInputMapper.updateDetail : 수익률재계산 상세 저장 */
+        UPDATE CTR_DEPOSIT
+           SET WITHDRAWAL_DATE  = TO_DATE(#{withdrawalDate}, 'YYYYMMDD')
+              ,DAYS             = #{days}
+              ,MNUMBER          = #{mnumber}
+              ,PROFIT_AMT       = #{profitAmt}
+              ,CAL_PROFIT_RATE  = #{calProfitRate}
+              ,TAX_AMT          = #{taxAmt}
+              ,LOCAL_TAX_AMT    = #{localTaxAmt}
+              ,GAIN_LOSS        = #{gainLoss}
+              ,GAIN_LOSS_FR     = #{gainLossFr}
+              ,EXCHG_RATE_D     = #{exchgRateD}
+              ,ACC_CODE_D       = #{accCodeD}
+              ,ATTRIBUTE4       = #{attribute4}
+              ,LAST_UPDATE_DATE = SYSDATE
+              ,LAST_UPDATED_BY  = #{userId}
+              ,PROGRAM_ID       = #{programId}
+              ,TERMINAL_ID      = #{terminalId}
+         WHERE DEPOSIT_ID = #{depositId}
+    </update>
+
+</mapper>

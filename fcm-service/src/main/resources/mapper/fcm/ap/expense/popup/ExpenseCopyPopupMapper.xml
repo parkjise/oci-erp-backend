@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+ * 프로젝트 명  : ONERP
+ * 파일 명     : ExpenseCopyPopupMapper.xml (fcm-service)
+ * 설명        : 지출결의 복사 팝업 Mapper XML
+ * 변경이력    :
+ * - 2026.01.30 : LeeSangChan (최초 작성)
+ -->
+<mapper namespace="com.ocic.onerp.fcm.ap.expense.popup.mapper.ExpenseCopyPopupMapper">
+
+  <!-- 전표 복사 가능 여부 체크 -->
+  <select id="selectCopyableStatus" parameterType="map" resultType="map">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.ExpenseCopyPopupMapper.selectCopyableStatus : 전표 복사 가능 여부 체크 */
+        SELECT VNDR_DEPT
+             , PAY_CERT_EXPTN_SRC
+          FROM ACPAYCTFH
+         WHERE MK_OFFICE_ID       = #{mkOfficeId}
+           AND MK_DEPT_PAY_CERTF  = #{mkDeptPayCertf}
+           AND MK_DATE_PAY_CERTF  = #{mkDatePayCertf}
+           AND SER_PAY_CERTF      = #{serPayCertf}
+  </select>
+
+  <!-- 다음 일련번호 조회 -->
+  <select id="selectApInvoiceNextSer" parameterType="string" resultType="int">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.ExpenseCopyPopupMapper.selectApInvoiceNextSer : 다음 일련번호 조회 */
+        SELECT F_GET_AP_INV_NEXT_SER(#{glDate}) FROM DUAL
+  </select>
+
+  <!-- 다음 인보이스 ID 조회 -->
+  <select id="selectNextInvoiceId" resultType="string">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.ExpenseCopyPopupMapper.selectNextInvoiceId : 다음 인보이스 ID 조회 */
+        SELECT TO_CHAR(ACPAYCTFH_S.NEXTVAL) FROM DUAL
+  </select>
+
+  <!-- 헤더 복사 및 생성 -->
+  <insert id="insertHeaderFromOriginal" parameterType="map">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.ExpenseCopyPopupMapper.insertHeaderFromOriginal : 헤더 복사 및 생성 */
+        INSERT INTO ACPAYCTFH (
+            INVOICE_ID, MK_OFFICE_ID, MK_DEPT_PAY_CERTF, MK_DATE_PAY_CERTF, SER_PAY_CERTF
+          , DVS, REQ_PER, PAY_HOPE_DATE, PAY_HOPE_MATU_DATE, PAY_HOPE_MTHD, CST_PAY_MTHD
+          , PAY_RSLN_KIND, REM_VNDR, CUSTNO, MGMT_NBR, EXCHG_RATE, ACC_CODE
+          , REQ_AMT, CURR_UNIT, FRGN_CURR_AMT, PAY_CERT_EXPTN_SRC, PAY_SITE_DEPT, VNDR_DEPT
+          , COST_CODE, ITEM_CODE, CASH_FLOW_CODE, ORG_ID, MAKE_USER_ID, USER_ID, WRK_DATE
+          , EXCHANGE_RATE_TYPE, EXCHANGE_RATE, EXCHANGE_DATE, DESCRIPTION
+          , TAX_CODE, PAYMENT_TERMS, INVOICE_NO, GL_DATE, STATUS, PAY_CUS_CDE, PSSN_DEPT
+          , ATTRIBUTE1, ATTRIBUTE2, CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE
+          , ATTRIBUTE3, ATTRIBUTE4, ATTRIBUTE5, ATTRIBUTE6, ATTRIBUTE7, ATTRIBUTE8, ATTRIBUTE9, ATTRIBUTE10
+        )
+        SELECT 
+            #{invoiceId}, #{officeId}, #{dept}, #{glDate}, #{ser}
+          , DVS, #{userId}, TO_DATE(#{payHopeDate}, 'YYYYMMDD'), PAY_HOPE_MATU_DATE, PAY_HOPE_MTHD, CST_PAY_MTHD
+          , PAY_RSLN_KIND, REM_VNDR, #{custNo}, MGMT_NBR, EXCHG_RATE, ACC_CODE
+          , REQ_AMT, CURR_UNIT, FRGN_CURR_AMT, NULL, PAY_SITE_DEPT, NULL -- PAY_CERT_EXPTN_SRC, VNDR_DEPT 초기화
+          , COST_CODE, ITEM_CODE, CASH_FLOW_CODE, ORG_ID, #{userId}, #{userId}, SYSDATE
+          , 'USER', EXCHANGE_RATE, TO_DATE(#{glDate}, 'YYYYMMDD'), #{description}
+          , TAX_CODE, PAYMENT_TERMS, #{invoiceNo}, TO_DATE(#{glDate}, 'YYYYMMDD'), 'N0', #{custNo}, #{dept}
+          , NULL, #{dept}, #{userId}, SYSDATE, #{userId}, SYSDATE
+          , ATTRIBUTE3, ATTRIBUTE4, ATTRIBUTE5, ATTRIBUTE6, ATTRIBUTE7, ATTRIBUTE8, ATTRIBUTE9, ATTRIBUTE10
+        FROM ACPAYCTFH
+        WHERE MK_OFFICE_ID       = #{officeId}
+          AND MK_DEPT_PAY_CERTF  = #{oriMkDept}
+          AND MK_DATE_PAY_CERTF  = #{oriGlDate}
+          AND SER_PAY_CERTF      = #{oriSeq}
+  </insert>
+
+  <!-- 상세 복사 및 생성 -->
+  <insert id="insertDetailFromOriginal" parameterType="map">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.ExpenseCopyPopupMapper.insertDetailFromOriginal : 상세 복사 및 생성 */
+        INSERT INTO ACPAYCTFD (
+            INVOICE_ID, INVOICE_LINE_ID, MK_OFFICE_ID, MK_DEPT_PAY_CERTF, MK_DATE_PAY_CERTF, SER_PAY_CERTF, SEQ_PAY_CERTF
+          , DR_CR_TYPE, OPT_NUM, ACC_CODE, BDGT_CODE, OCCUR_AMT, FRGN_CURR_AMT, REM, DVS, PSSN_DEPT
+          , ACC_MGMT_NBR1_TYPE, ACC_MGMT_NBR1, ACC_MGMT_NBR2_TYPE, ACC_MGMT_NBR2, ACC_MGMT_NBR3_TYPE, ACC_MGMT_NBR3
+          , FUND_ICM_EXPN_CODE, REL_CO_CODE, OCCUR_DATE, MATUR_DATE, UNIT, EXCHG_RATE, ACC_REL_AMT
+          , VAT_WTH_TAX_TYPE, TAX_AFFR_VNDR, ENT_EXPN_YN, BDGT_LIMIT_YN, COST_CODE, FIN_GDS_GRP_CODE
+          , HOPE_MATUR_DATE, CASH_FLOW_CODE, ORG_ID, MAKE_USER_ID, USER_ID, WRK_DATE
+          , TAX_TYPE, TAX_AMT, INVOICE_QTY, ASSET_YN, GL_DATE, CURRENCY
+          , CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE
+          , ATTRIBUTE1, ATTRIBUTE2, ATTRIBUTE3, ATTRIBUTE4, ATTRIBUTE5, ATTRIBUTE6, ATTRIBUTE7, ATTRIBUTE8, ATTRIBUTE9, ATTRIBUTE10
+        )
+        SELECT 
+            #{invoiceId}, ACPAYCTFD_S.NEXTVAL, #{officeId}, #{dept}, #{glDate}, #{ser}, SEQ_PAY_CERTF
+          , DR_CR_TYPE, NULL, ACC_CODE, BDGT_CODE, OCCUR_AMT, FRGN_CURR_AMT, REPLACE(REM, #{oriDescription}, #{description}), DVS, #{dept}
+          , ACC_MGMT_NBR1_TYPE, ACC_MGMT_NBR1, ACC_MGMT_NBR2_TYPE, ACC_MGMT_NBR2, ACC_MGMT_NBR3_TYPE, ACC_MGMT_NBR3
+          , FUND_ICM_EXPN_CODE, REL_CO_CODE, OCCUR_DATE, MATUR_DATE, UNIT, EXCHG_RATE, ACC_REL_AMT
+          , VAT_WTH_TAX_TYPE, TAX_AFFR_VNDR, ENT_EXPN_YN, BDGT_LIMIT_YN, COST_CODE, FIN_GDS_GRP_CODE
+          , HOPE_MATUR_DATE, CASH_FLOW_CODE, ORG_ID, #{userId}, #{userId}, SYSDATE
+          , TAX_TYPE, TAX_AMT, INVOICE_QTY, ASSET_YN, TO_DATE(#{glDate}, 'YYYYMMDD'), CURRENCY
+          , #{userId}, SYSDATE, #{userId}, SYSDATE
+          , ATTRIBUTE1, ATTRIBUTE2, ATTRIBUTE3, ATTRIBUTE4, ATTRIBUTE5, ATTRIBUTE6, ATTRIBUTE7, ATTRIBUTE8, ATTRIBUTE9, ATTRIBUTE10
+        FROM ACPAYCTFD
+        WHERE MK_OFFICE_ID       = #{officeId}
+          AND MK_DEPT_PAY_CERTF  = #{oriMkDept}
+          AND MK_DATE_PAY_CERTF  = #{oriGlDate}
+          AND SER_PAY_CERTF      = #{oriSeq}
+          AND COALESCE(IN_CODE, ' ') != 'APPLY'
+  </insert>
+
+  <!-- 부가세 복사 및 생성 -->
+  <insert id="insertVatFromOriginal" parameterType="map">
+        /* com.ocic.onerp.fcm.ap.expense.popup.mapper.ExpenseCopyPopupMapper.insertVatFromOriginal : 부가세 복사 및 생성 */
+        INSERT INTO ACVAT (
+            INVOICE_ID, INVOICE_LINE_ID, MK_OFFICE_ID, MK_DEPT_PAY_CERTF, MK_DATE_PAY_CERTF, SER_PAY_CERTF, SEQ_PAY_CERTF
+          , DR_CR_TYPE, REL_ACC_CODE, REL_ACC_SUB_CODE, REL_VALUE, VAT, BILL_PSSN_DEPT, CUSTNO, VAT_NUMBER
+          , FIRM_NAME, CNT_BIL_ISSUE_DATE, VAT_TYPE, ORG_ID, USER_ID, ELEC_YN, ASSET_YN, ASSET_REASON, TRANS_YN
+          , CREATION_DATE, CREATED_BY, LAST_UPDATE_DATE, LAST_UPDATED_BY
+        )
+        SELECT 
+            #{invoiceId}, D.INVOICE_LINE_ID, #{officeId}, #{dept}, #{glDate}, #{ser}, V.SEQ_PAY_CERTF
+          , V.DR_CR_TYPE, V.REL_ACC_CODE, V.REL_ACC_SUB_CODE, V.REL_VALUE, V.VAT, #{dept}, V.CUSTNO, NULL -- VAT_NUMBER 초기화
+          , V.FIRM_NAME, TO_DATE(#{glDate}, 'YYYYMMDD'), V.VAT_TYPE, V.ORG_ID, #{userId}, V.ELEC_YN, V.ASSET_YN, V.ASSET_REASON, V.TRANS_YN
+          , SYSDATE, #{userId}, SYSDATE, #{userId}
+        FROM ACVAT V
+        JOIN ACPAYCTFD D ON (
+            D.MK_OFFICE_ID       = #{officeId}
+            AND D.MK_DEPT_PAY_CERTF  = #{dept}
+            AND D.MK_DATE_PAY_CERTF  = #{glDate}
+            AND D.SER_PAY_CERTF      = #{ser}
+            AND D.SEQ_PAY_CERTF      = V.SEQ_PAY_CERTF
+        )
+        WHERE V.MK_OFFICE_ID       = #{officeId}
+          AND V.MK_DEPT_PAY_CERTF  = #{oriMkDept}
+          AND V.MK_DATE_PAY_CERTF  = #{oriGlDate}
+          AND V.SER_PAY_CERTF      = #{oriSeq}
+  </insert>
+
+</mapper>

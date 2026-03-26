@@ -1,0 +1,325 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : LoanRegistMapper.xml (fcm-service)
+  설명        : 자금관리 > 차입금 > 차입금 > 차입금 입력 MyBatis Mapper XML
+  변경이력    :
+  - 2026.03.05 : 윤동수 (최초 작성)
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.tr.borrowing.borrowing.mapper.LoanRegistMapper">
+
+    <select
+            id="selectCtrLoanMasterList"
+            resultType="com.ocic.onerp.tr.borrowing.borrowing.dto.response.CtrLoanMasterResponse"
+            parameterType="com.ocic.onerp.tr.borrowing.borrowing.dto.request.LoanRegistSearchRequest"
+    >
+        SELECT
+            OFFICE_ID
+            ,LOAN_MASTER_ID
+            ,LOAN_MASTER_NUMBER
+            ,LOAN_NAME
+            ,LAST_UPDATE_DATE
+            ,LAST_UPDATED_BY
+            ,LAST_UPDATE_LOGIN
+            ,CREATION_DATE
+            ,CREATED_BY
+            ,MASTER_KIND
+            ,FLOATING_YN
+            ,FOREIGN_CURR_YN
+            ,DEPT_CODE
+            ,F_GET_DEPT_NAME(OFFICE_ID, DEPT_CODE) AS DEPT_NAME
+            ,MASTER_ACCT
+            ,F_GET_ACC_NAME(OFFICE_ID, MASTER_ACCT) AS MASTER_ACC_NME
+            ,MASTER_FLOATING_ACCT
+            ,F_GET_ACC_NAME(OFFICE_ID, MASTER_FLOATING_ACCT) AS MASTER_FLOAT_ACC_NME
+            ,IN_ACC_NBR
+            ,OUT_INT_ACC_NBR
+            ,OUT_END_ACC_NBR
+            ,BANK_CODE
+            ,F_GET_BANK_NAME(OFFICE_ID, BANK_CODE) AS BANK_NAME
+            ,BANK_ACC_NBR
+            ,LOAN_STATUS
+--             ,TO_CHAR(LOAN_DATE, 'YYYYMMDD') AS LOAN_DATE
+            ,LOAN_DATE
+--             ,TO_CHAR(MATURE_DATE, 'YYYYMMDD') AS MATURE_DATE
+            ,MATURE_DATE
+            ,LOAN_PURPOSE
+            ,CURRENCY
+            ,EXCHANGE_RATE
+--             ,TO_CHAR(EXCHANGE_DATE,'YYYYMMDD') AS EXCHANGE_DATE
+            ,EXCHANGE_DATE
+            ,EXCHANGE_TYPE
+            ,LOAN_AMOUNT
+            ,LOAN_AMOUNT_KRW
+            ,LOAN_CONTRACT_AMOUNT
+            ,LOAN_CONTRACT_AMOUNT_KRW
+            ,REMARK
+--             ,TO_CHAR(REFUND_BEGIN_DATE,'YYYYMMDD') AS REFUND_BEGIN_DATE
+            ,REFUND_BEGIN_DATE
+            ,REFUND_CYCLE
+            ,REFUND_COUNT
+            ,UNIT_REFUND_AMOUNT
+            ,UNIT_REFUND_AMOUNT_KRW
+--             ,TO_CHAR(PAYMENT_BEGIN_DATE, 'YYYYMMDD') AS PAYMENT_BEGIN_DATE
+            ,PAYMENT_BEGIN_DATE
+            ,PAYMENT_CYCLE
+            ,PAYMENT_COUNT
+            ,PAYMENT_TYPE
+            ,INTEREST_TYPE
+            ,PERIOD_TYPE
+            ,DAYS_PER_YEAR
+            ,INTEREST_METHOD
+            ,INTEREST_RATE
+            ,ORG_ID
+            ,ATTRIBUTE1
+            ,ATTRIBUTE2
+            ,ATTRIBUTE3
+            ,ATTRIBUTE4
+            ,ATTRIBUTE5
+            ,ATTRIBUTE6
+            ,ATTRIBUTE7
+            ,ATTRIBUTE8
+            ,ATTRIBUTE9
+            ,ATTRIBUTE10
+            ,CUST_NO
+            ,F_GET_CUST_NAME (OFFICE_ID, CUST_NO) AS CUST_NAME
+            ,ADD_INTEREST_AMOUNT
+            ,LOAN_CONTRACT_AMOUNT_OTH
+            ,LOAN_AMOUNT_OTH
+            ,UNIT_REFUND_AMOUNT_OTH
+            ,LENDER
+            ,PROGRAM_ID
+            ,TERMINAL_ID
+            ,(SELECT COUNT(*) FROM CTR_LOAN_SCHEDULE A WHERE A.LOAN_MASTER_ID = B.LOAN_MASTER_ID) AS SCHEDULE_CNT
+        FROM CTR_LOAN_MASTER B
+        WHERE OFFICE_ID = #{asOfficeId}
+        <if test="likeAsKeyword != null">
+            AND (
+                LOAN_MASTER_NUMBER LIKE #{likeAsKeyword}
+                OR
+                LOAN_NAME LIKE #{likeAsKeyword}
+            )
+        </if>
+        <if test="asMasterNo != null">
+            AND LOAN_MASTER_NUMBER = #{asMasterNo}
+        </if>
+        <if test="asCurr != null">
+            AND CURRENCY = #{asCurr}
+        </if>
+        <if test="asStatus != null">
+            AND LOAN_STATUS = #{asStatus}
+        </if>
+        <if test="asDateType != null">
+            <choose>
+                <when test="asDateType = @java.lang.String@valueOf('Y')">
+                    AND LOAN_DATE IS NOT NULL
+                    <if test="dateAsFrDate != null">
+                        AND LOAN_DATE >= #{dateAsFrDate}
+                    </if>
+                    <if test="dateAsToDate != null">
+                        AND LOAN_DATE <![CDATA[<]]> #{dateAsToDate}
+                    </if>
+                </when>
+                <otherwise>
+                    AND MATURE_DATE IS NOT NULL
+                    <if test="dateAsFrDate != null">
+                        AND MATURE_DATE >= #{dateAsFrDate}
+                    </if>
+                    <if test="dateAsToDate != null">
+                        AND MATURE_DATE <![CDATA[<]]> #{dateAsToDate}
+                    </if>
+                </otherwise>
+            </choose>
+        </if>
+        <if test="asLoanMasterId != null">
+            AND LOAN_MASTER_ID = #{asLoanMasterId}
+        </if>
+        ORDER BY LOAN_MASTER_ID	DESC
+    </select>
+
+    <insert
+            id="insertCtrLoanMaster"
+            parameterType="com.ocic.onerp.tr.borrowing.borrowing.dto.request.LoanRegistSaveData"
+    >
+        INSERT INTO CTR_LOAN_MASTER (
+            LOAN_MASTER_ID
+            ,OFFICE_ID
+            ,LOAN_MASTER_NUMBER
+            ,LOAN_NAME
+            ,LOAN_STATUS
+            ,FLOATING_YN
+            ,MASTER_KIND
+            ,CURRENCY
+            ,EXCHANGE_RATE
+            ,LOAN_AMOUNT
+            ,LOAN_AMOUNT_KRW
+            ,LOAN_CONTRACT_AMOUNT
+            ,LOAN_CONTRACT_AMOUNT_KRW
+            ,LOAN_DATE
+            ,MATURE_DATE
+            ,CUST_NO
+            ,LENDER
+            ,BANK_CODE
+            ,BANK_ACC_NBR
+            ,DEPT_CODE
+            ,FOREIGN_CURR_YN
+            ,EXCHANGE_DATE
+            ,EXCHANGE_TYPE
+            ,REMARK
+            ,REFUND_BEGIN_DATE
+            ,REFUND_CYCLE
+            ,REFUND_COUNT
+            ,UNIT_REFUND_AMOUNT
+            ,UNIT_REFUND_AMOUNT_KRW
+            ,PAYMENT_BEGIN_DATE
+            ,PAYMENT_CYCLE
+            ,PAYMENT_COUNT
+            ,PAYMENT_TYPE
+            ,INTEREST_RATE
+            ,INTEREST_TYPE
+            ,INTEREST_METHOD
+            ,PERIOD_TYPE
+            ,DAYS_PER_YEAR
+            ,MASTER_ACCT
+            ,MASTER_FLOATING_ACCT
+            ,IN_ACC_NBR
+            ,OUT_INT_ACC_NBR
+            ,OUT_END_ACC_NBR
+            ,CREATED_BY
+            ,CREATION_DATE
+            ,LAST_UPDATED_BY
+            ,LAST_UPDATE_DATE
+            ,PROGRAM_ID
+            ,TERMINAL_ID
+        ) VALUES (
+            CTR_LOAN_MASTER_S.NEXTVAL
+            ,#{officeId}
+            ,#{loanMasterNumber}
+            ,#{loanName}
+            ,#{loanStatus}
+            ,#{floatingYn}
+            ,#{masterKind}
+            ,#{currency}
+            ,#{exchangeRate}
+            ,#{loanAmount}
+            ,#{loanAmountKrw}
+            ,#{loanContractAmount}
+            ,#{loanContractAmountKrw}
+            ,#{dateLoanDate}
+            ,#{dateMatureDate}
+            ,#{custNo}
+            ,#{lender}
+            ,#{bankCode}
+            ,#{bankAccNbr}
+            ,#{deptCode}
+            ,#{foreignCurrYn}
+            ,#{dateExchangeDate}
+            ,#{exchangeType}
+            ,#{remark}
+            ,#{dateRefundBeginDate}
+            ,#{refundCycle}
+            ,#{refundCount}
+            ,#{unitRefundAmount}
+            ,#{unitRefundAmountKrw}
+            ,#{datePaymentBeginDate}
+            ,#{paymentCycle}
+            ,#{paymentCount}
+            ,#{paymentType}
+            ,#{interestRate}
+            ,#{interestType}
+            ,#{interestMethod}
+            ,#{periodType}
+            ,#{daysPerYear}
+            ,#{masterAcct}
+            ,#{masterFloatingAcct}
+            ,#{inAccNbr}
+            ,#{outIntAccNbr}
+            ,#{outEndAccNbr}
+            ,#{lastUpdatedBy}
+            ,#{lastUpdateDate}
+            ,#{lastUpdatedBy}
+            ,#{lastUpdateDate}
+            ,#{programId}
+            ,#{terminalId}
+        )
+    </insert>
+
+    <update
+            id="updateCtrLoanMaster"
+            parameterType="com.ocic.onerp.tr.borrowing.borrowing.dto.request.LoanRegistSaveData"
+    >
+        UPDATE CTR_LOAN_MASTER
+        SET
+            LOAN_MASTER_NUMBER = #{loanMasterNumber}
+            ,LOAN_NAME = #{loanName}
+            ,LOAN_STATUS = #{loanStatus}
+            ,FLOATING_YN = #{floatingYn}
+            ,MASTER_KIND = #{masterKind}
+            ,CURRENCY = #{currency}
+            ,EXCHANGE_RATE = #{exchangeRate}
+            ,LOAN_AMOUNT = #{loanAmount}
+            ,LOAN_AMOUNT_KRW = #{loanAmountKrw}
+            ,LOAN_CONTRACT_AMOUNT = #{loanContractAmount}
+            ,LOAN_CONTRACT_AMOUNT_KRW = #{loanContractAmountKrw}
+            ,LOAN_DATE = #{dateLoanDate}
+            ,MATURE_DATE = #{dateMatureDate}
+            ,CUST_NO = #{custNo}
+            ,LENDER = #{lender}
+            ,BANK_CODE = #{bankCode}
+            ,BANK_ACC_NBR = #{bankAccNbr}
+            ,DEPT_CODE = #{deptCode}
+            ,FOREIGN_CURR_YN = #{foreignCurrYn}
+            ,EXCHANGE_DATE = #{dateExchangeDate}
+            ,EXCHANGE_TYPE = #{exchangeType}
+            ,REMARK = #{remark}
+            ,REFUND_BEGIN_DATE = #{dateRefundBeginDate}
+            ,REFUND_CYCLE = #{refundCycle}
+            ,REFUND_COUNT = #{refundCount}
+            ,UNIT_REFUND_AMOUNT = #{unitRefundAmount}
+            ,UNIT_REFUND_AMOUNT_KRW = #{unitRefundAmountKrw}
+            ,PAYMENT_BEGIN_DATE = #{datePaymentBeginDate}
+            ,PAYMENT_CYCLE = #{paymentCycle}
+            ,PAYMENT_COUNT = #{paymentCount}
+            ,PAYMENT_TYPE = #{paymentType}
+            ,INTEREST_RATE = #{interestRate}
+            ,INTEREST_TYPE = #{interestType}
+            ,INTEREST_METHOD = #{interestMethod}
+            ,PERIOD_TYPE = #{periodType}
+            ,DAYS_PER_YEAR = #{daysPerYear}
+            ,MASTER_ACCT = #{masterAcct}
+            ,MASTER_FLOATING_ACCT = #{masterFloatingAcct}
+            ,IN_ACC_NBR = #{inAccNbr}
+            ,OUT_INT_ACC_NBR = #{outIntAccNbr}
+            ,OUT_END_ACC_NBR = #{outEndAccNbr}
+            ,LAST_UPDATED_BY = #{lastUpdatedBy}
+            ,LAST_UPDATE_DATE = #{lastUpdateDate}
+            ,PROGRAM_ID = #{programId}
+            ,TERMINAL_ID = #{terminalId}
+        WHERE LOAN_MASTER_ID = #{loanMasterId}
+    </update>
+
+    <delete
+            id="deleteCtrLoanMaster"
+            parameterType="com.ocic.onerp.tr.borrowing.borrowing.dto.request.LoanRegistSaveData"
+    >
+        DELETE FROM CTR_LOAN_MASTER
+        WHERE LOAN_MASTER_ID = #{loanMasterId}
+          AND NOT EXISTS (
+            SELECT 1
+            FROM CTR_LOAN_SCHEDULE A
+            WHERE A.LOAN_MASTER_ID = #{loanMasterId}
+        )
+    </delete>
+
+    <select
+            id="selectScheduleCount"
+            resultType="Long"
+            parameterType="com.ocic.onerp.tr.borrowing.borrowing.dto.request.LoanRegistSaveData"
+    >
+        SELECT COUNT(*)
+        FROM CTR_LOAN_SCHEDULE A
+        WHERE A.LOAN_MASTER_ID = #{loanMasterId}
+    </select>
+
+</mapper>

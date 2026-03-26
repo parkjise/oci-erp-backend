@@ -1,0 +1,616 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+ 프로젝트 명  : ONERP
+ 파일 명     : SalesVatRegistMapper.xml (fcm-service)
+ 설명        : 매출부가세 등록(수동) MyBatis 매퍼 XML 파일
+ 변경이력    :
+ - 2026.02.25 : (최초 작성)
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.fcm.ar.sales.mapper.SalesVatRegistMapper">
+
+	<!-- ===== 1. 매출부가세 등록 헤더 목록 조회 ===== -->
+	<select id="selectHeaderList"
+			resultType="com.ocic.onerp.fcm.ar.sales.dto.response.SalesVatRegistHeaderResponse"
+			parameterType="com.ocic.onerp.fcm.ar.sales.dto.request.SalesVatRegistSearchRequest"
+			fetchSize="1000">
+		/* SalesVatRegistMapper.selectHeaderList : 매출부가세 등록 헤더 목록 조회 */
+		SELECT A.VAT_NUMBER       AS vatNumber
+			  ,A.OFFICE_ID        AS officeId
+			  ,A.ORG_ID           AS orgId
+			  ,A.SUPBUY_TYPE      AS supbuyType
+			  ,A.CONFIRM_YN       AS confirmYn
+			  ,A.ELEC_YN          AS elecYn
+			  ,A.AUTO_YN          AS autoYn
+			  ,A.ASP_CORP         AS aspCorp
+			  ,A.APPROVE_ID       AS approveId
+			  ,A.DIRECTION        AS direction
+			  ,A.DTI_WDATE        AS dtiWdate
+			  ,A.DTI_TYPE         AS dtiType
+			  ,A.CUSTNO           AS custno
+			  ,F_GET_CUST_NAME(A.OFFICE_ID, A.CUSTNO) AS custname
+			  ,A.VAT_CODE         AS vatCode
+			  ,A.CASH_AMT         AS cashAmt
+			  ,A.CHECK_AMT        AS checkAmt
+			  ,A.NOTE_AMT         AS noteAmt
+			  ,A.RECEIVABLE_AMT   AS receivableAmt
+			  ,A.SUP_AMT          AS supAmt
+			  ,A.TAX_AMT          AS taxAmt
+			  ,A.CURRENCY         AS currency
+			  ,A.EX_RATE          AS exRate
+			  ,A.AMEND_YN         AS amendYn
+			  ,A.AMEND_CODE       AS amendCode
+			  ,A.REMARK1          AS remark1
+			  ,A.REMARK2          AS remark2
+			  ,A.REMARK3          AS remark3
+			  ,A.REMARK4          AS remark4
+			  ,A.TAX_DEMAND       AS taxDemand
+			  ,A.SUP_BIZPLACE_CODE AS supBizplaceCode
+			  ,A.SUP_COM_REGNO    AS supComRegno
+			  ,A.SUP_REP_NAME     AS supRepName
+			  ,A.SUP_COM_NAME     AS supComName
+			  ,A.SUP_COM_TYPE     AS supComType
+			  ,A.SUP_COM_CLASSIFY AS supComClassify
+			  ,A.SUP_COM_ADDR     AS supComAddr
+			  ,A.SUP_DEPT_NAME    AS supDeptName
+			  ,A.SUP_EMP_NAME     AS supEmpName
+			  ,A.SUP_TEL_NUM      AS supTelNum
+			  ,A.SUP_EMAIL        AS supEmail
+			  ,A.BYR_BIZPLACE_CODE AS byrBizplaceCode
+			  ,A.BYR_COM_REGNO    AS byrComRegno
+			  ,A.BYR_REP_NAME     AS byrRepName
+			  ,A.BYR_COM_NAME     AS byrComName
+			  ,A.BYR_COM_TYPE     AS byrComType
+			  ,A.BYR_COM_CLASSIFY AS byrComClassify
+			  ,A.BYR_COM_ADDR     AS byrComAddr
+			  ,A.BYR_DEPT_NAME    AS byrDeptName
+			  ,A.BYR_EMP_NAME     AS byrEmpName
+			  ,A.BYR_TEL_NUM      AS byrTelNum
+			  ,A.BYR_EMAIL        AS byrEmail
+			  ,A.INPUT_TYPE       AS inputType
+			  ,A.BATCH_ID         AS batchId
+			  /* 스칼라 서브쿼리 1: 전자세금계산서 발행상태 */
+			  ,NVL((SELECT NVL(MAX(STATUS), 'Z')
+			        FROM ZDTV3T_AR_STAT
+			        WHERE INV_SEQ = A.APPROVE_ID), 'Z') AS dtiStatus
+			  /* 스칼라 서브쿼리 2: 연결 매출번호 */
+			  ,NVL((SELECT MAX(SALES_NO)
+			        FROM SASLSMST
+			        WHERE VAT_NUMBER = A.VAT_NUMBER), '') AS salesNo
+			  /* 스칼라 서브쿼리 3: 연결 매출 건수 */
+			  ,NVL((SELECT COUNT(*)
+			        FROM SASLSMST
+			        WHERE VAT_NUMBER = A.VAT_NUMBER), 0) AS salesNoCnt
+			  /* 스칼라 서브쿼리 4: 세금코드 전자여부 */
+			  ,NVL((SELECT NVL(MAX(ELEC_YN), 'N')
+			        FROM CD_TAXCODE
+			        WHERE TAX_CODE = A.VAT_CODE), 'N') AS taxElecYn
+			  ,A.CREATED_BY       AS createdBy
+			  ,A.CREATION_DATE    AS creationDate
+			  ,A.LAST_UPDATED_BY  AS lastUpdatedBy
+			  ,A.LAST_UPDATE_DATE AS lastUpdateDate
+		FROM   ACVAT_AR A
+		WHERE  A.OFFICE_ID = #{officeId}
+		<if test="orgId != null and orgId != ''">
+		AND    A.ORG_ID = #{orgId}
+		</if>
+		AND    A.SUPBUY_TYPE = 'AR'
+		AND    NVL(A.INPUT_TYPE, 'A') = 'M'
+		AND    A.DTI_WDATE LIKE SUBSTR(#{dtiWdate}, 1, 6) || '%'
+		<if test="custNo != null and custNo != ''">
+		AND    A.CUSTNO LIKE #{custNo}
+		</if>
+		<if test="vatCode != null and vatCode != ''">
+		AND    A.VAT_CODE = #{vatCode}
+		</if>
+	</select>
+
+	<!-- ===== 2. 매출부가세 등록 상세(품목) 목록 조회 ===== -->
+	<select id="selectDetailList"
+			resultType="com.ocic.onerp.fcm.ar.sales.dto.response.SalesVatRegistDetailResponse"
+			parameterType="com.ocic.onerp.fcm.ar.sales.dto.request.SalesVatRegistDetailSearchRequest"
+			fetchSize="1000">
+		/* SalesVatRegistMapper.selectDetailList : 매출부가세 등록 상세 목록 조회 */
+		SELECT A.VAT_NUMBER       AS vatNumber
+			  ,A.LINE_NUM         AS lineNum
+			  ,A.MAT_CODE         AS matCode
+			  ,A.MAT_NAME         AS matName
+			  ,A.MAT_UOM          AS matUom
+			  ,A.MD_DATE          AS mdDate
+			  ,TO_DATE(A.MD_DATE, 'YYYYMMDD') AS mdDateDatetime
+			  ,A.UNIT_PRICE       AS unitPrice
+			  ,A.ITEM_QTY         AS itemQty
+			  ,A.SUP_AMT          AS supAmt
+			  ,A.VAT_AMT          AS vatAmt
+			  ,A.CURRENCY         AS currency
+			  ,A.EX_RATE          AS exRate
+			  ,A.FR_SUP_AMT       AS frSupAmt
+			  ,A.REMARK           AS remark
+			  ,A.CREATED_BY       AS createdBy
+			  ,A.CREATION_DATE    AS creationDate
+			  ,A.LAST_UPDATED_BY  AS lastUpdatedBy
+			  ,A.LAST_UPDATE_DATE AS lastUpdateDate
+		FROM   ACVAT_AR_ITEM A
+		WHERE  A.VAT_NUMBER = #{vatNumber}
+	</select>
+
+	<!-- ===== 3. 사업장 정보 조회 ===== -->
+	<select id="selectOrgInfo"
+			resultType="com.ocic.onerp.fcm.ar.sales.dto.response.SalesVatRegistOrgInfoResponse"
+			parameterType="com.ocic.onerp.fcm.ar.sales.dto.request.SalesVatRegistOrgInfoRequest">
+		/* SalesVatRegistMapper.selectOrgInfo : 사업장 정보 조회 */
+		SELECT REPLACE(A.REGT_NO, '-', '') AS regtNo
+			  ,A.RPSN_NME     AS rpsnNme
+			  ,A.UPTAE         AS uptae
+			  ,A.JONG          AS jong
+			  ,A.ADDR          AS addr
+			  ,A.DCL_DEPT      AS dclDept
+			  ,A.DCL_PER_NME   AS dclPerNme
+			  ,A.DCL_TEL_NO    AS dclTelNo
+		FROM   PF_ORG A
+		WHERE  A.OFFICE_ID = #{officeId}
+		AND    A.ORG_ID = #{orgId}
+	</select>
+
+	<!-- ===== 4. 세율 조회 ===== -->
+	<select id="selectTaxRate"
+			resultType="com.ocic.onerp.fcm.ar.sales.dto.response.SalesVatRegistTaxRateResponse"
+			parameterType="com.ocic.onerp.fcm.ar.sales.dto.request.SalesVatRegistTaxRateRequest">
+		/* SalesVatRegistMapper.selectTaxRate : 세율 조회 */
+		SELECT A.TAX_RATE AS taxRate
+		FROM   CD_TAXCODE A
+		WHERE  A.OFFICE_ID = #{officeId}
+		AND    A.TAX_CODE = #{vatCode}
+	</select>
+
+	<!-- ===== 5. 세금코드 정보 조회 (DTI_TYPE, ELEC_YN) ===== -->
+	<select id="selectTaxCode"
+			resultType="com.ocic.onerp.fcm.ar.sales.dto.response.SalesVatRegistTaxCodeResponse"
+			parameterType="com.ocic.onerp.fcm.ar.sales.dto.request.SalesVatRegistTaxCodeRequest">
+		/* SalesVatRegistMapper.selectTaxCode : 세금코드 정보 조회 */
+		SELECT DECODE(A.CATEGORY1, '면세', '02', '01') AS dtiType
+			  ,NVL(A.ELEC_YN, 'N') AS elecYn
+		FROM   CD_TAXCODE A
+		WHERE  A.OFFICE_ID = #{officeId}
+		AND    A.TAX_CODE = #{taxCode}
+	</select>
+
+	<!-- ===== 6. 부가세 시퀀스 번호 조회 ===== -->
+	<select id="selectVatSeq"
+			resultType="com.ocic.onerp.fcm.ar.sales.dto.response.SalesVatRegistSeqResponse">
+		/* SalesVatRegistMapper.selectVatSeq : 부가세 시퀀스 번호 조회 */
+		SELECT ACCT.ACVAT_AR_S.NEXTVAL AS seq FROM DUAL
+	</select>
+
+	<!-- ===== 7. 매출 연결 가능 건수 조회 ===== -->
+	<select id="selectVatConnectCnt"
+			resultType="com.ocic.onerp.fcm.ar.sales.dto.response.SalesVatRegistConnectCntResponse"
+			parameterType="com.ocic.onerp.fcm.ar.sales.dto.request.SalesVatRegistConnectCntRequest">
+		/* SalesVatRegistMapper.selectVatConnectCnt : 매출 연결 가능 건수 조회 */
+		SELECT COUNT(*) AS cnt
+		FROM   SASLSMST A
+			  ,CD_TAXCODE C
+		WHERE  A.OFFICE_ID = #{officeId}
+		AND    A.SALES_DATE BETWEEN TO_DATE(#{frDate}, 'YYYYMMDD')
+		                        AND TO_DATE(#{toDate}, 'YYYYMMDD')
+		AND    A.BILL_CUSTNO = #{custno}
+		AND    NVL(A.COMPLETE, 'N') = 'Y'
+		AND    A.ACC_SLP_ID IS NOT NULL
+		AND    (A.VAT_NUMBER IS NULL OR A.VAT_NUMBER = 0)
+		AND    A.OFFICE_ID = C.OFFICE_ID
+		AND    A.VAT_CODE = C.TAX_CODE
+		AND    C.TAX_TYPE = 'AR'
+		AND    C.CATEGORY2 IN ('세금계산서', '계산서', '신용카드', '현금영수증')
+	</select>
+
+	<!-- ===== 8. 매출 임시 테이블 삭제 (PL/SQL 분리) ===== -->
+	<delete id="deleteSalesTemp">
+		/* SalesVatRegistMapper.deleteSalesTemp : 매출 임시 테이블 삭제 */
+		DELETE FROM SASLSMST_ACVAT_TEMP
+		WHERE  KEYNO = #{userId}
+	</delete>
+
+	<!-- ===== 9. 매출 임시 테이블 INSERT (PL/SQL 분리) ===== -->
+	<insert id="insertSalesTemp"
+			parameterType="com.ocic.onerp.fcm.ar.sales.dto.request.SalesVatRegistTempRequest">
+		/* SalesVatRegistMapper.insertSalesTemp : 매출 임시 테이블 INSERT */
+		INSERT INTO SASLSMST_ACVAT_TEMP
+		SELECT A.*, #{userId}
+		FROM   SASLSMST A
+			  ,CD_TAXCODE C
+		WHERE  A.OFFICE_ID = #{officeId}
+		AND    A.SALES_DATE BETWEEN TO_DATE(#{frDate}, 'YYYYMMDD')
+		                        AND TO_DATE(#{toDate}, 'YYYYMMDD')
+		AND    A.BILL_CUSTNO = #{custno}
+		AND    NVL(A.COMPLETE, 'N') = 'Y'
+		AND    A.ACC_SLP_ID IS NOT NULL
+		AND    (A.VAT_NUMBER IS NULL OR A.VAT_NUMBER = 0)
+		AND    A.OFFICE_ID = C.OFFICE_ID
+		AND    A.VAT_CODE = C.TAX_CODE
+		AND    C.TAX_TYPE = 'AR'
+		AND    C.CATEGORY2 IN ('세금계산서', '계산서', '신용카드', '현금영수증')
+	</insert>
+
+	<!-- ===== 10. 공급금액/부가세 합계 조회 ===== -->
+	<select id="selectSupVatAmt"
+			resultType="com.ocic.onerp.fcm.ar.sales.dto.response.SalesVatRegistSupVatAmtResponse">
+		/* SalesVatRegistMapper.selectSupVatAmt : 공급금액/부가세 합계 조회 */
+		SELECT SUM(REVENUE_AMT_KR) AS revenueAmtKr
+			  ,SUM(VAT_AMT)        AS vatAmt
+		FROM   SASLSMST_ACVAT_TEMP
+		WHERE  KEYNO = #{userId}
+	</select>
+
+	<!-- ===== 11. 매출마스터 VAT_NUMBER 업데이트 ===== -->
+	<update id="updateVatNumber">
+		/* SalesVatRegistMapper.updateVatNumber : 매출마스터 VAT_NUMBER 업데이트 */
+		UPDATE SASLSMST
+		SET    VAT_NUMBER = #{vatNumber}
+		WHERE  SLS_MST_ID IN (
+			SELECT SLS_MST_ID
+			FROM   SASLSMST_ACVAT_TEMP
+			WHERE  KEYNO = #{userId}
+		)
+	</update>
+
+	<!-- ===== 12. 연결된 매출 건수 조회 (deleteHeader PL/SQL 분리) ===== -->
+	<select id="countLinkedSales" resultType="int">
+		/* SalesVatRegistMapper.countLinkedSales : 연결된 매출 건수 조회 */
+		SELECT COUNT(*)
+		FROM   SASLSMST
+		WHERE  VAT_NUMBER = #{vatNumber}
+	</select>
+
+	<!-- ===== 13. 매출 VAT_NUMBER 초기화 (deleteHeader PL/SQL 분리) ===== -->
+	<update id="clearSalesVatNumber">
+		/* SalesVatRegistMapper.clearSalesVatNumber : 매출 VAT_NUMBER 초기화 */
+		UPDATE SASLSMST
+		SET    VAT_NUMBER = NULL
+		WHERE  VAT_NUMBER = #{vatNumber}
+	</update>
+
+	<!-- ===== 14. 헤더 등록 (44개 컬럼) ===== -->
+	<insert id="insertHeader"
+			parameterType="com.ocic.onerp.fcm.ar.sales.dto.response.SalesVatRegistHeaderResponse">
+		/* SalesVatRegistMapper.insertHeader : 매출부가세 등록 헤더 등록 */
+		INSERT INTO ACVAT_AR (
+			 VAT_NUMBER
+			,OFFICE_ID
+			,ORG_ID
+			,SUPBUY_TYPE
+			,CONFIRM_YN
+			,ELEC_YN
+			,AUTO_YN
+			,ASP_CORP
+			,APPROVE_ID
+			,DIRECTION
+			,DTI_WDATE
+			,DTI_TYPE
+			,CUSTNO
+			,VAT_CODE
+			,CASH_AMT
+			,CHECK_AMT
+			,NOTE_AMT
+			,RECEIVABLE_AMT
+			,SUP_AMT
+			,TAX_AMT
+			,CURRENCY
+			,EX_RATE
+			,AMEND_YN
+			,AMEND_CODE
+			,REMARK1
+			,REMARK2
+			,REMARK3
+			,REMARK4
+			,TAX_DEMAND
+			,SUP_BIZPLACE_CODE
+			,SUP_COM_REGNO
+			,SUP_REP_NAME
+			,SUP_COM_NAME
+			,SUP_COM_TYPE
+			,SUP_COM_CLASSIFY
+			,SUP_COM_ADDR
+			,SUP_DEPT_NAME
+			,SUP_EMP_NAME
+			,SUP_TEL_NUM
+			,SUP_EMAIL
+			,BYR_BIZPLACE_CODE
+			,BYR_COM_REGNO
+			,BYR_REP_NAME
+			,BYR_COM_NAME
+			,BYR_COM_TYPE
+			,BYR_COM_CLASSIFY
+			,BYR_COM_ADDR
+			,BYR_DEPT_NAME
+			,BYR_EMP_NAME
+			,BYR_TEL_NUM
+			,BYR_EMAIL
+			,INPUT_TYPE
+			,BATCH_ID
+			,CREATED_BY
+			,CREATION_DATE
+			,LAST_UPDATED_BY
+			,LAST_UPDATE_DATE
+		) VALUES (
+			 #{vatNumber}
+			,#{officeId}
+			,#{orgId}
+			,#{supbuyType}
+			,#{confirmYn}
+			,#{elecYn}
+			,#{autoYn}
+			,#{aspCorp}
+			,#{approveId}
+			,#{direction}
+			,#{dtiWdate}
+			,#{dtiType}
+			,#{custno}
+			,#{vatCode}
+			,#{cashAmt}
+			,#{checkAmt}
+			,#{noteAmt}
+			,#{receivableAmt}
+			,#{supAmt}
+			,#{taxAmt}
+			,#{currency}
+			,#{exRate}
+			,#{amendYn}
+			,#{amendCode}
+			,#{remark1}
+			,#{remark2}
+			,#{remark3}
+			,#{remark4}
+			,#{taxDemand}
+			,#{supBizplaceCode}
+			,#{supComRegno}
+			,#{supRepName}
+			,#{supComName}
+			,#{supComType}
+			,#{supComClassify}
+			,#{supComAddr}
+			,#{supDeptName}
+			,#{supEmpName}
+			,#{supTelNum}
+			,#{supEmail}
+			,#{byrBizplaceCode}
+			,#{byrComRegno}
+			,#{byrRepName}
+			,#{byrComName}
+			,#{byrComType}
+			,#{byrComClassify}
+			,#{byrComAddr}
+			,#{byrDeptName}
+			,#{byrEmpName}
+			,#{byrTelNum}
+			,#{byrEmail}
+			,#{inputType}
+			,#{batchId}
+			,#{createdBy}
+			,SYSDATE
+			,#{lastUpdatedBy}
+			,SYSDATE
+		)
+	</insert>
+
+	<!-- ===== 15. 헤더 수정 ===== -->
+	<update id="updateHeader"
+			parameterType="com.ocic.onerp.fcm.ar.sales.dto.response.SalesVatRegistHeaderResponse">
+		/* SalesVatRegistMapper.updateHeader : 매출부가세 등록 헤더 수정 */
+		UPDATE ACVAT_AR
+		SET    OFFICE_ID        = #{officeId}
+			  ,ORG_ID           = #{orgId}
+			  ,SUPBUY_TYPE      = #{supbuyType}
+			  ,CONFIRM_YN       = #{confirmYn}
+			  ,ELEC_YN          = #{elecYn}
+			  ,AUTO_YN          = #{autoYn}
+			  ,ASP_CORP         = #{aspCorp}
+			  ,APPROVE_ID       = #{approveId}
+			  ,DIRECTION        = #{direction}
+			  ,DTI_WDATE        = #{dtiWdate}
+			  ,DTI_TYPE         = #{dtiType}
+			  ,CUSTNO           = #{custno}
+			  ,VAT_CODE         = #{vatCode}
+			  ,CASH_AMT         = #{cashAmt}
+			  ,CHECK_AMT        = #{checkAmt}
+			  ,NOTE_AMT         = #{noteAmt}
+			  ,RECEIVABLE_AMT   = #{receivableAmt}
+			  ,SUP_AMT          = #{supAmt}
+			  ,TAX_AMT          = #{taxAmt}
+			  ,CURRENCY         = #{currency}
+			  ,EX_RATE          = #{exRate}
+			  ,AMEND_YN         = #{amendYn}
+			  ,AMEND_CODE       = #{amendCode}
+			  ,REMARK1          = #{remark1}
+			  ,REMARK2          = #{remark2}
+			  ,REMARK3          = #{remark3}
+			  ,REMARK4          = #{remark4}
+			  ,TAX_DEMAND       = #{taxDemand}
+			  ,SUP_BIZPLACE_CODE = #{supBizplaceCode}
+			  ,SUP_COM_REGNO    = #{supComRegno}
+			  ,SUP_REP_NAME     = #{supRepName}
+			  ,SUP_COM_NAME     = #{supComName}
+			  ,SUP_COM_TYPE     = #{supComType}
+			  ,SUP_COM_CLASSIFY = #{supComClassify}
+			  ,SUP_COM_ADDR     = #{supComAddr}
+			  ,SUP_DEPT_NAME    = #{supDeptName}
+			  ,SUP_EMP_NAME     = #{supEmpName}
+			  ,SUP_TEL_NUM      = #{supTelNum}
+			  ,SUP_EMAIL        = #{supEmail}
+			  ,BYR_BIZPLACE_CODE = #{byrBizplaceCode}
+			  ,BYR_COM_REGNO    = #{byrComRegno}
+			  ,BYR_REP_NAME     = #{byrRepName}
+			  ,BYR_COM_NAME     = #{byrComName}
+			  ,BYR_COM_TYPE     = #{byrComType}
+			  ,BYR_COM_CLASSIFY = #{byrComClassify}
+			  ,BYR_COM_ADDR     = #{byrComAddr}
+			  ,BYR_DEPT_NAME    = #{byrDeptName}
+			  ,BYR_EMP_NAME     = #{byrEmpName}
+			  ,BYR_TEL_NUM      = #{byrTelNum}
+			  ,BYR_EMAIL        = #{byrEmail}
+			  ,INPUT_TYPE       = #{inputType}
+			  ,BATCH_ID         = #{batchId}
+			  ,LAST_UPDATED_BY  = #{lastUpdatedBy}
+			  ,LAST_UPDATE_DATE = SYSDATE
+		WHERE  VAT_NUMBER = #{vatNumber}
+	</update>
+
+	<!-- ===== 16. 헤더 삭제 (PL/SQL 분리 후 단순 DELETE) ===== -->
+	<delete id="deleteHeader">
+		/* SalesVatRegistMapper.deleteHeader : 매출부가세 등록 헤더 삭제 */
+		DELETE FROM ACVAT_AR
+		WHERE  VAT_NUMBER = #{vatNumber}
+	</delete>
+
+	<!-- ===== 17. 상세 등록 (13개 컬럼) ===== -->
+	<insert id="insertDetail"
+			parameterType="com.ocic.onerp.fcm.ar.sales.dto.response.SalesVatRegistDetailResponse">
+		/* SalesVatRegistMapper.insertDetail : 매출부가세 등록 상세 등록 */
+		INSERT INTO ACVAT_AR_ITEM (
+			 VAT_NUMBER
+			,LINE_NUM
+			,MAT_CODE
+			,MAT_NAME
+			,MAT_UOM
+			,MD_DATE
+			,UNIT_PRICE
+			,ITEM_QTY
+			,SUP_AMT
+			,VAT_AMT
+			,CURRENCY
+			,EX_RATE
+			,FR_SUP_AMT
+			,REMARK
+			,CREATED_BY
+			,CREATION_DATE
+			,LAST_UPDATED_BY
+			,LAST_UPDATE_DATE
+		) VALUES (
+			 #{vatNumber}
+			,#{lineNum}
+			,#{matCode}
+			,#{matName}
+			,#{matUom}
+			,#{mdDate}
+			,#{unitPrice}
+			,#{itemQty}
+			,#{supAmt}
+			,#{vatAmt}
+			,#{currency}
+			,#{exRate}
+			,#{frSupAmt}
+			,#{remark}
+			,#{createdBy}
+			,SYSDATE
+			,#{lastUpdatedBy}
+			,SYSDATE
+		)
+	</insert>
+
+	<!-- ===== 18. 상세 수정 ===== -->
+	<update id="updateDetail"
+			parameterType="com.ocic.onerp.fcm.ar.sales.dto.response.SalesVatRegistDetailResponse">
+		/* SalesVatRegistMapper.updateDetail : 매출부가세 등록 상세 수정 */
+		UPDATE ACVAT_AR_ITEM
+		SET    MAT_CODE         = #{matCode}
+			  ,MAT_NAME         = #{matName}
+			  ,MAT_UOM          = #{matUom}
+			  ,MD_DATE          = #{mdDate}
+			  ,UNIT_PRICE       = #{unitPrice}
+			  ,ITEM_QTY         = #{itemQty}
+			  ,SUP_AMT          = #{supAmt}
+			  ,VAT_AMT          = #{vatAmt}
+			  ,CURRENCY         = #{currency}
+			  ,EX_RATE          = #{exRate}
+			  ,FR_SUP_AMT       = #{frSupAmt}
+			  ,REMARK           = #{remark}
+			  ,LAST_UPDATED_BY  = #{lastUpdatedBy}
+			  ,LAST_UPDATE_DATE = SYSDATE
+		WHERE  VAT_NUMBER = #{vatNumber}
+		AND    LINE_NUM = #{lineNum}
+	</update>
+
+	<!-- ===== 19. 상세 삭제 (개별) ===== -->
+	<delete id="deleteDetail">
+		/* SalesVatRegistMapper.deleteDetail : 매출부가세 등록 상세 삭제 */
+		DELETE FROM ACVAT_AR_ITEM
+		WHERE  VAT_NUMBER = #{vatNumber}
+		AND    LINE_NUM = #{lineNum}
+	</delete>
+
+	<!-- ===== 20. 상세 전체 삭제 ===== -->
+	<delete id="deleteDetailAll">
+		/* SalesVatRegistMapper.deleteDetailAll : 매출부가세 등록 상세 전체 삭제 */
+		DELETE FROM ACVAT_AR_ITEM
+		WHERE  VAT_NUMBER = #{vatNumber}
+	</delete>
+
+	<!-- ===== 21. 매출연결 팝업 - 임시테이블 매출 목록 조회 ===== -->
+	<select id="selectSalesConnectList"
+			resultType="com.ocic.onerp.fcm.ar.sales.dto.response.SalesConnectPopupResponse"
+			parameterType="com.ocic.onerp.fcm.ar.sales.dto.request.SalesConnectPopupSearchRequest"
+			fetchSize="1000">
+		/* SalesVatRegistMapper.selectSalesConnectList : 매출연결 팝업 목록 조회 */
+		SELECT A.SLS_MST_ID       AS slsMstId
+			  ,A.SALES_NO         AS salesNo
+			  ,A.DISPOSAL_ORG_ID  AS orgId
+			  ,A.CUSTNO           AS contCustno
+			  ,F_GET_CUST_NAME(A.OFFICE_ID, A.CUSTNO) AS contCustName
+			  ,A.BILL_CUSTNO      AS custno
+			  ,F_GET_CUST_NAME(A.OFFICE_ID, A.BILL_CUSTNO) AS custName
+			  ,F_GET_CUST_REGTNO(A.OFFICE_ID, '03', A.BILL_CUSTNO) AS regtno
+			  ,TO_CHAR(A.SALES_DATE, 'YYYY-MM-DD') AS salesDate
+			  ,F_GET_DEPT_NAME(A.OFFICE_ID, A.SALES_DEPT) AS deptNme
+			  ,MAX(A.SALES_PERSON) AS salesPerson
+			  ,A.SALES_TYPE       AS salesType
+			  ,A.INVOICE_TYPE     AS invoiceType
+			  ,NVL(A.VAT_CODE, '01') AS vatCode
+			  ,NVL(A.CURR, 'KRW') AS curr
+			  ,DECODE(NVL(A.ATTRIBUTE1, '18'), '18', '02', NVL(A.ATTRIBUTE1, '18')) AS taxDemand
+			  ,A.REVENUE_AMT_KR   AS revenueAmt
+			  ,A.VAT_AMT_KR       AS vatAmt
+			  ,MAX(B.MATNAME) || DECODE(
+			      (SELECT COUNT(*) - 1 FROM SASLSDTL_V WHERE SLS_MST_ID = A.SLS_MST_ID),
+			      0, '',
+			      ' 외 ' || (SELECT TO_CHAR(COUNT(*) - 1) FROM SASLSDTL_V WHERE SLS_MST_ID = A.SLS_MST_ID) || '건'
+			  ) AS matname
+			  ,B.D_ATTRIBUTE1     AS dAttribute1
+			  ,MAX((SELECT SA.ATTRIBUTE3 FROM SASLSMST SA WHERE SA.SALES_NO = A.SALES_NO)) AS attribute3
+			  ,A.ORD_NO           AS ordNo
+			  ,A.REVENUE_AMT      AS revenueAmtFr
+			  ,A.VAT_AMT          AS vatAmtFr
+		FROM   SASLSMST_ACVAT_TEMP A
+			  ,(SELECT SLS_MST_ID, MATNAME, D_ATTRIBUTE1,
+			          RANK() OVER (PARTITION BY SLS_MST_ID ORDER BY ITEM_PRICE + SLS_DTL_ID DESC) AS RNK
+			    FROM SASLSDTL_V) B
+		WHERE  A.KEYNO = #{userId}
+		AND    A.SLS_MST_ID = B.SLS_MST_ID
+		AND    B.RNK = 1
+		<if test="ordNo != null and ordNo != ''">
+		AND    A.ORD_NO LIKE '%' || #{ordNo} || '%'
+		</if>
+		GROUP BY A.SALES_NO, A.SLS_MST_ID, A.DISPOSAL_ORG_ID, A.CUSTNO,
+			  F_GET_CUST_NAME(A.OFFICE_ID, A.CUSTNO), A.BILL_CUSTNO,
+			  F_GET_CUST_NAME(A.OFFICE_ID, A.BILL_CUSTNO),
+			  F_GET_CUST_REGTNO(A.OFFICE_ID, '03', A.BILL_CUSTNO),
+			  A.SALES_DATE, A.OFFICE_ID,
+			  F_GET_DEPT_NAME(A.OFFICE_ID, A.SALES_DEPT),
+			  A.SALES_TYPE, A.INVOICE_TYPE,
+			  NVL(A.VAT_CODE, '01'), NVL(A.CURR, 'KRW'),
+			  DECODE(NVL(A.ATTRIBUTE1, '18'), '18', '02', NVL(A.ATTRIBUTE1, '18')), A.REVENUE_AMT_KR, A.VAT_AMT_KR,
+			  B.D_ATTRIBUTE1, A.ORD_NO, A.REVENUE_AMT, A.VAT_AMT
+		ORDER BY A.SALES_DATE, A.SALES_NO
+	</select>
+
+	<!-- ===== 22. 매출연결 팝업 - 미선택 항목 삭제 ===== -->
+	<delete id="deleteSalesConnectTemp"
+			parameterType="com.ocic.onerp.fcm.ar.sales.dto.request.SalesConnectPopupDeleteRequest">
+		/* SalesVatRegistMapper.deleteSalesConnectTemp : 미선택 항목 임시테이블에서 삭제 */
+		DELETE FROM SASLSMST_ACVAT_TEMP
+		WHERE  KEYNO = #{userId}
+		AND    SLS_MST_ID NOT IN
+		<foreach collection="mstIds" item="id" open="(" separator="," close=")">
+			#{id}
+		</foreach>
+	</delete>
+
+</mapper>

@@ -1,0 +1,233 @@
+pipeline {
+    agent any 
+
+    parameters {
+        choice(name: 'DEPLOY_TARGET', choices: ['ALL', 'GATEWAY', 'AUTH', 'SYSTEM', 'FCM', 'APPR'], description: '배포할 서비스 선택')
+        booleanParam(name: 'CLEAN_DEPLOY', defaultValue: false, description: 'Docker 컨테이너와 볼륨을 완전히 제거하고 새로 배포합니다 (주의: 데이터 유실 가능)')
+    }
+
+    environment {
+        // Jenkins Credential ID를 여기에 매핑합니다.
+        DB_URL = credentials('DB_URL')
+        CMN_DB_USER = credentials('CMN_DB_USER')
+        CMN_DB_PASS = credentials('CMN_DB_PASS')
+        FCM_DB_USER = credentials('FCM_DB_USER')
+        FCM_DB_PASS = credentials('FCM_DB_PASS')
+        APPR_DB_USER = credentials('APPR_DB_USER')
+        APPR_DB_PASS = credentials('APPR_DB_PASS')
+        JWT_SECRET = credentials('JWT_SECRET')
+    }
+
+    stages {
+        stage('Cleanup Previous Deployment (Optional, if CLEAN_DEPLOY is true)') {
+            when {
+                expression { params.CLEAN_DEPLOY == true }
+            }
+            steps {
+                script {
+                    dir('./') {
+                        echo "Performing a clean deployment: Stopping and removing application services only."
+                        // 특정 애플리케이션 서비스만 중지 및 삭제 (모니터링 서비스 유지)
+                        sh 'docker compose -f backend-project/docker-compose.yml rm -fs gateway-service auth-service system-service fcm-service appr-service || true'
+                    }
+                }
+            }
+        }
+        stage('Checkout Source') {
+            steps {
+                cleanWs() // 이전 빌드 워크스페이스 정리
+                git branch: 'main', credentialsId: 'bitbucket-ssh-key', url: 'git@bitbucket.org:ociinc/onerp_v3.0.git'
+            }
+        }
+        stage('Build Docker Images') {
+            steps {
+                script {
+                    dir('./') { // Jenkins 워크스페이스 루트
+                        echo 'Building Docker images...'
+                        def servicesToBuild = []
+
+                        if (params.DEPLOY_TARGET == 'ALL') {
+                            servicesToBuild = ['gateway-app', 'auth-app', 'system-app', 'fcm-app', 'appr-app']
+                        } else if (params.DEPLOY_TARGET == 'GATEWAY') {
+                            servicesToBuild = ['gateway-app']
+                        } else if (params.DEPLOY_TARGET == 'AUTH') {
+                            servicesToBuild = ['auth-app']
+                        } else if (params.DEPLOY_TARGET == 'SYSTEM') {
+                            servicesToBuild = ['system-app']
+                        } else if (params.DEPLOY_TARGET == 'FCM') {
+                            servicesToBuild = ['fcm-app']
+                        } else if (params.DEPLOY_TARGET == 'APPR') {
+                            servicesToBuild = ['appr-app']
+                        }
+
+                        if (servicesToBuild.isEmpty()) {
+                            error "올바른 배포 대상을 선택해주세요 (ALL, GATEWAY, AUTH, SYSTEM, FCM, APPR)."
+                        }
+
+                        for (serviceTarget in servicesToBuild) {
+                            def serviceName = serviceTarget.replace('-app', '') // gateway-app -> gateway
+                            echo "Building Docker image for onerp-${serviceName}-service:latest..."
+                            // Jenkinsfile의 Dockerfile 경로를 'backend-project/Dockerfile.refactored'로 가정하고 수정합니다.
+                            // 만약 실제 파일 이름이 'Dockerfile'이라면 아래 경로를 수정하세요.
+                            sh """
+                            docker build -t onerp-${serviceName}-service:latest -f backend-project/Dockerfile --target ${serviceTarget} backend-project
+                            """
+                        }
+                        echo 'Docker images built.'
+                    }
+                }
+            }
+        }
+        stage('Deploy with Docker Compose') {
+            steps {
+                script {
+                    dir('./') {
+                        // CLEAN_DEPLOY 옵션이 활성화된 경우에만 볼륨 정리 (권한 문제 해결용)
+                        if (params.CLEAN_DEPLOY) {
+                            echo 'CLEAN_DEPLOY 옵션 활성화: 로그 볼륨 정리 중...'
+                            sh '''
+                                # 기존 네트워크 정리 (완전 초기화 시)
+                                # docker network rm onerp-network 2>/dev/null || true
+                                
+                                # 특정 애플리케이션 서비스만 중지 (모니터링 서비스는 유지)
+                                docker compose -f backend-project/docker-compose.yml stop gateway-service auth-service system-service fcm-service appr-service 2>/dev/null || true
+                                
+                                # 로그 볼륨만 삭제
+                                docker volume rm backend-project_gateway-service-logs 2>/dev/null || true
+                                docker volume rm backend-project_auth-service-logs 2>/dev/null || true
+                                docker volume rm backend-project_system-service-logs 2>/dev/null || true
+                                docker volume rm backend-project_fcm-service-logs 2>/dev/null || true
+                                docker volume rm backend-project_appr-service-logs 2>/dev/null || true
+                                echo "Log volumes cleaned up (모니터링 서비스는 유지됨)"
+                            '''
+                        } else {
+                            echo '정기 배포 모드: 로그 볼륨은 유지됩니다 (entrypoint에서 권한 자동 처리)'
+                        }
+                        
+                        echo "Checking and creating Docker network if needed..."
+                        sh """
+                        docker network inspect onerp-network > /dev/null 2>&1 || docker network create onerp-network
+                        """
+                        
+                        echo 'Deploying services with Docker Compose...'
+                        // 모니터링 서비스는 제외하고 애플리케이션 서비스만 배포
+                        def servicesToDeploy = ''
+
+                        if (params.DEPLOY_TARGET == 'ALL') {
+                            // 모든 애플리케이션 서비스 배포 (모니터링 서비스 제외)
+                            servicesToDeploy = 'gateway-service auth-service system-service fcm-service appr-service'
+                        } else if (params.DEPLOY_TARGET == 'GATEWAY') {
+                            servicesToDeploy = 'gateway-service'
+                        } else if (params.DEPLOY_TARGET == 'AUTH') {
+                            servicesToDeploy = 'auth-service'
+                        } else if (params.DEPLOY_TARGET == 'SYSTEM') {
+                            servicesToDeploy = 'system-service'
+                        } else if (params.DEPLOY_TARGET == 'FCM') {
+                            servicesToDeploy = 'fcm-service'
+                        } else if (params.DEPLOY_TARGET == 'APPR') {
+                            servicesToDeploy = 'appr-service'
+                        }
+
+                        if (servicesToDeploy == null || servicesToDeploy.isEmpty()) {
+                            error "올바른 배포 대상을 선택해주세요 (ALL, GATEWAY, AUTH, SYSTEM, FCM, APPR)."
+                        }
+
+                        // Credential 변수를 쉘 환경에 export하여 Docker Compose가 상속하도록 합니다.
+                        sh """
+                        # 환경 변수를 쉘에 export합니다. Docker Compose는 이 변수들을 상속하여 서비스에 전달합니다.
+                        export DB_URL='${DB_URL}'
+                        export CMN_DB_USER='${CMN_DB_USER}'
+                        export CMN_DB_PASS='${CMN_DB_PASS}'
+                        export FCM_DB_USER='${FCM_DB_USER}'
+                        export FCM_DB_PASS='${FCM_DB_PASS}'
+                        export APPR_DB_USER='${APPR_DB_USER}'
+                        export APPR_DB_PASS='${APPR_DB_PASS}'
+                        export JWT_SECRET='${JWT_SECRET}'
+
+                        # Docker Compose up 실행: 애플리케이션 서비스만 재생성 (모니터링 서비스는 유지)
+                        docker compose -f backend-project/docker-compose.yml up -d --no-build --force-recreate ${servicesToDeploy}
+                        """
+                        
+                        // 배포 후 서비스 상태 모니터링
+                        echo 'Checking container status...'
+                        sh "docker compose -f backend-project/docker-compose.yml ps"
+                        
+                        // 서비스가 정상적으로 기동되었는지 확인
+                        echo 'Waiting for services to start...'
+                        sleep(time: 10, unit: 'SECONDS')
+                        
+                        // 각 서비스의 로그에서 오류 확인
+                        def servicesToCheck = []
+                        if (params.DEPLOY_TARGET == 'ALL') {
+                            servicesToCheck = ['gateway-service', 'auth-service', 'system-service', 'fcm-service', 'appr-service']
+                        } else if (params.DEPLOY_TARGET == 'GATEWAY') {
+                            servicesToCheck = ['gateway-service']
+                        } else if (params.DEPLOY_TARGET == 'AUTH') {
+                            servicesToCheck = ['auth-service']
+                        } else if (params.DEPLOY_TARGET == 'SYSTEM') {
+                            servicesToCheck = ['system-service']
+                        } else if (params.DEPLOY_TARGET == 'FCM') {
+                            servicesToCheck = ['fcm-service']
+                        } else if (params.DEPLOY_TARGET == 'APPR') {
+                            servicesToCheck = ['appr-service']
+                        }
+                        
+                        // 각 서비스의 로그 확인 및 오류 검사
+                        for (service in servicesToCheck) {
+                            echo "Checking ${service} logs for errors..."
+                            def logs = sh(
+                                script: "docker compose -f backend-project/docker-compose.yml logs ${service} 2>&1 | tail -100",
+                                returnStdout: true
+                            ).trim()
+                            
+                            // 치명적 오류 패턴 검색
+                            if (logs.contains('Error starting ApplicationContext') || 
+                                logs.contains('APPLICATION FAILED TO START') ||
+                                logs.contains('BeanCreationException') ||
+                                logs.contains('Failed to start') ||
+                                (logs.contains('Exception') && logs.contains('at com.ocic.onerp'))) {
+                                echo "ERROR: ${service} failed to start properly!"
+                                echo "=== ${service} Error Logs ==="
+                                echo logs
+                                error("${service} deployment failed. Check logs above.")
+                            }
+                            
+                            // 컨테이너 상태 확인
+                            def containerStatus = sh(
+                                script: "docker compose -f backend-project/docker-compose.yml ps ${service} --format '{{.Status}}' 2>&1",
+                                returnStdout: true
+                            ).trim()
+                            
+                            if (!containerStatus.contains('Up')) {
+                                echo "ERROR: ${service} container is not running. Status: ${containerStatus}"
+                                echo "=== ${service} Recent Logs ==="
+                                echo logs
+                                error("${service} container is not running. Status: ${containerStatus}")
+                            }
+                            
+                            echo "${service} is running successfully."
+                        }
+                        
+                        echo 'All services deployed and verified successfully.'
+                    }
+                }
+            }
+        }
+    }
+    post {
+        always {
+            echo 'Pipeline finished.'
+        }
+        success {
+            echo 'Deployment successful!'
+        }
+        failure {
+            echo 'Deployment failed! Checking Docker Compose logs for details...'
+            script {
+                dir('./') {
+                    sh "docker compose logs" // 실패 시 전체 로그 출력
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,355 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로젝트 명  : ONERP
+  파일 명     : MenuMapper.xml (system-service)
+  설명        : 메뉴 관리 MyBatis 매퍼 XML 파일
+  변경이력    :
+  - 2025.11.12 : ckkim (최초 작성)
+  - 2025.11.17 : ckkim
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ocic.onerp.system.pgm.access.menu.mapper.MenuMapper">
+
+    <!-- 전체 메뉴 조회 (관리자용) -->
+    <select id="selectMenu" resultType="com.ocic.onerp.system.pgm.access.menu.dto.MenuDto">
+				SELECT a.lvl,
+				    a.systemId,
+				    a.pgmNo,
+				    a.parentPgmNo,
+				    a.pgmType,
+				    a.windowId,
+				    a.pgmName,
+				    a.sort,
+				    a.useMenu,
+				    a.useYn,
+				    CASE 
+				        WHEN a.effectiveDateFrom IS NULL THEN '2000-01-01'
+				        ELSE TO_CHAR(a.effectiveDateFrom, 'YYYY-MM-DD')
+				    END AS effectiveDateFrom,
+				    CASE 
+				        WHEN a.effectiveDateTo IS NULL THEN '2999-12-31'
+				        ELSE TO_CHAR(a.effectiveDateTo, 'YYYY-MM-DD')
+				    END AS effectiveDateTo,
+				    a.hidden,
+				    a.exUserUseYn,
+				    a.initParam,
+				    a.createdBy,
+				    a.creationDate,
+				    a.lastUpdatedBy,
+				    a.lastUpdateDate,
+				    a.logYn,
+				    a.helpUrl,
+				    a.path,
+				    a.lKey,
+				    a.oldWindowId,
+				    a.programId,
+				    a.terminalId
+				FROM (
+				    SELECT LEVEL AS lvl,
+				        menu.SYSTEM_ID AS systemId,
+				        menu.PGM_NO AS pgmNo,
+				        menu.PARENT_PGM_NO AS parentPgmNo,
+				        menu.PGM_TYPE AS pgmType,
+				        menu.WINDOW_ID AS windowId,
+				        menu.PGM_NAME AS pgmName,
+				        menu.SORT AS sort,
+				        menu.USE_MENU AS useMenu,
+				        menu.USE_YN AS useYn,
+				        menu.EFFECTIVE_DATE_FROM AS effectiveDateFrom,
+				        menu.EFFECTIVE_DATE_TO AS effectiveDateTo,
+				        menu.HIDDEN AS hidden,
+				        menu.EX_USER_USE_YN AS exUserUseYn,
+				        menu.INIT_PARAM AS initParam,
+				        menu.CREATED_BY AS createdBy,
+				        menu.CREATION_DATE AS creationDate,
+				        menu.LAST_UPDATED_BY AS lastUpdatedBy,
+				        menu.LAST_UPDATE_DATE AS lastUpdateDate,
+				        menu.LOG_YN AS logYn,
+				        menu.HELP_URL AS helpUrl,
+				        menu.PATH AS path,
+				        menu.L_KEY AS lKey,
+				        menu.OLD_WINDOW_ID AS oldWindowId,
+				        menu.PROGRAM_ID AS programId,
+				        menu.TERMINAL_ID AS terminalId
+				    FROM ONERP_MENU menu
+				    START WITH menu.PARENT_PGM_NO = '90000'
+				        AND menu.SYSTEM_ID = #{systemId}
+				    CONNECT BY PRIOR menu.PGM_NO = menu.PARENT_PGM_NO
+				        AND menu.SYSTEM_ID = #{systemId}
+				) a
+				ORDER BY a.lvl, a.sort
+    </select>
+
+    <!-- 권한이 있는 메뉴만 조회 (사용자 역할 기반) -->
+    <select id="selectMenuByRole" resultType="com.ocic.onerp.system.pgm.access.menu.dto.MenuDto">
+				SELECT a.lvl,
+				    a.systemId,
+				    a.pgmNo,
+				    a.parentPgmNo,
+				    a.pgmType,
+				    a.windowId,
+				    a.pgmName,
+				    a.sort,
+				    a.useMenu,
+				    a.useYn,
+				    CASE 
+				        WHEN a.effectiveDateFrom IS NULL THEN '2000-01-01'
+				        ELSE TO_CHAR(a.effectiveDateFrom, 'YYYY-MM-DD')
+				    END AS effectiveDateFrom,
+				    CASE 
+				        WHEN a.effectiveDateTo IS NULL THEN '2999-12-31'
+				        ELSE TO_CHAR(a.effectiveDateTo, 'YYYY-MM-DD')
+				    END AS effectiveDateTo,
+				    a.hidden,
+				    a.exUserUseYn,
+				    a.initParam,
+				    a.createdBy,
+				    a.creationDate,
+				    a.lastUpdatedBy,
+				    a.lastUpdateDate,
+				    a.logYn,
+				    a.helpUrl,
+				    a.path,
+				    a.lKey,
+				    a.oldWindowId,
+				    a.programId,
+				    a.terminalId
+				FROM (
+				    SELECT LEVEL AS lvl,
+				        menu.SYSTEM_ID AS systemId,
+				        menu.PGM_NO AS pgmNo,
+				        menu.PARENT_PGM_NO AS parentPgmNo,
+				        menu.PGM_TYPE AS pgmType,
+				        menu.WINDOW_ID AS windowId,
+				        menu.PGM_NAME AS pgmName,
+				        menu.SORT AS sort,
+				        menu.USE_MENU AS useMenu,
+				        menu.USE_YN AS useYn,
+				        menu.EFFECTIVE_DATE_FROM AS effectiveDateFrom,
+				        menu.EFFECTIVE_DATE_TO AS effectiveDateTo,
+				        menu.HIDDEN AS hidden,
+				        menu.EX_USER_USE_YN AS exUserUseYn,
+				        menu.INIT_PARAM AS initParam,
+				        menu.CREATED_BY AS createdBy,
+				        menu.CREATION_DATE AS creationDate,
+				        menu.LAST_UPDATED_BY AS lastUpdatedBy,
+				        menu.LAST_UPDATE_DATE AS lastUpdateDate,
+				        menu.LOG_YN AS logYn,
+				        menu.HELP_URL AS helpUrl,
+				        menu.PATH AS path,
+				        menu.L_KEY AS lKey,
+				        menu.OLD_WINDOW_ID AS oldWindowId,
+				        menu.PROGRAM_ID AS programId,
+				        menu.TERMINAL_ID AS terminalId
+				    FROM ONERP_MENU menu
+				    INNER JOIN (
+				        SELECT DISTINCT orm.PGM_NO
+				        FROM ONERP_ROLE_TYPE ort
+				        JOIN ONERP_ROLE_MENU orm
+				            ON orm.SYSTEM_ID = ort.SYSTEM_ID
+				                AND orm.ROLE_NO = ort.ROLE_NO
+				        WHERE ort.SYSTEM_ID = #{systemId}
+				            AND ort.TYPE_ID = #{empCode}
+				    ) myrole
+				        ON myrole.PGM_NO = menu.PGM_NO
+				    WHERE menu.HIDDEN = 'N'
+				        AND menu.USE_YN = 'Y'
+				        AND CURRENT_DATE
+				            BETWEEN COALESCE(menu.EFFECTIVE_DATE_FROM, DATE '2000-01-01')
+				                AND COALESCE(menu.EFFECTIVE_DATE_TO, DATE '2999-12-31')
+				    START WITH menu.PARENT_PGM_NO = '90000'
+				        AND menu.SYSTEM_ID = #{systemId}
+				    CONNECT BY PRIOR menu.PGM_NO = menu.PARENT_PGM_NO
+				        AND menu.SYSTEM_ID = #{systemId}
+				) a
+				ORDER BY a.lvl, a.sort
+    </select>
+
+    <select id="selectMenuByPgmNo" resultType="String">
+        SELECT a.PGM_NO
+        FROM ONERP_MENU a
+        WHERE a.SYSTEM_ID = #{systemId}
+            AND a.PGM_NO = #{pgmNo}
+    </select>
+
+    <select id="getMaxPgmNo" resultType="String">
+        SELECT TO_CHAR(MAX(TO_NUMBER(PGM_NO)) + 1, 'FM00000') AS PGM_NO
+        FROM ONERP_MENU
+        WHERE SYSTEM_ID = #{systemId}
+    </select>
+
+    <select id="getCountByParentPgmNo" resultType="String">
+        SELECT TO_CHAR(MIN(TO_NUMBER(a.PGM_NO)), 'FM00000') AS PGM_NO
+        FROM ONERP_MENU a
+        WHERE a.SYSTEM_ID = #{systemId}
+            AND a.PARENT_PGM_NO = (
+                SELECT b.PARENT_PGM_NO
+                FROM ONERP_MENU b
+                WHERE b.PGM_NO = #{pgmNo}
+            )
+    </select>
+
+    <select id="getParentPgmNo" resultType="String">
+        SELECT TO_CHAR(MAX(TO_NUMBER(c.PGM_NO)), 'FM00000') AS PGM_NO
+        FROM ONERP_MENU c
+        WHERE c.PARENT_PGM_NO = (
+            SELECT a.PARENT_PGM_NO
+            FROM ONERP_MENU a
+            WHERE a.SYSTEM_ID = #{systemId}
+                AND a.PGM_NO = (
+                    SELECT b.PARENT_PGM_NO
+                    FROM ONERP_MENU b
+                    WHERE b.PGM_NO = #{pgmNo}
+                )
+        )
+    </select>
+
+    <insert id="insertMenu" parameterType="com.ocic.onerp.system.pgm.access.menu.dto.MenuDto">
+        INSERT INTO ONERP_MENU (
+            SYSTEM_ID, PGM_NO, PARENT_PGM_NO, PGM_TYPE, WINDOW_ID, PGM_NAME, SORT, USE_MENU, USE_YN,
+            EFFECTIVE_DATE_FROM, EFFECTIVE_DATE_TO, HIDDEN, EX_USER_USE_YN, INIT_PARAM,
+            CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE,
+            LOG_YN, HELP_URL, PATH, L_KEY, OLD_WINDOW_ID, PROGRAM_ID, TERMINAL_ID
+        ) VALUES (
+            #{systemId}, #{pgmNo}, 
+            #{parentPgmNo}, 
+            #{pgmType}, 
+            #{windowId}, 
+            #{pgmName},
+            #{sort,jdbcType=INTEGER},
+            #{useMenu}, 
+            #{useYn},
+            <choose>
+                <when test="effectiveDateFrom != null and effectiveDateFrom != ''">
+                    TO_DATE(#{effectiveDateFrom}, 'YYYYMMDD')
+                </when>
+                <otherwise>
+                    NULL
+                </otherwise>
+            </choose>,
+            <choose>
+                <when test="effectiveDateTo != null and effectiveDateTo != ''">
+                    TO_DATE(#{effectiveDateTo}, 'YYYYMMDD')
+                </when>
+                <otherwise>
+                    NULL
+                </otherwise>
+            </choose>,
+            #{hidden}, 
+            COALESCE(#{exUserUseYn}, 'N'), 
+            #{initParam},
+            COALESCE(#{createdBy}, 'SYSTEM'), 
+            CURRENT_TIMESTAMP, 
+            COALESCE(#{lastUpdatedBy}, 'SYSTEM'), 
+            CURRENT_TIMESTAMP,
+            #{logYn}, 
+            #{helpUrl}, 
+            #{path}, 
+            #{lKey}, 
+            #{oldWindowId},
+            COALESCE(#{programId}, 'SYSTEM-SERVICE'), 
+            COALESCE(#{terminalId}, 'LOCAL')
+        )
+    </insert>
+
+    <update id="updateMenu" parameterType="com.ocic.onerp.system.pgm.access.menu.dto.MenuDto">
+        UPDATE ONERP_MENU
+        SET PARENT_PGM_NO = #{parentPgmNo},
+            PGM_TYPE = #{pgmType},
+            WINDOW_ID = #{windowId},
+            PGM_NAME = #{pgmName},
+            SORT = #{sort,jdbcType=INTEGER},
+            USE_MENU = #{useMenu},
+            USE_YN = #{useYn},
+            EFFECTIVE_DATE_FROM = <choose>
+                <when test="effectiveDateFrom != null and effectiveDateFrom != ''">
+                    TO_DATE(#{effectiveDateFrom}, 'YYYYMMDD')
+                </when>
+                <otherwise>
+                    NULL
+                </otherwise>
+            </choose>,
+            EFFECTIVE_DATE_TO = <choose>
+                <when test="effectiveDateTo != null and effectiveDateTo != ''">
+                    TO_DATE(#{effectiveDateTo}, 'YYYYMMDD')
+                </when>
+                <otherwise>
+                    NULL
+                </otherwise>
+            </choose>,
+            HIDDEN = #{hidden},
+            EX_USER_USE_YN = #{exUserUseYn},
+            INIT_PARAM = #{initParam},
+            LAST_UPDATED_BY = COALESCE(#{lastUpdatedBy}, 'SYSTEM'),
+            LAST_UPDATE_DATE = CURRENT_TIMESTAMP,
+            LOG_YN = #{logYn},
+            HELP_URL = #{helpUrl},
+            PATH = #{path},
+            L_KEY = #{lKey},
+            OLD_WINDOW_ID = #{oldWindowId},
+            PROGRAM_ID = COALESCE(#{programId}, 'SYSTEM-SERVICE'),
+            TERMINAL_ID = COALESCE(#{terminalId}, 'LOCAL')
+        WHERE SYSTEM_ID = #{systemId}
+            AND PGM_NO = #{pgmNo}
+    </update>
+
+    <delete id="deleteMenu">
+        DELETE FROM ONERP_MENU
+        WHERE SYSTEM_ID = #{systemId}
+            AND PGM_NO = #{pgmNo}
+    </delete>
+
+    <select id="selectMenuButton" resultType="com.ocic.onerp.system.pgm.access.menu.dto.MenuButtonDto">
+        SELECT SYSTEM_ID AS systemId,
+            PGM_NO AS pgmNo,
+            OBJ_ID AS objId,
+            OBJ_TYPE AS objType,
+            USE_YN AS useYn,
+            OBJ_NAME AS objName,
+            VISIBLE_YN AS visibleYn
+        FROM ONERP_WINOBJ
+        WHERE SYSTEM_ID = #{systemId}
+            AND PGM_NO = #{pgmNo}
+        ORDER BY OBJ_ID
+    </select>
+
+    <insert id="insertMenuButton" parameterType="com.ocic.onerp.system.pgm.access.menu.dto.MenuButtonDto">
+        INSERT INTO ONERP_WINOBJ (
+            SYSTEM_ID, PGM_NO, OBJ_ID, OBJ_TYPE, USE_YN, OBJ_NAME, VISIBLE_YN,
+            CREATED_BY, CREATION_DATE, LAST_UPDATED_BY, LAST_UPDATE_DATE, PROGRAM_ID, TERMINAL_ID
+        ) VALUES (
+            #{systemId}, #{pgmNo}, #{objId}, 
+            #{objType}, #{useYn}, #{objName}, 
+            #{visibleYn},
+            COALESCE(#{createdBy}, 'SYSTEM'), CURRENT_TIMESTAMP, 
+            COALESCE(#{lastUpdatedBy}, 'SYSTEM'), CURRENT_TIMESTAMP,
+            COALESCE(#{programId}, 'SYSTEM-SERVICE'), 
+            COALESCE(#{terminalId}, 'LOCAL')
+        )
+    </insert>
+
+    <update id="updateMenuButton" parameterType="com.ocic.onerp.system.pgm.access.menu.dto.MenuButtonDto">
+        UPDATE ONERP_WINOBJ
+        SET OBJ_TYPE = #{objType},
+            USE_YN = #{useYn},
+            OBJ_NAME = #{objName},
+            VISIBLE_YN = #{visibleYn},
+            LAST_UPDATED_BY = COALESCE(#{lastUpdatedBy}, 'SYSTEM'),
+            LAST_UPDATE_DATE = CURRENT_TIMESTAMP,
+            PROGRAM_ID = COALESCE(#{programId}, 'SYSTEM-SERVICE'),
+            TERMINAL_ID = COALESCE(#{terminalId}, 'LOCAL')
+        WHERE SYSTEM_ID = #{systemId}
+            AND PGM_NO = #{pgmNo}
+            AND OBJ_ID = #{objId}
+    </update>
+
+    <delete id="deleteMenuButton">
+        DELETE FROM ONERP_WINOBJ
+        WHERE SYSTEM_ID = #{systemId}
+            AND PGM_NO = #{pgmNo}
+            AND OBJ_ID = #{objId}
+    </delete>
+
+</mapper>
+
+
